@@ -12,7 +12,7 @@ import {
   LucidePackage
 } from '@lucide/angular';
 
-import { ProductMasterFormStore } from '../../../services/product-master-form.store';
+import { ProductMasterFormStore } from '../../services/product-master-form.store';
 
 @Component({
   selector: 'app-product-master-tab-pricing',

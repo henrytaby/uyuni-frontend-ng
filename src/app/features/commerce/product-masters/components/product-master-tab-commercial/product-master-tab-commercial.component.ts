@@ -12,8 +12,8 @@ import { CatalogItem } from '@core/models/catalog.model';
 
 import { MarkdownEditorComponent } from '@shared/components/markdown-editor/markdown-editor.component';
 
-import { ProductMasterFormStore } from '../../../services/product-master-form.store';
-import { ProductMasterLinksComponent } from '../../product-master-links/product-master-links.component';
+import { ProductMasterFormStore } from '../../services/product-master-form.store';
+import { ProductMasterLinksComponent } from '../product-master-links/product-master-links.component';
 
 @Component({
   selector: 'app-product-master-tab-commercial',

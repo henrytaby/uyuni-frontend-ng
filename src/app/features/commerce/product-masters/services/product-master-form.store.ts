@@ -59,7 +59,7 @@ export class ProductMasterFormStore {
   readonly isWhatsappPublished = signal<boolean>(false);
   readonly isActive = signal<boolean>(true);
 
-  // Imágenes (sincronizadas con app-product-master-gallery)
+  // Imágenes (sincronizadas con app-product-master-tab-gallery)
   readonly images = signal<ProductImage[]>([]);
 
   // Enlaces externos (sincronizados con app-product-master-links)

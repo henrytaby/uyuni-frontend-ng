@@ -1,288 +1,126 @@
-<p-drawer
-  [visible]="visible()"
-  (visibleChange)="onVisibleChange($event)"
-  position="right"
-  [modal]="true"
-  [dismissible]="false"
-  [closeOnEscape]="false"
-  [closable]="false"
-  [fullScreen]="isMaximized()"
-  class="max-w-full"
-  [class.w-full]="isMaximized()"
-  [class.sm:w-135]="!isMaximized()"
-  [class.md:w-162.5]="!isMaximized()"
-  [class.lg:w-187.5]="!isMaximized()"
-  [style]="isMaximized() ? { width: '100vw', maxWidth: '100vw' } : { width: '100%', maxWidth: '750px' }">
+<app-form-drawer
+  #formDrawer
+  [(visible)]="visible"
+  [mode]="store.mode()"
+  [title]="store.mode() === 'create' ? 'Nueva Ficha Maestra' : 'Ficha Maestra #' + (store.currentProduct()?.item_number || '')"
+  [subtitle]="store.mode() === 'create' ? 'Registro comercial e intelectual de catálogo' : (store.currentProduct()?.name || '')"
+  [badgeText]="store.mode() === 'edit' && store.currentProduct()?.code ? store.currentProduct()!.code! : null"
+  [entityId]="store.currentProduct()?.id ?? null"
+  copyLabel="ID de Ficha"
+  maxWidth="750px"
+  [iconBgClass]="store.coverImageUrl()
+    ? 'overflow-hidden border-brand-200 dark:border-brand-800 bg-gray-100 dark:bg-gray-800'
+    : 'bg-brand-50 dark:bg-brand-950/40 border-brand-200 dark:border-brand-800 text-brand-700 dark:text-brand-300'"
+  [isDirty]="store.isDirty()"
+  [isValid]="store.isFormValid()"
+  [isSubmitting]="store.isSubmitting()"
+  [savingAction]="savingAction()"
+  [showDelete]="true"
+  deleteLabel="Eliminar"
+  deleteConfirmHeader="Eliminar Ficha Maestra"
+  [deleteConfirmMessage]="'¿Está seguro de eliminar permanentemente la Ficha Maestra #' + (store.currentProduct()?.item_number || '') + ' &quot;' + (store.currentProduct()?.name || '') + '&quot;? Esta acción no se puede deshacer y desvinculará todas sus fotografías de catálogo.'"
+  [saveTooltip]="store.mode() === 'create' ? 'Crear ficha y continuar editando / subir fotos' : 'Guardar modificaciones y continuar en esta ficha'"
+  (save)="saveProduct(false)"
+  (saveAndClose)="saveProduct(true)"
+  (deleteConfirmed)="executeDelete()"
+  (discardChanges)="onDiscardChanges()">
 
-  <!-- Header del Drawer -->
-  <ng-template #header>
-    <div class="flex items-center justify-between w-full pr-2">
-      <div class="flex items-center gap-2.5">
-        @if (store.coverImageUrl()) {
-          <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-lg overflow-hidden border border-brand-200 dark:border-brand-800 shrink-0 shadow-xs bg-gray-100 dark:bg-gray-800 flex items-center justify-center">
-            <img [src]="store.coverImageUrl() | clUrl:'thumb'" alt="Foto de portada" class="w-full h-full object-cover" />
-          </div>
-        } @else {
-          <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-lg bg-brand-50 dark:bg-brand-950/40 border border-brand-200 dark:border-brand-800 flex items-center justify-center text-brand-700 dark:text-brand-300 shrink-0">
-            <svg lucideTag size="18"></svg>
-          </div>
-        }
-        <div class="min-w-0">
-          <div class="flex items-center gap-2 flex-wrap">
-            <h2 class="text-sm sm:text-base font-bold text-gray-900 dark:text-gray-100 m-0">
-              {{ store.mode() === 'create' ? 'Nueva Ficha Maestra' : 'Ficha Maestra #' + (store.currentProduct()?.item_number || '') }}
-            </h2>
-            @if (store.mode() === 'edit' && store.currentProduct()?.code) {
-              <span class="text-xs font-mono font-normal px-2 py-0.5 rounded bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300 hidden sm:inline-block">
-                {{ store.currentProduct()?.code }}
-              </span>
-            }
-
-            <!-- Indicador de Estado en el Header (Siempre visible en Mobile y Desktop) -->
-            @if (store.isDirty()) {
-              <span class="inline-flex items-center gap-1 px-1.5 py-0.2 rounded text-[10px] font-semibold bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800 shrink-0">
-                <span class="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse"></span>
-                <span>Sin guardar</span>
-              </span>
-            } @else if (store.mode() === 'edit') {
-              <span class="inline-flex items-center gap-1 px-1.5 py-0.2 rounded text-[10px] font-medium text-emerald-600 dark:text-emerald-400 bg-emerald-50/80 dark:bg-emerald-950/30 border border-emerald-200/80 dark:border-emerald-800/60 shrink-0">
-                <svg lucideCheck size="11"></svg>
-                <span>Guardado</span>
-              </span>
-            }
-          </div>
-          <span class="block text-xs text-gray-500 dark:text-gray-400 m-0 truncate max-w-50 sm:max-w-md">
-            {{ store.mode() === 'create' ? 'Registro comercial e intelectual de catálogo' : store.currentProduct()?.name }}
-          </span>
-        </div>
-      </div>
-
-      <div class="flex items-center gap-1.5 shrink-0">
-        @if (store.mode() === 'edit' && store.currentProduct()?.id) {
-          <button
-            type="button"
-            class="w-7.5 h-7.5 rounded-md border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-500 hover:text-gray-900 dark:text-gray-400 dark:hover:white flex items-center justify-center transition-colors shadow-2xs cursor-pointer"
-            pTooltip="Copiar ID Universal (UUID)"
-            tooltipPosition="bottom"
-            (click)="copyToClipboard(store.currentProduct()!.id, 'ID de Ficha')">
-            <svg lucideCopy size="14"></svg>
-          </button>
-        }
-
-        <!-- Botón Maximizar / Restaurar Pantalla Completa: Solo en Desktop (en celular ya es fullscreen) -->
-        <button
-          type="button"
-          class="hidden sm:flex w-7.5 h-7.5 rounded-md border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-500 hover:text-gray-900 dark:text-gray-400 dark:hover:white items-center justify-center transition-colors shadow-2xs cursor-pointer"
-          [pTooltip]="isMaximized() ? 'Restaurar tamaño normal' : 'Maximizar a pantalla completa'"
-          tooltipPosition="bottom"
-          (click)="toggleMaximize()">
-          @if (isMaximized()) {
-            <svg lucideMinimize2 size="14"></svg>
-          } @else {
-            <svg lucideMaximize2 size="14"></svg>
-          }
-        </button>
-
-        <!-- Botón Cerrar Drawer con protección de cambios sin guardar -->
-        <button
-          type="button"
-          class="w-7.5 h-7.5 rounded-md border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-500 hover:text-red-600 dark:text-gray-400 dark:hover:text-red-400 flex items-center justify-center transition-colors shadow-2xs cursor-pointer"
-          pTooltip="Cerrar (Esc)"
-          tooltipPosition="bottom"
-          (click)="requestClose()">
-          <svg lucideX size="14"></svg>
-        </button>
-      </div>
-    </div>
-  </ng-template>
+  <ng-container drawer-icon>
+    @if (store.coverImageUrl()) {
+      <img
+        [src]="store.coverImageUrl() | clUrl:'thumb'"
+        alt="Foto de portada"
+        class="w-full h-full object-cover" />
+    } @else {
+      <svg lucideTag size="18"></svg>
+    }
+  </ng-container>
 
   <!-- Contenido Modular con Tabs -->
-  <div class="flex flex-col h-full overflow-hidden">
-    <p-tabs
-      [value]="activeTab()"
-      (valueChange)="onTabChange($event)"
-      class="w-full flex-1 flex flex-col overflow-hidden">
-      
-      <p-tablist>
-        <!-- Tab 0: Ficha Comercial -->
-        <p-tab value="0">
-          <div class="flex items-center gap-1.5 py-1">
-            <svg lucideTag size="14"></svg>
-            <span>Ficha Comercial</span>
-            @if (store.referenceLinks().length > 0) {
-              <span class="px-1.5 py-0.2 rounded-full text-[10px] font-bold bg-brand-500/10 text-brand-600 dark:text-brand-400">
-                {{ store.referenceLinks().length }}
-              </span>
-            }
-          </div>
-        </p-tab>
+  <p-tabs
+    [value]="activeTab()"
+    (valueChange)="onTabChange($event)"
+    class="w-full flex-1 flex flex-col overflow-hidden">
 
-        <!-- Tab 1: Precios y Stock -->
-        <p-tab value="1">
-          <div class="flex items-center gap-1.5 py-1">
-            <svg lucideDollarSign size="14"></svg>
-            <span>Precios y Stock</span>
-          </div>
-        </p-tab>
+    <p-tablist>
+      <!-- Tab 0: Ficha Comercial -->
+      <p-tab value="0">
+        <div class="flex items-center gap-1.5 py-1">
+          <svg lucideTag size="14"></svg>
+          <span>Ficha Comercial</span>
+          @if (store.referenceLinks().length > 0) {
+            <span class="px-1.5 py-0.2 rounded-full text-[10px] font-bold bg-brand-500/10 text-brand-600 dark:text-brand-400">
+              {{ store.referenceLinks().length }}
+            </span>
+          }
+        </div>
+      </p-tab>
 
-        <!-- Tab 2: Galería Multimedia -->
-        <p-tab value="2">
-          <div class="flex items-center gap-1.5 py-1">
-            <svg lucideImages size="14"></svg>
-            <span>Galería Multimedia</span>
-            @if (store.images().length > 0) {
-              <span class="px-1.5 py-0.2 rounded-full text-[10px] font-bold bg-brand-500/10 text-brand-600 dark:text-brand-400">
-                {{ store.images().length }}
-              </span>
-            }
-          </div>
-        </p-tab>
+      <!-- Tab 1: Precios y Stock -->
+      <p-tab value="1">
+        <div class="flex items-center gap-1.5 py-1">
+          <svg lucideDollarSign size="14"></svg>
+          <span>Precios y Stock</span>
+        </div>
+      </p-tab>
 
-        <!-- Tab 3: Marketing y Redes -->
-        <p-tab value="3">
-          <div class="flex items-center gap-1.5 py-1">
-            <svg lucideShare2 size="14"></svg>
-            <span>Marketing y Redes</span>
-            @if (store.marketplaceLinks().length > 0) {
-              <span class="px-1.5 py-0.2 rounded-full text-[10px] font-bold bg-blue-500/10 text-blue-600 dark:text-blue-400">
-                {{ store.marketplaceLinks().length }}
-              </span>
-            }
-          </div>
-        </p-tab>
-      </p-tablist>
+      <!-- Tab 2: Galería Multimedia -->
+      <p-tab value="2">
+        <div class="flex items-center gap-1.5 py-1">
+          <svg lucideImages size="14"></svg>
+          <span>Galería Multimedia</span>
+          @if (store.images().length > 0) {
+            <span class="px-1.5 py-0.2 rounded-full text-[10px] font-bold bg-brand-500/10 text-brand-600 dark:text-brand-400">
+              {{ store.images().length }}
+            </span>
+          }
+        </div>
+      </p-tab>
 
-      <p-tabpanels cdkScrollable class="flex-1 overflow-y-auto p-3 sm:p-4!">
-        <!-- TAB 0: FICHA COMERCIAL (Componente dedicado) -->
-        <p-tabpanel value="0" class="p-0!">
-          <app-product-master-tab-commercial
-            [categories]="categories()"
-            [liveBaskets]="liveBaskets()" />
-        </p-tabpanel>
+      <!-- Tab 3: Marketing y Redes -->
+      <p-tab value="3">
+        <div class="flex items-center gap-1.5 py-1">
+          <svg lucideShare2 size="14"></svg>
+          <span>Marketing y Redes</span>
+          @if (store.marketplaceLinks().length > 0) {
+            <span class="px-1.5 py-0.2 rounded-full text-[10px] font-bold bg-blue-500/10 text-blue-600 dark:text-blue-400">
+              {{ store.marketplaceLinks().length }}
+            </span>
+          }
+        </div>
+      </p-tab>
+    </p-tablist>
 
-        <!-- TAB 1: PRECIOS Y STOCK CONSOLIDADO (Componente dedicado) -->
-        <p-tabpanel value="1" class="p-0!">
-          <app-product-master-tab-pricing />
-        </p-tabpanel>
+    <p-tabpanels cdkScrollable class="flex-1 overflow-y-auto p-3 sm:p-4!">
+      <!-- TAB 0: FICHA COMERCIAL (Componente dedicado) -->
+      <p-tabpanel value="0" class="p-0!">
+        <app-product-master-tab-commercial
+          [categories]="categories()"
+          [liveBaskets]="liveBaskets()"></app-product-master-tab-commercial>
+      </p-tabpanel>
 
-        <!-- TAB 2: GALERÍA MULTIMEDIA (Componente dedicado) -->
-        <p-tabpanel value="2" class="p-0!">
-          <app-product-master-gallery
-            [masterId]="store.currentProduct()?.id ?? null"
-            [productName]="store.name()"
-            [mode]="mode()"
-            [isMaximized]="isMaximized()"
-            [(images)]="store.images"
-            (coverImageChanged)="handleCoverImageChanged($event)"
-            (requestCreateProduct)="activeTab.set('0')" />
-        </p-tabpanel>
+      <!-- TAB 1: PRECIOS Y STOCK CONSOLIDADO (Componente dedicado) -->
+      <p-tabpanel value="1" class="p-0!">
+        <app-product-master-tab-pricing></app-product-master-tab-pricing>
+      </p-tabpanel>
 
-        <!-- TAB 3: MARKETING Y REDES (Componente dedicado) -->
-        <p-tabpanel value="3" class="p-0!">
-          <app-product-master-tab-marketing />
-        </p-tabpanel>
-      </p-tabpanels>
-    </p-tabs>
-  </div>
+      <!-- TAB 2: GALERÍA MULTIMEDIA (Componente dedicado) -->
+      <p-tabpanel value="2" class="p-0!">
+        <app-product-master-tab-gallery
+          [masterId]="store.currentProduct()?.id ?? null"
+          [productName]="store.name()"
+          [mode]="store.mode()"
+          [isMaximized]="formDrawer.isMaximized()"
+          [(images)]="store.images"
+          (coverImageChanged)="handleCoverImageChanged($event)"
+          (requestCreateProduct)="activeTab.set('0')"></app-product-master-tab-gallery>
+      </p-tabpanel>
 
-  <!-- Footer del Drawer -->
-  <ng-template #footer>
-    <div class="flex items-center justify-between w-full gap-2">
-      <!-- Lado Izquierdo: Eliminar + Estado de Guardado -->
-      <div class="flex items-center gap-1.5 sm:gap-2.5 min-w-0">
-        @if (store.mode() === 'edit') {
-          <p-button
-            label="Eliminar"
-            icon="pi pi-trash"
-            severity="danger"
-            [outlined]="true"
-            size="small"
-            [disabled]="store.isSubmitting()"
-            (click)="confirmDelete()"
-            class="hidden sm:inline-flex"
-            pTooltip="Eliminar ficha maestra"
-            tooltipPosition="top">
-          </p-button>
-          <p-button
-            icon="pi pi-trash"
-            severity="danger"
-            [outlined]="true"
-            size="small"
-            [disabled]="store.isSubmitting()"
-            (click)="confirmDelete()"
-            class="sm:hidden"
-            pTooltip="Eliminar ficha maestra"
-            tooltipPosition="top">
-          </p-button>
-        }
+      <!-- TAB 3: MARKETING Y REDES (Componente dedicado) -->
+      <p-tabpanel value="3" class="p-0!">
+        <app-product-master-tab-marketing></app-product-master-tab-marketing>
+      </p-tabpanel>
+    </p-tabpanels>
+  </p-tabs>
 
-        <!-- Indicador de Estado en Footer: Solo visible en Desktop (en móvil se muestra arriba en la cabecera para máxima legibilidad sin colisiones) -->
-        @if (store.isDirty()) {
-          <span class="hidden sm:inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[11px] font-medium bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800">
-            <span class="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse"></span>
-            <span>Cambios sin guardar</span>
-          </span>
-        } @else if (store.mode() === 'edit') {
-          <span class="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] text-gray-500 dark:text-gray-400">
-            <svg lucideCheck size="12" class="text-emerald-500"></svg>
-            <span>Todo guardado</span>
-          </span>
-        }
-      </div>
-
-      <!-- Lado Derecho: Cerrar + Guardar (Permanecer) + Guardar y Salir -->
-      <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
-        <p-button
-          label="Cerrar"
-          severity="secondary"
-          [outlined]="true"
-          size="small"
-          [disabled]="store.isSubmitting()"
-          (click)="requestClose()">
-        </p-button>
-
-        <!-- Guardar (Permanecer en el Drawer) -->
-        <p-button
-          [label]="store.mode() === 'create' ? 'Guardar' : 'Guardar Cambios'"
-          icon="pi pi-save"
-          severity="primary"
-          [outlined]="true"
-          size="small"
-          [loading]="store.isSubmitting() && savingAction() === 'save'"
-          [disabled]="!store.isFormValid() || store.isSubmitting()"
-          (click)="saveProduct(false)"
-          [pTooltip]="store.mode() === 'create' ? 'Crear ficha y continuar editando / subir fotos' : 'Guardar modificaciones y continuar en esta ficha'"
-          tooltipPosition="top"
-          class="hidden sm:inline-flex">
-        </p-button>
-        <p-button
-          label="Guardar"
-          icon="pi pi-save"
-          severity="primary"
-          [outlined]="true"
-          size="small"
-          [loading]="store.isSubmitting() && savingAction() === 'save'"
-          [disabled]="!store.isFormValid() || store.isSubmitting()"
-          (click)="saveProduct(false)"
-          [pTooltip]="'Guardar y continuar'"
-          tooltipPosition="top"
-          class="sm:hidden">
-        </p-button>
-
-        <!-- Guardar y Salir (Cierra el Drawer) -->
-        <p-button
-          label="Guardar y Salir"
-          icon="pi pi-check"
-          severity="primary"
-          size="small"
-          [loading]="store.isSubmitting() && savingAction() === 'saveAndClose'"
-          [disabled]="!store.isFormValid() || store.isSubmitting()"
-          (click)="saveProduct(true)"
-          [pTooltip]="'Guardar modificaciones y salir'"
-          tooltipPosition="top">
-        </p-button>
-      </div>
-    </div>
-  </ng-template>
-
-</p-drawer>
+</app-form-drawer>

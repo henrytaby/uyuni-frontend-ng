@@ -4,7 +4,6 @@ import {
   ChangeDetectionStrategy,
   Component,
   effect,
-  HostListener,
   inject,
   input,
   model,
@@ -12,39 +11,32 @@ import {
   signal
 } from '@angular/core';
 
-import { ConfirmationService, MessageService } from 'primeng/api';
-import { Button } from 'primeng/button';
-import { Drawer } from 'primeng/drawer';
+import { MessageService } from 'primeng/api';
 import { Tab, TabList, TabPanel, TabPanels, Tabs } from 'primeng/tabs';
-import { Tooltip } from 'primeng/tooltip';
 import {
-  LucideCheck,
-  LucideCopy,
   LucideDollarSign,
   LucideImages,
-  LucideMaximize2,
-  LucideMinimize2,
   LucideShare2,
-  LucideTag,
-  LucideX
+  LucideTag
 } from '@lucide/angular';
 
 import { CatalogItem } from '@core/models/catalog.model';
 import { LoggerService } from '@core/services/logger.service';
 
+import { FormDrawerComponent } from '@shared/components/form-drawer/form-drawer.component';
 import { CloudinaryUrlPipe } from '@shared/pipe/cloudinary-url.pipe';
 
 import { ProductMaster } from '../../models/product-master.model';
 import { ProductMasterService } from '../../services/product-master.service';
 import { ProductMasterFormStore } from '../../services/product-master-form.store';
-import { ProductMasterGalleryComponent } from '../product-master-gallery/product-master-gallery.component';
-import { ProductMasterTabCommercialComponent } from '../tabs/product-master-tab-commercial/product-master-tab-commercial.component';
-import { ProductMasterTabMarketingComponent } from '../tabs/product-master-tab-marketing/product-master-tab-marketing.component';
-import { ProductMasterTabPricingComponent } from '../tabs/product-master-tab-pricing/product-master-tab-pricing.component';
+import { ProductMasterTabCommercialComponent } from '../product-master-tab-commercial/product-master-tab-commercial.component';
+import { ProductMasterTabGalleryComponent } from '../product-master-tab-gallery/product-master-tab-gallery.component';
+import { ProductMasterTabMarketingComponent } from '../product-master-tab-marketing/product-master-tab-marketing.component';
+import { ProductMasterTabPricingComponent } from '../product-master-tab-pricing/product-master-tab-pricing.component';
 
 /**
  * Orquestador principal (Shell) de la Ficha Maestra.
- * Gestiona el ciclo de vida de la ventana modal (Drawer), la navegación entre pestañas
+ * Envuelve `<app-form-drawer>`, gestiona la carga inicial, la navegación entre pestañas
  * y las acciones globales de persistencia (Guardar / Eliminar).
  * Provee localmente el ProductMasterFormStore para sus subcomponentes de pestaña.
  */
@@ -54,28 +46,21 @@ import { ProductMasterTabPricingComponent } from '../tabs/product-master-tab-pri
   providers: [ProductMasterFormStore],
   imports: [
     CommonModule,
-    Drawer,
+    FormDrawerComponent,
     Tabs,
     TabList,
     Tab,
     TabPanels,
     TabPanel,
-    Button,
-    Tooltip,
     LucideTag,
     LucideDollarSign,
     LucideImages,
-    LucideCopy,
-    LucideCheck,
-    LucideMaximize2,
-    LucideMinimize2,
     LucideShare2,
-    LucideX,
     CdkScrollable,
     CloudinaryUrlPipe,
-    ProductMasterGalleryComponent,
     ProductMasterTabCommercialComponent,
     ProductMasterTabPricingComponent,
+    ProductMasterTabGalleryComponent,
     ProductMasterTabMarketingComponent
   ],
   templateUrl: './product-master-drawer.component.html',
@@ -87,7 +72,6 @@ export class ProductMasterDrawerComponent {
   private readonly productMasterService = inject(ProductMasterService);
   private readonly logger = inject(LoggerService);
   private readonly messageService = inject(MessageService);
-  private readonly confirmationService = inject(ConfirmationService);
 
   // Two-way e Inputs
   readonly visible = model<boolean>(false);
@@ -102,7 +86,6 @@ export class ProductMasterDrawerComponent {
   readonly coverImageChanged = output<{ masterId: string; coverUrl: string | null }>();
 
   // Estado del Shell
-  readonly isMaximized = signal<boolean>(false);
   readonly activeTab = signal<string>('0');
   readonly savingAction = signal<'save' | 'saveAndClose' | null>(null);
 
@@ -118,7 +101,6 @@ export class ProductMasterDrawerComponent {
       if (!isVisible) {
         this.lastVisibleState = false;
         this.lastOpenedProductId = null;
-        this.isMaximized.set(false);
         this.store.resetSnapshot();
         return;
       }
@@ -158,71 +140,8 @@ export class ProductMasterDrawerComponent {
     }
   }
 
-  toggleMaximize(): void {
-    this.isMaximized.update(v => !v);
-  }
-
-  onVisibleChange(newVisible: boolean): void {
-    if (!newVisible) {
-      this.requestClose();
-    } else {
-      this.visible.set(true);
-    }
-  }
-
-  requestClose(): void {
-    if (!this.store.isDirty()) {
-      this.visible.set(false);
-      return;
-    }
-
-    this.confirmationService.confirm({
-      header: 'Cambios sin guardar',
-      message:
-        'Tienes modificaciones sin guardar en la ficha maestra. Si cierras ahora, se perderán los cambios realizados. ¿Deseas descartar los cambios y salir?',
-      icon: 'pi pi-exclamation-triangle',
-      acceptLabel: 'Descartar y Salir',
-      rejectLabel: 'Continuar Editando',
-      acceptButtonProps: {
-        severity: 'danger'
-      },
-      rejectButtonProps: {
-        severity: 'secondary',
-        outlined: true
-      },
-      accept: () => {
-        this.store.resetSnapshot();
-        this.visible.set(false);
-      }
-    });
-  }
-
-  @HostListener('document:click', ['$event'])
-  onDocumentClick(event: MouseEvent): void {
-    if (!this.visible()) return;
-
-    if (document.querySelector('.p-dialog-mask, .p-confirm-dialog')) {
-      return;
-    }
-
-    const target = event.target as HTMLElement | null;
-    if (!target) return;
-
-    if (target.classList?.contains('p-drawer-mask')) {
-      this.requestClose();
-    }
-  }
-
-  @HostListener('document:keydown.escape', ['$event'])
-  onEscapeKey(event: Event): void {
-    if (!this.visible()) return;
-
-    if (document.querySelector('.p-dialog-mask, .p-confirm-dialog')) {
-      return;
-    }
-
-    event.preventDefault();
-    this.requestClose();
+  onDiscardChanges(): void {
+    this.store.resetSnapshot();
   }
 
   handleCoverImageChanged(event: { masterId: string; coverUrl: string | null }): void {
@@ -326,59 +245,32 @@ export class ProductMasterDrawerComponent {
     }
   }
 
-  confirmDelete(): void {
+  executeDelete(): void {
     const prod = this.store.currentProduct();
     if (!prod) return;
 
-    this.confirmationService.confirm({
-      header: 'Eliminar Ficha Maestra',
-      message: `¿Está seguro de eliminar permanentemente la Ficha Maestra #${prod.item_number} "${prod.name}"? Esta acción no se puede deshacer y desvinculará todas sus fotografías de catálogo.`,
-      icon: 'pi pi-exclamation-triangle',
-      acceptLabel: 'Eliminar Ficha',
-      rejectLabel: 'Cancelar',
-      acceptButtonProps: {
-        severity: 'danger'
+    this.store.isSubmitting.set(true);
+    this.productMasterService.deleteProductMaster(prod.id).subscribe({
+      next: () => {
+        this.store.isSubmitting.set(false);
+        this.messageService.add({
+          severity: 'success',
+          summary: 'Ficha Eliminada',
+          detail: `La ficha maestra #${prod.item_number} fue eliminada exitosamente.`
+        });
+        this.productDeleted.emit(prod.id);
+        this.visible.set(false);
       },
-      rejectButtonProps: {
-        severity: 'secondary',
-        outlined: true
-      },
-      accept: () => {
-        this.store.isSubmitting.set(true);
-        this.productMasterService.deleteProductMaster(prod.id).subscribe({
-          next: () => {
-            this.store.isSubmitting.set(false);
-            this.messageService.add({
-              severity: 'success',
-              summary: 'Ficha Eliminada',
-              detail: `La ficha maestra #${prod.item_number} fue eliminada exitosamente.`
-            });
-            this.productDeleted.emit(prod.id);
-            this.visible.set(false);
-          },
-          error: err => {
-            this.store.isSubmitting.set(false);
-            this.logger.error('Error deleting product master', err, 'ProductMasterDrawerComponent');
-            const detail = err?.error?.detail || 'No se pudo eliminar la ficha maestra.';
-            this.messageService.add({
-              severity: 'error',
-              summary: 'Error al Eliminar',
-              detail
-            });
-          }
+      error: err => {
+        this.store.isSubmitting.set(false);
+        this.logger.error('Error deleting product master', err, 'ProductMasterDrawerComponent');
+        const detail = err?.error?.detail || 'No se pudo eliminar la ficha maestra.';
+        this.messageService.add({
+          severity: 'error',
+          summary: 'Error al Eliminar',
+          detail
         });
       }
-    });
-  }
-
-  copyToClipboard(text: string, label: string): void {
-    if (!text) return;
-    navigator.clipboard.writeText(text).then(() => {
-      this.messageService.add({
-        severity: 'info',
-        summary: 'Copiado',
-        detail: `${label} copiado al portapapeles.`
-      });
     });
   }
 }
