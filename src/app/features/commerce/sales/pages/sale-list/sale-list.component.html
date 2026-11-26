@@ -1,266 +1,422 @@
-<div class="p-4 flex flex-col gap-4">
+<div class="p-4 border border-gray-200 dark:border-gray-700 rounded-xl bg-white dark:bg-gray-900">
 
-  <!-- Header de Página -->
-  <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+  <!-- Encabezado con Título, Selector de Vista, Búsqueda, Filtros y Nueva Venta -->
+  <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between mb-3 gap-3">
     <div>
-      <div class="flex items-center gap-2">
-        <h1 class="text-xl font-bold text-gray-900 dark:text-gray-100 m-0">Ventas y Transacciones</h1>
-        <span class="text-xs font-semibold px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-900/40 text-emerald-800 dark:text-emerald-300">
+      <h1 class="text-lg font-bold m-0 text-gray-900 dark:text-gray-100 flex items-center gap-2">
+        <span>Ventas y Transacciones</span>
+        <span
+          class="text-xs font-normal px-2 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
           {{ totalRecords() }} {{ totalRecords() === 1 ? 'venta' : 'ventas' }}
         </span>
-      </div>
+      </h1>
       <span class="block text-xs text-gray-500 dark:text-gray-400 mt-0.5">
-        Gestión de transacciones comerciales, canales de venta, cobros y logística de entregas.
+        Gestión centralizada de transacciones comerciales, canales de venta, cobros y logística de entregas
       </span>
     </div>
 
-    <div class="flex items-center gap-2">
-      <p-button
-        label="Nueva Venta"
-        icon="pi pi-plus"
-        size="small"
-        (onClick)="openCreate()" />
-    </div>
-  </div>
+    <div class="flex items-center gap-2 w-full sm:w-auto flex-wrap sm:flex-nowrap">
+      <!-- Selector de Vista: Tabla / Tarjetas -->
+      <div
+        class="inline-flex items-center p-0.5 rounded-lg bg-gray-100 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 shrink-0">
+        <button type="button" (click)="setViewMode('table')"
+          class="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs rounded-md transition-all cursor-pointer font-medium"
+          [class]="viewMode() === 'table'
+            ? 'bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 shadow-2xs font-semibold'
+            : 'text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200'"
+          pTooltip="Vista Tabla Administrativa (ERP)" tooltipPosition="bottom">
+          <svg lucideTable2 size="14"></svg>
+          <span class="hidden md:inline">Tabla</span>
+        </button>
+        <button type="button" (click)="setViewMode('cards')"
+          class="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs rounded-md transition-all cursor-pointer font-medium"
+          [class]="viewMode() === 'cards'
+            ? 'bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 shadow-2xs font-semibold'
+            : 'text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200'"
+          pTooltip="Vista Tarjetas Comerciales" tooltipPosition="bottom">
+          <svg lucideLayoutGrid size="14"></svg>
+          <span class="hidden md:inline">Tarjetas</span>
+        </button>
+      </div>
 
-  <!-- Barra de Filtros y Búsqueda -->
-  <div class="p-3 bg-white dark:bg-gray-900 rounded-lg border border-gray-200 dark:border-gray-800 flex flex-wrap items-center justify-between gap-3 shadow-xs">
-    <div class="flex flex-wrap items-center gap-2.5 flex-1 min-w-[280px]">
-      <!-- Búsqueda -->
-      <p-iconfield class="w-full sm:w-72">
-        <p-inputicon>
-          <svg lucideSearch size="14" class="text-gray-400"></svg>
-        </p-inputicon>
-        <input
-          pInputText
-          type="text"
-          placeholder="Buscar por N° venta, cliente o teléfono..."
-          class="w-full text-xs"
-          [ngModel]="searchValue()"
-          (ngModelChange)="onSearchChange($event)" />
+      <!-- Buscador rápido -->
+      <p-iconfield iconPosition="left" class="w-full sm:w-64">
+        <p-inputicon class="pi pi-search"></p-inputicon>
+        <input type="text" pInputText placeholder="Buscar N° venta, cliente, teléfono..." class="w-full text-xs"
+          [value]="searchValue()" (input)="onSearch($event)" />
       </p-iconfield>
 
-      <!-- Filtro Canal -->
-      <div class="w-44">
-        <p-select
-          inputId="filter_channel"
-          [options]="salesChannels()"
-          [ngModel]="selectedChannel()"
-          (ngModelChange)="selectedChannel.set($event); onFilterChange()"
-          optionLabel="label"
-          optionValue="label"
-          placeholder="Todos los Canales"
-          [showClear]="true"
-          class="w-full text-xs" />
-      </div>
+      <!-- Botón Filtros con Badge -->
+      <p-button [label]="activeFilterCount() > 0 ? 'Filtros (' + activeFilterCount() + ')' : 'Filtros'"
+        icon="pi pi-filter" size="small" [severity]="activeFilterCount() > 0 ? 'primary' : 'secondary'"
+        [outlined]="activeFilterCount() === 0" (click)="openFilterDrawer()" class="shrink-0"
+        pTooltip="Filtros avanzados de ventas">
+      </p-button>
 
-      <!-- Filtro Estado de Pago -->
-      <div class="w-44">
-        <p-select
-          inputId="filter_pay_status"
-          [options]="paymentStatuses()"
-          [ngModel]="selectedPaymentStatus()"
-          (ngModelChange)="selectedPaymentStatus.set($event); onFilterChange()"
-          optionLabel="label"
-          optionValue="value"
-          placeholder="Estado de Pago"
-          [showClear]="true"
-          class="w-full text-xs" />
-      </div>
-
-      <!-- Filtro Estado de Entrega -->
-      <div class="w-44">
-        <p-select
-          inputId="filter_del_status"
-          [options]="deliveryStatuses()"
-          [ngModel]="selectedDeliveryStatus()"
-          (ngModelChange)="selectedDeliveryStatus.set($event); onFilterChange()"
-          optionLabel="label"
-          optionValue="value"
-          placeholder="Estado de Entrega"
-          [showClear]="true"
-          class="w-full text-xs" />
-      </div>
-
-      @if (searchValue() || selectedChannel() || selectedPaymentStatus() || selectedDeliveryStatus()) {
-        <p-button
-          label="Limpiar"
-          icon="pi pi-filter-slash"
-          severity="secondary"
-          variant="text"
-          size="small"
-          (onClick)="clearFilters()" />
-      }
-    </div>
-
-    <div>
-      <p-button
-        icon="pi pi-refresh"
-        severity="secondary"
-        variant="text"
-        size="small"
-        pTooltip="Actualizar lista"
-        [loading]="isLoading()"
-        (onClick)="fetchData(searchValue())" />
+      <!-- Botón Nueva Venta -->
+      <p-button label="Nueva Venta" icon="pi pi-plus" size="small" severity="primary" class="shrink-0"
+        (click)="openCreate()">
+      </p-button>
     </div>
   </div>
 
-  <!-- Tabla de Datos -->
-  <div class="bg-white dark:bg-gray-900 rounded-lg border border-gray-200 dark:border-gray-800 shadow-xs overflow-hidden">
-    <p-table
-      class="dense-table"
-      [value]="salesList()"
-      [lazy]="true"
-      (onLazyLoad)="onLazyLoad($event)"
-      [paginator]="true"
-      [rows]="rows()"
-      [first]="first()"
-      [totalRecords]="totalRecords()"
-      [rowsPerPageOptions]="[10, 15, 25, 50]"
-      [loading]="isLoading()"
-      [showCurrentPageReport]="true"
-      currentPageReportTemplate="Mostrando {first} a {last} de {totalRecords} ventas"
-      responsiveLayout="scroll">
+  <!-- Barra de Filtros Activos (Pills / Chips) -->
+  @if (activeFilterCount() > 0) {
+  <div
+    class="flex flex-wrap items-center gap-1.5 mb-3 p-2 rounded-lg bg-gray-50 dark:bg-gray-800/40 border border-gray-200 dark:border-gray-700 text-xs">
+    <span class="text-gray-500 dark:text-gray-400 font-medium mr-1 flex items-center gap-1">
+      <svg lucideListFilter size="13"></svg>
+      <span>Filtros activos:</span>
+    </span>
 
-      <ng-template #header>
-        <tr class="text-xs text-gray-600 dark:text-gray-300 border-b border-gray-200 dark:border-gray-800 bg-gray-50/50 dark:bg-gray-800/30">
-          <th pSortableColumn="sale_number" style="min-width: 12.5rem;">
-            N° Venta / Fecha <p-sortIcon field="sale_number" />
-          </th>
-          <th pSortableColumn="customer_name" style="min-width: 11rem;">
-            Cliente & Contacto <p-sortIcon field="customer_name" />
-          </th>
-          <th style="min-width: 8.5rem;">Canal</th>
-          <th pSortableColumn="total_collected" style="min-width: 8rem;" class="text-right">
-            Cobrado <p-sortIcon field="total_collected" />
-          </th>
-          <th pSortableColumn="net_profit" style="min-width: 8rem;" class="text-right">
-            Ganancia Neta <p-sortIcon field="net_profit" />
-          </th>
-          <th style="min-width: 9rem;" class="text-center">Pago</th>
-          <th style="min-width: 10rem;" class="text-center">Logística / Entrega</th>
-          <th style="width: 4.5rem;" class="text-center">Acciones</th>
-        </tr>
-      </ng-template>
+    <!-- Chip Canal de Venta -->
+    @if (selectedChannel()) {
+    <span
+      class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300 font-medium">
+      <span>Canal: {{ getChannelLabel(selectedChannel()) }}</span>
+      <button type="button" class="hover:text-red-500 cursor-pointer p-0.5" (click)="clearChannelFilter()"
+        pTooltip="Quitar canal">
+        <svg lucideX size="12"></svg>
+      </button>
+    </span>
+    }
 
-      <ng-template #body let-sale>
-        <tr class="text-xs hover:bg-gray-50/80 dark:hover:bg-gray-800/50 border-b border-gray-100 dark:border-gray-800/60 transition-colors">
+    <!-- Chip Estado de Pago -->
+    @if (selectedPaymentStatus()) {
+    <span
+      class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 font-medium">
+      <span>Pago: {{ getPaymentStatusLabel(selectedPaymentStatus()) }}</span>
+      <button type="button" class="hover:text-red-500 cursor-pointer p-0.5" (click)="clearPaymentStatusFilter()"
+        pTooltip="Quitar estado de pago">
+        <svg lucideX size="12"></svg>
+      </button>
+    </span>
+    }
 
-          <!-- N° Venta y Fecha -->
-          <td>
-            <div class="flex flex-col">
-              <span class="font-mono font-bold text-emerald-700 dark:text-emerald-400">
-                {{ sale.sale_number }}
-              </span>
-              <span class="text-[11px] text-gray-400 font-mono">
-                {{ sale.sale_date ? (sale.sale_date | date:'dd/MM/yyyy HH:mm') : '—' }}
-              </span>
-            </div>
-          </td>
+    <!-- Chip Estado de Entrega -->
+    @if (selectedDeliveryStatus()) {
+    <span
+      class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-amber-700 dark:text-amber-300 font-medium">
+      <span>Entrega: {{ getDeliveryStatusLabel(selectedDeliveryStatus()) }}</span>
+      <button type="button" class="hover:text-red-500 cursor-pointer p-0.5" (click)="clearDeliveryStatusFilter()"
+        pTooltip="Quitar estado de entrega">
+        <svg lucideX size="12"></svg>
+      </button>
+    </span>
+    }
 
-          <!-- Cliente y Teléfono -->
-          <td>
-            <div class="flex flex-col">
-              <span class="font-medium text-gray-900 dark:text-gray-100 truncate max-w-[11rem]">
-                {{ sale.customer_name }}
-              </span>
-              <span class="text-[11px] text-gray-400">
-                {{ sale.customer_phone || 'Sin teléfono' }}
-              </span>
-            </div>
-          </td>
+    <!-- Botón Limpiar Todo -->
+    <button type="button"
+      class="text-xs text-gray-500 hover:text-red-600 dark:hover:text-red-400 font-semibold underline ml-auto cursor-pointer"
+      (click)="clearAllFilters()">
+      Limpiar todos
+    </button>
+  </div>
+  }
 
-          <!-- Canal -->
-          <td>
-            <span class="inline-block px-2 py-0.5 rounded-full text-[11px] font-medium bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300">
-              {{ sale.channel }}
+  <!-- VISTA 1: TABLA ADMINISTRATIVA DE ALTA DENSIDAD (ERP) -->
+  @if (viewMode() === 'table') {
+  <p-table [value]="salesList()" [lazy]="true" (onLazyLoad)="onLazyLoad($event)" [paginator]="true" [rows]="rows()"
+    [first]="first()" [totalRecords]="totalRecords()" [loading]="isLoading()" [showCurrentPageReport]="true"
+    sortField="sale_number" [sortOrder]="-1"
+    [rowsPerPageOptions]="[15, 20, 30, 50]" paginatorStyleClass="justify-content-end"
+    currentPageReportTemplate="Mostrando {first} a {last} de {totalRecords} ventas" class="text-sm dense-table">
+
+    <ng-template pTemplate="header">
+      <tr>
+        <th pSortableColumn="sale_number" style="width: 12.5rem">
+          <div class="flex items-center gap-1.5 whitespace-nowrap">
+            <span>N° Venta / Fecha</span>
+            <p-sortIcon field="sale_number"></p-sortIcon>
+          </div>
+        </th>
+        <th pSortableColumn="customer_name" style="min-width: 12rem">
+          <div class="flex items-center gap-1.5 whitespace-nowrap">
+            <span>Cliente & Teléfono</span>
+            <p-sortIcon field="customer_name"></p-sortIcon>
+          </div>
+        </th>
+        <th style="width: 8.5rem">
+          <div class="flex items-center gap-1.5 whitespace-nowrap">
+            <span>Canal</span>
+          </div>
+        </th>
+        <th pSortableColumn="total_collected" style="width: 9rem" class="text-right">
+          <div class="flex items-center justify-end gap-1.5 whitespace-nowrap">
+            <span>Cobrado (BOB)</span>
+            <p-sortIcon field="total_collected"></p-sortIcon>
+          </div>
+        </th>
+        <th pSortableColumn="net_profit" style="width: 9rem" class="text-right">
+          <div class="flex items-center justify-end gap-1.5 whitespace-nowrap">
+            <span>Ganancia Neta</span>
+            <p-sortIcon field="net_profit"></p-sortIcon>
+          </div>
+        </th>
+        <th style="width: 9.5rem" class="text-center">
+          <div class="flex items-center justify-center gap-1.5 whitespace-nowrap">
+            <span>Pago</span>
+          </div>
+        </th>
+        <th style="width: 10.5rem" class="text-center">
+          <div class="flex items-center justify-center gap-1.5 whitespace-nowrap">
+            <span>Logística / Entrega</span>
+          </div>
+        </th>
+        <th style="width: 4.5rem" class="text-center">
+          <span class="whitespace-nowrap">Acción</span>
+        </th>
+      </tr>
+    </ng-template>
+
+    <ng-template pTemplate="body" let-sale>
+      <tr class="hover:bg-gray-50/80 dark:hover:bg-gray-800/50 transition-colors">
+        <!-- N° Venta y Fecha -->
+        <td>
+          <div class="flex flex-col">
+            <span class="font-mono font-bold text-xs text-emerald-700 dark:text-emerald-400">
+              #{{ sale.sale_number }}
             </span>
-          </td>
-
-          <!-- Total Cobrado -->
-          <td class="text-right font-mono">
-            <span class="font-bold text-gray-900 dark:text-gray-100">
-              {{ sale.total_collected | number:'1.2-2' }}
+            <span class="text-[11px] text-gray-400 font-mono">
+              {{ sale.sale_date ? (sale.sale_date | date:'dd/MM/yyyy HH:mm') : '—' }}
             </span>
-            <span class="text-[10px] text-gray-400 ml-1">{{ sale.currency }}</span>
-          </td>
+          </div>
+        </td>
 
-          <!-- Ganancia Neta -->
-          <td class="text-right font-mono">
-            <span class="font-bold text-emerald-600 dark:text-emerald-400">
-              +{{ sale.net_profit | number:'1.2-2' }}
+        <!-- Cliente y Teléfono -->
+        <td>
+          <div class="flex flex-col">
+            <span class="font-semibold text-xs text-gray-900 dark:text-gray-100 truncate max-w-[12rem]">
+              {{ sale.customer_name }}
             </span>
-            <span class="text-[10px] text-gray-400 ml-1">{{ sale.currency }}</span>
-          </td>
+            <span class="text-[11px] text-gray-400 flex items-center gap-1">
+              <svg lucidePhone size="10" class="text-gray-400"></svg>
+              <span>{{ sale.customer_phone || 'Sin teléfono' }}</span>
+            </span>
+          </div>
+        </td>
 
-          <!-- Pago -->
-          <td class="text-center">
-            <div class="flex flex-col items-center gap-1">
-              <span class="text-[11px] font-medium text-gray-700 dark:text-gray-300">
+        <!-- Canal -->
+        <td>
+          <span
+            class="inline-block px-2 py-0.5 rounded-full text-[11px] font-medium bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300">
+            {{ sale.channel_name || sale.channel }}
+          </span>
+        </td>
+
+        <!-- Total Cobrado -->
+        <td class="text-right font-mono">
+          <span class="font-bold text-xs text-gray-900 dark:text-gray-100">
+            {{ sale.total_collected | number:'1.2-2' }}
+          </span>
+          <span class="text-[10px] text-gray-400 ml-1">{{ sale.currency }}</span>
+        </td>
+
+        <!-- Ganancia Neta -->
+        <td class="text-right font-mono">
+          <span
+            class="font-bold text-xs"
+            [ngClass]="sale.net_profit >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'">
+            {{ sale.net_profit >= 0 ? '+' : '' }}{{ sale.net_profit | number:'1.2-2' }}
+          </span>
+          <span class="text-[10px] text-gray-400 ml-1">{{ sale.currency }}</span>
+        </td>
+
+        <!-- Pago -->
+        <td class="text-center">
+          <div class="flex flex-col items-center gap-1">
+            <span class="text-[11px] font-medium text-gray-700 dark:text-gray-300">
+              {{ paymentMethodsMap().get(sale.payment_method) || sale.payment_method }}
+            </span>
+            <p-tag [value]="paymentStatusesMap().get(sale.payment_status) || sale.payment_status"
+              [severity]="getPaymentStatusSeverity(sale.payment_status)" class="text-[10px]" />
+          </div>
+        </td>
+
+        <!-- Logística / Entrega -->
+        <td class="text-center">
+          <div class="flex flex-col items-center gap-1">
+            <span class="text-[11px] text-gray-600 dark:text-gray-400 truncate max-w-[10rem]"
+              [pTooltip]="sale.delivery_address || ''">
+              {{ deliveryModalitiesMap().get(sale.delivery_modality) || sale.delivery_modality }}
+            </span>
+            <p-tag [value]="deliveryStatusesMap().get(sale.delivery_status) || sale.delivery_status"
+              [severity]="getDeliveryStatusSeverity(sale.delivery_status)" class="text-[10px]" />
+          </div>
+        </td>
+
+        <!-- Acciones -->
+        <td class="text-center">
+          <p-button icon="pi pi-pencil" severity="secondary" variant="text" size="small" tooltipPosition="left"
+            pTooltip="Ver o Editar Transacción" (onClick)="openEdit(sale)" />
+        </td>
+      </tr>
+    </ng-template>
+
+    <!-- Template Vacío -->
+    <ng-template pTemplate="emptymessage">
+      <tr>
+        <td colspan="8" class="text-center py-8 text-gray-400 dark:text-gray-500">
+          <div class="flex flex-col items-center justify-center gap-2">
+            <svg lucideShoppingCart size="32" class="text-gray-300 dark:text-gray-600"></svg>
+            <span class="text-sm font-medium">No se encontraron ventas registradas</span>
+            <span class="text-xs text-gray-400">Ajuste los términos de búsqueda o filtros de canal/estado</span>
+          </div>
+        </td>
+      </tr>
+    </ng-template>
+  </p-table>
+  }
+
+  <!-- VISTA 2: GALERÍA DE TARJETAS COMERCIALES (CARDS) -->
+  @if (viewMode() === 'cards') {
+  @if (salesList().length === 0 && !isLoading()) {
+  <div
+    class="text-center p-10 border border-dashed border-gray-200 dark:border-gray-800 rounded-xl my-4 text-gray-500 text-xs">
+    <div class="flex flex-col items-center justify-center gap-2">
+      <svg lucideShoppingCart size="32" class="text-gray-300 dark:text-gray-600"></svg>
+      <span class="text-sm font-medium">No se encontraron ventas</span>
+      <span class="text-xs text-gray-400">Pruebe modificando los filtros o agregue una nueva venta</span>
+    </div>
+  </div>
+  } @else {
+  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-3 2xl:grid-cols-4 gap-3.5 my-3">
+    @for (sale of salesList(); track sale.id) {
+    <div
+      class="rounded-xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 shadow-2xs hover:shadow-md transition-all flex flex-col justify-between overflow-hidden group">
+
+      <!-- Barra Superior de la Tarjeta (N° Venta, Fecha y Canal) -->
+      <div
+        class="p-2.5 pb-2 flex items-center justify-between border-b border-gray-100 dark:border-gray-800/80 bg-gray-50/60 dark:bg-gray-850">
+        <div class="flex items-center gap-1.5 min-w-0">
+          <span
+            class="font-mono font-bold text-xs text-emerald-800 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/60 px-1.5 py-0.5 rounded border border-emerald-200 dark:border-emerald-800/60">
+            #{{ sale.sale_number }}
+          </span>
+          <span class="font-mono text-[11px] text-gray-400 truncate">
+            {{ sale.sale_date ? (sale.sale_date | date:'dd/MM HH:mm') : '' }}
+          </span>
+        </div>
+
+        <!-- Badge de Canal -->
+        <span
+          class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300 border border-gray-200 dark:border-gray-700">
+          {{ sale.channel_name || sale.channel }}
+        </span>
+      </div>
+
+      <!-- Cuerpo Principal de la Tarjeta -->
+      <div class="p-3 flex-1 flex flex-col gap-2.5">
+        <!-- Cliente y Teléfono -->
+        <div class="flex items-start justify-between gap-2">
+          <div class="flex flex-col min-w-0">
+            <span
+              class="font-bold text-xs text-gray-900 dark:text-gray-100 truncate group-hover:text-emerald-600 transition-colors">
+              {{ sale.customer_name }}
+            </span>
+            <span class="text-[11px] text-gray-400 flex items-center gap-1 mt-0.5">
+              <svg lucidePhone size="11" class="text-gray-400 shrink-0"></svg>
+              <span>{{ sale.customer_phone || 'Sin teléfono' }}</span>
+            </span>
+          </div>
+
+          @if (sale.items && sale.items.length > 0) {
+          <span
+            class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300 shrink-0">
+            {{ sale.items.length }} {{ sale.items.length === 1 ? 'ítem' : 'ítems' }}
+          </span>
+          }
+        </div>
+
+        <!-- Caja de Métricas Financieras (Cobrado y Ganancia Neta) -->
+        <div
+          class="p-2 rounded-lg bg-gray-50/80 dark:bg-gray-800/40 border border-gray-100 dark:border-gray-800 flex items-center justify-between">
+          <div>
+            <span class="block text-[10px] text-gray-400 uppercase font-medium">Total Cobrado</span>
+            <span class="font-mono font-bold text-xs text-gray-900 dark:text-gray-100">
+              {{ sale.total_collected | number:'1.2-2' }} <span class="text-[10px] text-gray-400">{{ sale.currency
+                }}</span>
+            </span>
+          </div>
+
+          <div class="text-right">
+            <span
+              class="block text-[10px] uppercase font-medium"
+              [ngClass]="sale.net_profit >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'">
+              Ganancia Neta
+            </span>
+            <span
+              class="font-mono font-bold text-xs"
+              [ngClass]="sale.net_profit >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'">
+              {{ sale.net_profit >= 0 ? '+' : '' }}{{ sale.net_profit | number:'1.2-2' }}
+              <span class="text-[10px] opacity-75">{{ sale.currency }}</span>
+            </span>
+          </div>
+        </div>
+
+        <!-- Estados de Pago y Entrega -->
+        <div class="grid grid-cols-2 gap-2 text-xs">
+          <!-- Estado Pago -->
+          <div class="flex flex-col gap-0.5">
+            <span class="text-[10px] text-gray-400 font-medium">Pago:</span>
+            <div class="flex items-center gap-1">
+              <p-tag [value]="paymentStatusesMap().get(sale.payment_status) || sale.payment_status"
+                [severity]="getPaymentStatusSeverity(sale.payment_status)" class="text-[9px]" />
+              <span class="text-[10px] text-gray-500 truncate">
                 {{ paymentMethodsMap().get(sale.payment_method) || sale.payment_method }}
               </span>
-              <p-tag
-                [value]="paymentStatusesMap().get(sale.payment_status) || sale.payment_status"
-                [severity]="getPaymentStatusSeverity(sale.payment_status)"
-                class="text-[10px]" />
             </div>
-          </td>
+          </div>
 
-          <!-- Logística / Entrega -->
-          <td class="text-center">
-            <div class="flex flex-col items-center gap-1">
-              <span class="text-[11px] text-gray-600 dark:text-gray-400 truncate max-w-[10rem]" [pTooltip]="sale.delivery_address || ''">
+          <!-- Estado Entrega -->
+          <div class="flex flex-col gap-0.5">
+            <span class="text-[10px] text-gray-400 font-medium">Logística:</span>
+            <div class="flex items-center gap-1">
+              <p-tag [value]="deliveryStatusesMap().get(sale.delivery_status) || sale.delivery_status"
+                [severity]="getDeliveryStatusSeverity(sale.delivery_status)" class="text-[9px]" />
+              <span class="text-[10px] text-gray-500 truncate" [pTooltip]="sale.delivery_address || ''">
                 {{ deliveryModalitiesMap().get(sale.delivery_modality) || sale.delivery_modality }}
               </span>
-              <p-tag
-                [value]="deliveryStatusesMap().get(sale.delivery_status) || sale.delivery_status"
-                [severity]="getDeliveryStatusSeverity(sale.delivery_status)"
-                class="text-[10px]" />
             </div>
-          </td>
+          </div>
+        </div>
+      </div>
 
-          <!-- Acciones -->
-          <td class="text-center">
-            <p-button
-              icon="pi pi-pencil"
-              severity="secondary"
-              variant="text"
-              size="small"
-              pTooltip="Ver o Editar Venta"
-              (onClick)="openEdit(sale)" />
-          </td>
-        </tr>
-      </ng-template>
+      <!-- Footer de la Tarjeta con Botón de Detalle/Edición -->
+      <div
+        class="p-2.5 pt-2 border-t border-gray-100 dark:border-gray-800/80 bg-gray-50/40 dark:bg-gray-850/50 flex items-center justify-between">
+        <span class="text-[10px] text-gray-400 truncate max-w-[140px]"
+          [pTooltip]="sale.delivery_address || sale.observations || ''">
+          {{ sale.delivery_address || sale.observations || 'Sin notas' }}
+        </span>
 
-      <!-- Template Vacío -->
-      <ng-template #emptymessage>
-        <tr>
-          <td colspan="8" class="text-center py-8 text-gray-400 dark:text-gray-500">
-            <div class="flex flex-col items-center justify-center gap-2">
-              <svg lucideShoppingCart size="32" class="text-gray-300 dark:text-gray-600"></svg>
-              <span class="text-sm font-medium">No se encontraron ventas registradas</span>
-              <span class="text-xs text-gray-400">Ajuste los términos de búsqueda o filtros de canal/estado</span>
-            </div>
-          </td>
-        </tr>
-      </ng-template>
+        <p-button label="Ver / Editar" icon="pi pi-pencil" size="small" severity="secondary" [outlined]="true"
+          (onClick)="openEdit(sale)" />
+      </div>
 
-    </p-table>
+    </div>
+    }
   </div>
 
-  <!-- Drawer de Ventas -->
-  <app-sale-drawer
-    [(visible)]="drawerVisible"
-    [sale]="selectedSale()"
-    [mode]="drawerMode()"
-    [salesChannels]="salesChannels()"
-    [paymentStatuses]="paymentStatuses()"
-    [paymentMethods]="paymentMethods()"
-    [deliveryModalities]="deliveryModalities()"
-    [deliveryPaidBy]="deliveryPaidBy()"
-    [deliveryStatuses]="deliveryStatuses()"
-    [availableProducts]="availableProducts()"
-    (saleSaved)="onSaleSaved($event)"
+  <!-- Paginador de la Vista de Tarjetas -->
+  <div class="flex justify-end mt-2">
+    <p-paginator [rows]="rows()" [first]="first()" [totalRecords]="totalRecords()" [rowsPerPageOptions]="[12, 24, 36]"
+      (onPageChange)="onPageChange($event)">
+    </p-paginator>
+  </div>
+  }
+  }
+
+  <!-- Drawer de Filtros de Ventas -->
+  <app-sale-filter-drawer [(visible)]="filterDrawerVisible" [salesChannels]="salesChannels()"
+    [paymentStatuses]="paymentStatuses()" [deliveryStatuses]="deliveryStatuses()" [filterState]="currentFilterState()"
+    (filterApplied)="onFilterApplied($event)" (filterCleared)="onFilterCleared()" />
+
+  <!-- Drawer de Creación y Edición de Ventas -->
+  <app-sale-drawer [(visible)]="drawerVisible" [sale]="selectedSale()" [mode]="drawerMode()"
+    [salesChannels]="salesChannels()" [paymentStatuses]="paymentStatuses()" [paymentMethods]="paymentMethods()"
+    [deliveryModalities]="deliveryModalities()" [deliveryPaidBy]="deliveryPaidBy()"
+    [deliveryStatuses]="deliveryStatuses()" (saleSaved)="onSaleSaved($event)"
     (saleDeleted)="onSaleDeleted($event)" />
 
 </div>

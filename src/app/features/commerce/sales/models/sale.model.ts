@@ -4,7 +4,10 @@ export interface SaleItem {
   id: string;
   sale_id: string;
   product_id: string;
+  item_number?: number | null;
+  code?: string | null;
   product_name: string;
+  variant_name?: string | null;
   quantity: number;
   unit_price: number;
   unit_cost: number;
@@ -20,13 +23,14 @@ export interface SaleItemCreatePayload {
 
 export interface Sale {
   id: string;
-  sale_number: string;
+  sale_number: number | string;
   sheet_sale_id?: number | null;
   sale_date: string;
   customer_name: string;
   customer_phone?: string | null;
   channel_id?: string | null;
   channel: string;
+  channel_name?: string | null;
   payment_method: string;
   payment_status: string;
   delivery_modality: string;
@@ -34,6 +38,8 @@ export interface Sale {
   delivery_cost: number;
   delivery_cost_paid_by: string;
   delivery_status: string;
+  amount_tendered?: number | null;
+  change_given?: number | null;
   total_collected: number;
   total_cost: number;
   net_profit: number;
@@ -58,13 +64,14 @@ export interface SaleParams {
 }
 
 export interface SaleCreatePayload {
-  sale_number?: string | null;
+  sale_number?: number | string | null;
   sheet_sale_id?: number | null;
   sale_date?: string | null;
   customer_name: string;
   customer_phone?: string | null;
   channel_id?: string | null;
   channel: string;
+  channel_name?: string | null;
   payment_method: string;
   payment_status: string;
   delivery_modality: string;
@@ -72,6 +79,8 @@ export interface SaleCreatePayload {
   delivery_cost?: number;
   delivery_cost_paid_by?: string;
   delivery_status?: string;
+  amount_tendered?: number | null;
+  change_given?: number | null;
   total_collected?: number | null;
   currency?: string;
   observations?: string | null;
@@ -80,6 +89,7 @@ export interface SaleCreatePayload {
 }
 
 export interface SaleUpdatePayload {
+  sale_date?: string | null;
   customer_name?: string;
   customer_phone?: string | null;
   channel_id?: string | null;
@@ -91,8 +101,13 @@ export interface SaleUpdatePayload {
   delivery_cost?: number;
   delivery_cost_paid_by?: string;
   delivery_status?: string;
+  amount_tendered?: number | null;
+  change_given?: number | null;
+  total_collected?: number | null;
   currency?: string;
   observations?: string | null;
+  allow_below_minimum?: boolean;
+  items?: SaleItemCreatePayload[];
 }
 
 export interface SaleCatalogs {
@@ -102,4 +117,24 @@ export interface SaleCatalogs {
   deliveryModalities: CatalogItem[];
   deliveryPaidBy: CatalogItem[];
   deliveryStatuses: CatalogItem[];
+}
+
+export interface AvailableProductForSale {
+  id: string;
+  master_product_id: string;
+  item_number?: number | null;
+  code?: string | null;
+  name: string;
+  display_name?: string;
+  search_key?: string;
+  variant_name?: string | null;
+  batch_code?: string | null;
+  batch_name?: string | null;
+  available_quantity: number;
+  published_price: number;
+  minimum_price: number;
+  official_price: number;
+  discount_margin: number;
+  currency: string;
+  image_url?: string | null;
 }

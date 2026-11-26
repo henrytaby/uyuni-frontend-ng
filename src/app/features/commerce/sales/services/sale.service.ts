@@ -9,6 +9,7 @@ import { CatalogService } from '@core/services/catalog.service';
 import { LoggerService } from '@core/services/logger.service';
 
 import {
+  AvailableProductForSale,
   Sale,
   SaleCatalogs,
   SaleCreatePayload,
@@ -97,6 +98,18 @@ export class SaleService {
   getSaleById(id: string): Observable<Sale> {
     this.logger.debug('Fetching sale by ID', { id }, 'SaleService');
     return this.http.get<Sale>(`${this.baseUrl}/${id}`);
+  }
+
+  /**
+   * Obtiene los productos físicos disponibles para venta en el POS con sus 3 precios comerciales
+   */
+  getAvailableProducts(search?: string, limit = 50): Observable<AvailableProductForSale[]> {
+    let params = new HttpParams().set('limit', limit.toString());
+    if (search?.trim()) {
+      params = params.set('search', search.trim());
+    }
+    this.logger.debug('Fetching available products for sales POS', { search, limit }, 'SaleService');
+    return this.http.get<AvailableProductForSale[]>(`${this.baseUrl}/available-products`, { params });
   }
 
   /**

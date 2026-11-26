@@ -14,24 +14,26 @@ import { Button } from 'primeng/button';
 import { IconField } from 'primeng/iconfield';
 import { InputIcon } from 'primeng/inputicon';
 import { InputText } from 'primeng/inputtext';
-import { Select } from 'primeng/select';
+import { Paginator } from 'primeng/paginator';
 import { TableLazyLoadEvent, TableModule } from 'primeng/table';
 import { Tag } from 'primeng/tag';
 import { Tooltip } from 'primeng/tooltip';
 import { Subject } from 'rxjs';
 import { debounceTime, distinctUntilChanged } from 'rxjs/operators';
 import {
-  LucideSearch,
-  LucideShoppingCart
+  LucideLayoutGrid,
+  LucideListFilter,
+  LucidePhone,
+  LucideShoppingCart,
+  LucideTable2,
+  LucideX
 } from '@lucide/angular';
 
 import { CatalogItem } from '@core/models/catalog.model';
 import { LoggerService } from '@core/services/logger.service';
 
-import { Product } from '@features/commerce/products/models/product.model';
-import { ProductService } from '@features/commerce/products/services/product.service';
-
 import { SaleDrawerComponent } from '../../components/sale-drawer/sale-drawer.component';
+import { SaleFilterDrawerComponent } from '../../components/sale-filter-drawer/sale-filter-drawer.component';
 import { Sale } from '../../models/sale.model';
 import { SaleService } from '../../services/sale.service';
 import { SaleFilterService, SaleFilterState } from '../../services/sale-filter.service';
@@ -43,16 +45,21 @@ import { SaleFilterService, SaleFilterState } from '../../services/sale-filter.s
     CommonModule,
     FormsModule,
     TableModule,
+    Paginator,
     Tag,
     Button,
     InputText,
     IconField,
     InputIcon,
     Tooltip,
-    Select,
     LucideShoppingCart,
-    LucideSearch,
-    SaleDrawerComponent
+    LucideTable2,
+    LucideLayoutGrid,
+    LucideListFilter,
+    LucideX,
+    LucidePhone,
+    SaleDrawerComponent,
+    SaleFilterDrawerComponent
   ],
   templateUrl: './sale-list.component.html',
   styleUrls: ['./sale-list.component.css'],
@@ -60,16 +67,27 @@ import { SaleFilterService, SaleFilterState } from '../../services/sale-filter.s
 })
 export class SaleListComponent implements OnInit {
   private readonly saleService = inject(SaleService);
-  private readonly productService = inject(ProductService);
   private readonly filterService = inject(SaleFilterService);
   private readonly logger = inject(LoggerService);
+
+  // View Mode: 'table' (ERP / Backoffice) vs 'cards' (Comercial / Visual)
+  readonly viewMode = signal<'table' | 'cards'>(
+    (typeof localStorage !== 'undefined' &&
+      (localStorage.getItem('uyuni_sales_view_mode') as 'table' | 'cards')) ||
+      'table'
+  );
 
   // State Signals
   readonly salesList = signal<Sale[]>([]);
   readonly totalRecords = signal<number>(0);
   readonly isLoading = signal<boolean>(false);
   readonly first = signal<number>(0);
-  readonly rows = signal<number>(15);
+  readonly rows = signal<number>(
+    (typeof localStorage !== 'undefined' &&
+      localStorage.getItem('uyuni_sales_view_mode') === 'cards')
+      ? 12
+      : 15
+  );
 
   // Search Debouncing
   private readonly searchSubject = new Subject<string>();
@@ -82,12 +100,26 @@ export class SaleListComponent implements OnInit {
   readonly deliveryModalities = signal<CatalogItem[]>([]);
   readonly deliveryPaidBy = signal<CatalogItem[]>([]);
   readonly deliveryStatuses = signal<CatalogItem[]>([]);
-  readonly availableProducts = signal<Product[]>([]);
 
-  // Filters
+  // Filters State
   readonly selectedChannel = signal<string | null>(null);
   readonly selectedPaymentStatus = signal<string | null>(null);
   readonly selectedDeliveryStatus = signal<string | null>(null);
+  readonly filterDrawerVisible = signal<boolean>(false);
+
+  readonly activeFilterCount = computed<number>(() => {
+    let count = 0;
+    if (this.selectedChannel()) count++;
+    if (this.selectedPaymentStatus()) count++;
+    if (this.selectedDeliveryStatus()) count++;
+    return count;
+  });
+
+  readonly currentFilterState = computed<SaleFilterState>(() => ({
+    selectedChannel: this.selectedChannel(),
+    selectedPaymentStatus: this.selectedPaymentStatus(),
+    selectedDeliveryStatus: this.selectedDeliveryStatus()
+  }));
 
   // Drawer
   readonly drawerVisible = signal<boolean>(false);
@@ -112,7 +144,7 @@ export class SaleListComponent implements OnInit {
   });
 
   // Track current sort
-  private currentSortField: string | undefined = 'sale_date';
+  private currentSortField: string | undefined = 'sale_number';
   private currentSortOrder: number | undefined = -1;
 
   constructor() {
@@ -130,7 +162,69 @@ export class SaleListComponent implements OnInit {
 
   ngOnInit(): void {
     this.loadCatalogs();
-    this.loadAvailableProducts();
+  }
+
+  setViewMode(mode: 'table' | 'cards'): void {
+    this.viewMode.set(mode);
+    if (typeof localStorage !== 'undefined') {
+      localStorage.setItem('uyuni_sales_view_mode', mode);
+    }
+    this.rows.set(mode === 'cards' ? 12 : 15);
+    this.first.set(0);
+    this.fetchData(this.searchValue());
+  }
+
+  openFilterDrawer(): void {
+    this.filterDrawerVisible.set(true);
+  }
+
+  onFilterApplied(state: SaleFilterState): void {
+    this.selectedChannel.set(state.selectedChannel);
+    this.selectedPaymentStatus.set(state.selectedPaymentStatus);
+    this.selectedDeliveryStatus.set(state.selectedDeliveryStatus);
+    this.first.set(0);
+    this.fetchData(this.searchValue());
+  }
+
+  onFilterCleared(): void {
+    this.selectedChannel.set(null);
+    this.selectedPaymentStatus.set(null);
+    this.selectedDeliveryStatus.set(null);
+    this.first.set(0);
+    this.fetchData(this.searchValue());
+  }
+
+  clearChannelFilter(): void {
+    this.selectedChannel.set(null);
+    this.first.set(0);
+    this.fetchData(this.searchValue());
+  }
+
+  clearPaymentStatusFilter(): void {
+    this.selectedPaymentStatus.set(null);
+    this.first.set(0);
+    this.fetchData(this.searchValue());
+  }
+
+  clearDeliveryStatusFilter(): void {
+    this.selectedDeliveryStatus.set(null);
+    this.first.set(0);
+    this.fetchData(this.searchValue());
+  }
+
+  clearAllFilters(): void {
+    this.searchValue.set('');
+    this.selectedChannel.set(null);
+    this.selectedPaymentStatus.set(null);
+    this.selectedDeliveryStatus.set(null);
+    this.first.set(0);
+    this.fetchData('');
+  }
+
+  onPageChange(event: { first?: number; rows?: number }): void {
+    this.first.set(event.first ?? 0);
+    this.rows.set(event.rows ?? 12);
+    this.fetchData(this.searchValue());
   }
 
   private loadCatalogs(): void {
@@ -149,44 +243,21 @@ export class SaleListComponent implements OnInit {
     });
   }
 
-  private loadAvailableProducts(): void {
-    this.productService.getProducts({ limit: 200 }).subscribe({
-      next: prods => {
-        this.availableProducts.set(prods);
-      },
-      error: err => {
-        this.logger.error('Error loading available products for sales', err, 'SaleListComponent');
-      }
-    });
-  }
-
   onLazyLoad(event: TableLazyLoadEvent): void {
     this.first.set(event.first ?? 0);
     this.rows.set(event.rows ?? 15);
     const field = Array.isArray(event.sortField) ? event.sortField[0] : event.sortField;
-    this.currentSortField = field ?? 'sale_date';
-    this.currentSortOrder = event.sortOrder ?? -1;
+    this.currentSortField = field ?? 'sale_number';
+    this.currentSortOrder = field ? (event.sortOrder ?? -1) : -1;
 
     this.fetchData(this.searchValue());
   }
 
-  onSearchChange(term: string): void {
+  onSearch(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const term = input.value;
     this.searchValue.set(term);
     this.searchSubject.next(term);
-  }
-
-  onFilterChange(): void {
-    this.first.set(0);
-    this.fetchData(this.searchValue());
-  }
-
-  clearFilters(): void {
-    this.searchValue.set('');
-    this.selectedChannel.set(null);
-    this.selectedPaymentStatus.set(null);
-    this.selectedDeliveryStatus.set(null);
-    this.first.set(0);
-    this.fetchData('');
   }
 
   fetchData(search = ''): void {
@@ -221,7 +292,6 @@ export class SaleListComponent implements OnInit {
   }
 
   openCreate(): void {
-    this.loadAvailableProducts();
     this.selectedSale.set(null);
     this.drawerMode.set('create');
     this.drawerVisible.set(true);
@@ -236,13 +306,27 @@ export class SaleListComponent implements OnInit {
   onSaleSaved(sale: Sale): void {
     this.logger.info('Sale saved successfully', { id: sale.id, sale_number: sale.sale_number }, 'SaleListComponent');
     this.fetchData(this.searchValue());
-    this.loadAvailableProducts();
   }
 
   onSaleDeleted(id: string): void {
     this.logger.info('Sale deleted successfully', { id }, 'SaleListComponent');
     this.fetchData(this.searchValue());
-    this.loadAvailableProducts();
+  }
+
+  getChannelLabel(channel: string | null): string {
+    if (!channel) return '';
+    const found = this.salesChannels().find(c => c.value === channel || c.label === channel);
+    return found ? found.label : channel;
+  }
+
+  getPaymentStatusLabel(status: string | null): string {
+    if (!status) return '';
+    return this.paymentStatusesMap().get(status) || status;
+  }
+
+  getDeliveryStatusLabel(status: string | null): string {
+    if (!status) return '';
+    return this.deliveryStatusesMap().get(status) || status;
   }
 
   getPaymentStatusSeverity(status: string): 'success' | 'warn' | 'info' | 'danger' | 'secondary' {
@@ -260,14 +344,12 @@ export class SaleListComponent implements OnInit {
     }
   }
 
-  getDeliveryStatusSeverity(status: string): 'success' | 'warn' | 'info' | 'danger' | 'secondary' {
+  getDeliveryStatusSeverity(status: string): 'success' | 'warn' | 'secondary' {
     switch (status) {
       case 'DELIVERED':
         return 'success';
       case 'PENDING':
         return 'warn';
-      case 'SHIPPED':
-        return 'info';
       default:
         return 'secondary';
     }

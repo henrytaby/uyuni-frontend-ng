@@ -36,11 +36,12 @@ describe('SaleService', () => {
 
   const sampleSale: Sale = {
     id: '01a1c787-9988-7766-5544-33221100aabb',
-    sale_number: 'VTA-20261110-D8E9F0',
+    sale_number: 1,
     sale_date: '2026-11-10T20:30:00Z',
     customer_name: 'Gonzalo Morales',
     customer_phone: '79712345',
     channel: 'TikTok Live',
+    channel_name: 'TikTok Live',
     payment_method: 'QR',
     payment_status: 'COLLECTED',
     delivery_modality: 'TERMINAL_BUS',
@@ -217,5 +218,29 @@ describe('SaleService', () => {
       commerce_delivery_paid_by: {},
       commerce_delivery_statuses: {}
     });
+  });
+
+  it('should get available products for sale POS with params', () => {
+    const mockAvailableProducts = [
+      {
+        id: 'prod-1',
+        master_product_id: 'm-1',
+        name: 'Proyector Android',
+        available_quantity: 5,
+        published_price: 250,
+        minimum_price: 200,
+        official_price: 280,
+        discount_margin: 50,
+        currency: 'BOB'
+      }
+    ];
+
+    service.getAvailableProducts('Proyector', 10).subscribe(products => {
+      expect(products).toEqual(mockAvailableProducts);
+    });
+
+    const req = httpMock.expectOne('http://localhost:8000/api/commerce/sales/available-products?limit=10&search=Proyector');
+    expect(req.request.method).toBe('GET');
+    req.flush(mockAvailableProducts);
   });
 });

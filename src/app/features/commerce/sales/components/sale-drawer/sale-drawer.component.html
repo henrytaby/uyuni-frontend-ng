@@ -1,154 +1,402 @@
 <p-drawer
   [visible]="visible()"
-  (visibleChange)="visible.set($event)"
+  (visibleChange)="onVisibleChange($event)"
   position="right"
   [modal]="true"
-  [style]="{ width: '48rem', maxWidth: '100vw' }">
+  [dismissible]="false"
+  [closeOnEscape]="false"
+  [closable]="false"
+  [fullScreen]="isMaximized()"
+  class="max-w-full"
+  [class.w-full]="isMaximized()"
+  [class.sm:w-135]="!isMaximized()"
+  [class.md:w-162.5]="!isMaximized()"
+  [class.lg:w-187.5]="!isMaximized()"
+  [style]="isMaximized() ? { width: '100vw', maxWidth: '100vw' } : { width: '100%', maxWidth: '780px' }">
 
   <!-- Header del Drawer -->
   <ng-template #header>
     <div class="flex items-center justify-between w-full pr-2">
       <div class="flex items-center gap-2.5">
-        <div class="w-9 h-9 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 flex items-center justify-center text-emerald-700 dark:text-emerald-300">
+        <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 flex items-center justify-center text-emerald-700 dark:text-emerald-300 shrink-0 shadow-2xs">
           <svg lucideShoppingCart size="18"></svg>
         </div>
-        <div>
-          <h2 class="text-base font-bold text-gray-900 dark:text-gray-100 m-0 flex items-center gap-2">
-            <span>{{ mode() === 'create' ? 'Nueva Venta' : 'Detalle de Transacción' }}</span>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2 flex-wrap">
+            <h2 class="text-sm sm:text-base font-bold text-gray-900 dark:text-gray-100 m-0">
+              {{ mode() === 'create' ? 'Nueva Venta' : 'Detalle de Transacción' }}
+            </h2>
             @if (mode() === 'edit' && currentDisplaySale()?.sale_number) {
               <span class="text-xs font-mono font-bold px-2 py-0.5 rounded bg-emerald-100 dark:bg-emerald-900/40 text-emerald-800 dark:text-emerald-200">
-                {{ currentDisplaySale()?.sale_number }}
+                #{{ currentDisplaySale()?.sale_number }}
               </span>
             }
-          </h2>
-          <span class="block text-xs text-gray-500 dark:text-gray-400 m-0">
+
+            <!-- Indicador de Estado en el Header -->
+            @if (isDirty()) {
+              <span class="inline-flex items-center gap-1 px-1.5 py-0.2 rounded text-[10px] font-semibold bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800 shrink-0">
+                <span class="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse"></span>
+                <span>Sin guardar</span>
+              </span>
+            } @else if (mode() === 'edit') {
+              <span class="inline-flex items-center gap-1 px-1.5 py-0.2 rounded text-[10px] font-medium text-emerald-600 dark:text-emerald-400 bg-emerald-50/80 dark:bg-emerald-950/30 border border-emerald-200/80 dark:border-emerald-800/60 shrink-0">
+                <svg lucideCheck size="11"></svg>
+                <span>Guardado</span>
+              </span>
+            }
+          </div>
+          <span class="block text-xs text-gray-500 dark:text-gray-400 m-0 truncate max-w-50 sm:max-w-md">
             {{ mode() === 'create' ? 'Registro comercial con descuento automático de inventario físico' : (currentDisplaySale()?.customer_name || 'Venta Comercial') }}
           </span>
         </div>
       </div>
 
-      @if (mode() === 'edit' && currentDisplaySale()?.id) {
+      <div class="flex items-center gap-1.5 shrink-0">
+        @if (mode() === 'edit' && currentDisplaySale()?.id) {
+          <button
+            type="button"
+            class="w-7.5 h-7.5 rounded-md border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-500 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white flex items-center justify-center transition-colors shadow-2xs cursor-pointer"
+            pTooltip="Copiar ID Universal (UUID)"
+            tooltipPosition="bottom"
+            (click)="copyToClipboard(currentDisplaySale()!.id, 'ID de Venta')">
+            <svg lucideCopy size="14"></svg>
+          </button>
+        }
+
+        <!-- Maximizar / Restaurar Pantalla Completa -->
         <button
           type="button"
-          class="p-1.5 text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 rounded-md hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
-          pTooltip="Copiar ID Universal (UUID)"
-          tooltipPosition="left"
-          (click)="copyToClipboard(currentDisplaySale()!.id, 'ID de Venta')">
-          <svg lucideCopy size="15"></svg>
+          class="hidden sm:flex w-7.5 h-7.5 rounded-md border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-500 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white items-center justify-center transition-colors shadow-2xs cursor-pointer"
+          [pTooltip]="isMaximized() ? 'Restaurar tamaño normal' : 'Maximizar a pantalla completa'"
+          tooltipPosition="bottom"
+          (click)="toggleMaximize()">
+          @if (isMaximized()) {
+            <svg lucideMinimize2 size="14"></svg>
+          } @else {
+            <svg lucideMaximize2 size="14"></svg>
+          }
         </button>
-      }
+
+        <!-- Cerrar Drawer -->
+        <button
+          type="button"
+          class="w-7.5 h-7.5 rounded-md border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-500 hover:text-red-600 dark:text-gray-400 dark:hover:text-red-400 flex items-center justify-center transition-colors shadow-2xs cursor-pointer"
+          pTooltip="Cerrar (Esc)"
+          tooltipPosition="bottom"
+          (click)="requestClose()">
+          <svg lucideX size="14"></svg>
+        </button>
+      </div>
     </div>
   </ng-template>
 
-  <!-- Contenido con Tabs -->
-  <div class="py-2">
-    <p-tabs [value]="activeTab()" (valueChange)="onTabChange($event)">
-      <p-tablist class="text-xs border-b border-gray-200 dark:border-gray-700">
+  <!-- Contenido Modular con Tabs (High-Density & Sin espacios innecesarios) -->
+  <div class="flex flex-col h-full overflow-hidden">
+    <p-tabs
+      [value]="activeTab()"
+      (valueChange)="onTabChange($event)"
+      class="w-full flex-1 flex flex-col overflow-hidden">
+
+      <p-tablist>
+        <!-- Tab 0: Cliente y Logística -->
         <p-tab value="0">
           <div class="flex items-center gap-1.5 py-1">
             <svg lucideUser size="14"></svg>
-            <span>Cliente y Canal</span>
+            <span>Cliente y Logística</span>
           </div>
         </p-tab>
+
+        <!-- Tab 1: Ítems y Precios -->
         <p-tab value="1">
           <div class="flex items-center gap-1.5 py-1">
-            <svg lucideDollarSign size="14"></svg>
+            <svg lucideShoppingCart size="14"></svg>
             <span>Ítems y Precios</span>
-          </div>
-        </p-tab>
-        <p-tab value="2">
-          <div class="flex items-center gap-1.5 py-1">
-            <svg lucideTruck size="14"></svg>
-            <span>Pago y Logística</span>
+            @if (saleItems().length > 0) {
+              <span class="px-1.5 py-0.2 rounded-full text-[10px] font-bold bg-emerald-500/10 text-emerald-700 dark:text-emerald-400">
+                {{ saleItems().length }}
+              </span>
+            }
           </div>
         </p-tab>
       </p-tablist>
 
-      <p-tabpanels class="pt-4">
-        <!-- TAB 0: CLIENTE Y CANAL -->
+      <p-tabpanels class="flex-1 overflow-y-auto px-4 py-4 sm:px-6">
+        <!-- TAB 0: CLIENTE Y LOGÍSTICA (Integrado en una sola vista ergonómica) -->
         <p-tabpanel value="0">
-          <div class="flex flex-col gap-4 text-sm">
+          <div class="flex flex-col gap-3.5 text-sm">
 
-            <!-- Fila 1: Nombre del Cliente y Teléfono -->
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div>
-                <label for="sale_customer" class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">
-                  Nombre del Cliente <span class="text-red-500">*</span>
-                </label>
-                <input
-                  pInputText
-                  id="sale_customer"
-                  type="text"
-                  class="w-full text-xs"
-                  placeholder="Ej: Gonzalo Morales, Cliente Casual"
-                  [ngModel]="customerName()"
-                  (ngModelChange)="customerName.set($event)" />
-                @if (!customerValidation().isValid) {
-                  <span class="block text-xs text-red-500 mt-1">{{ customerValidation().error }}</span>
-                }
+            <!-- Bloque 1: Datos del Cliente y Canal -->
+            <div class="flex flex-col gap-2.5">
+              <div class="flex items-center gap-1.5 text-xs font-bold text-gray-800 dark:text-gray-200">
+                <svg lucideUser size="14" class="text-emerald-600 dark:text-emerald-400"></svg>
+                <span>Datos del Cliente y Canal</span>
               </div>
 
-              <div>
-                <label for="sale_phone" class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">
-                  Teléfono / WhatsApp de Contacto
-                </label>
-                <input
-                  pInputText
-                  id="sale_phone"
-                  type="text"
-                  class="w-full text-xs"
-                  placeholder="Ej: 79712345"
-                  [ngModel]="customerPhone()"
-                  (ngModelChange)="customerPhone.set($event)" />
-              </div>
-            </div>
+              <!-- Fila 1: Nombre del Cliente y Teléfono -->
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label for="sale_customer" class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">
+                    Nombre del Cliente <span class="text-red-500">*</span>
+                  </label>
+                  <input
+                    pInputText
+                    id="sale_customer"
+                    type="text"
+                    class="w-full text-xs"
+                    placeholder="Ej: Gonzalo Morales, Cliente Casual"
+                    [ngModel]="customerName()"
+                    (ngModelChange)="customerName.set($event); markAsDirty()" />
+                  @if (!customerValidation().isValid) {
+                    <span class="block text-xs text-red-500 mt-1">{{ customerValidation().error }}</span>
+                  }
+                </div>
 
-            <!-- Fila 2: Canal de Venta y Fecha -->
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div>
-                <label for="sale_channel" class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">
-                  Canal de Venta <span class="text-red-500">*</span>
-                </label>
-                @if (salesChannels().length > 0) {
+                <div>
+                  <label for="sale_phone" class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">
+                    Teléfono / WhatsApp de Contacto
+                  </label>
+                  <input
+                    pInputText
+                    id="sale_phone"
+                    type="text"
+                    class="w-full text-xs"
+                    placeholder="Ej: 79712345"
+                    [ngModel]="customerPhone()"
+                    (ngModelChange)="customerPhone.set($event); markAsDirty()" />
+                </div>
+              </div>
+
+              <!-- Fila 2: Canal de Venta y Fecha de la Venta -->
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label for="sale_channel" class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">
+                    Canal de Venta
+                  </label>
                   <p-select
                     inputId="sale_channel"
                     [options]="salesChannels()"
                     [ngModel]="channelId()"
-                    (ngModelChange)="channelId.set($event)"
+                    (ngModelChange)="channelId.set($event); markAsDirty()"
                     optionLabel="label"
                     optionValue="value"
                     placeholder="Seleccione Canal de Venta"
                     class="w-full text-xs" />
-                } @else {
-                  <input
-                    pInputText
-                    id="sale_channel"
-                    type="text"
-                    class="w-full text-xs"
-                    placeholder="Ej: Marketplace, TikTok Live, WhatsApp"
-                    [ngModel]="channelName()"
-                    (ngModelChange)="channelName.set($event)" />
-                }
-              </div>
+                </div>
 
-              <div>
-                <label for="sale_date_input" class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">
-                  Fecha y Hora de la Transacción
-                </label>
-                <input
-                  pInputText
-                  id="sale_date_input"
-                  type="datetime-local"
-                  class="w-full text-xs"
-                  [ngModel]="saleDate()"
-                  (ngModelChange)="saleDate.set($event)" />
+                <div>
+                  <label for="sale_date_input" class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">
+                    Fecha y Hora de la Transacción
+                  </label>
+                  <p-datepicker
+                    inputId="sale_date_input"
+                    [ngModel]="saleDate()"
+                    (ngModelChange)="saleDate.set($event); markAsDirty()"
+                    dateFormat="dd/mm/yy"
+                    [showTime]="true"
+                    hourFormat="12"
+                    [showIcon]="true"
+                    iconDisplay="input"
+                    [showClear]="true"
+                    [showButtonBar]="true"
+                    [fluid]="true"
+                    appendTo="body"
+                    placeholder="DD/MM/AAAA hh:mm"
+                    class="w-full text-xs" />
+                </div>
               </div>
             </div>
 
-            <!-- Tarjeta Informativa de Canal -->
-            <div class="p-3 rounded-lg bg-gray-50 dark:bg-gray-800/40 border border-gray-200 dark:border-gray-700 text-xs text-gray-600 dark:text-gray-300 flex items-start gap-2">
-              <svg lucideInfo size="16" class="shrink-0 text-emerald-500 mt-0.5"></svg>
-              <span>El canal permite segmentar reportes de conversión y rentabilidad entre transmisiones en vivo (TikTok Live), redes sociales o puntos presenciales.</span>
+            <hr class="border-gray-200 dark:border-gray-700 my-0.5" />
+
+            <!-- Bloque 2: Cobro y Estado de Pago -->
+            <div class="flex flex-col gap-2.5">
+              <div class="flex items-center gap-1.5 text-xs font-bold text-gray-800 dark:text-gray-200">
+                <svg lucideCreditCard size="14" class="text-emerald-600 dark:text-emerald-400"></svg>
+                <span>Método y Estado de Cobro</span>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label for="sale_pay_method" class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">
+                    Método de Pago
+                  </label>
+                  <p-select
+                    inputId="sale_pay_method"
+                    [options]="paymentMethods()"
+                    [ngModel]="paymentMethod()"
+                    (ngModelChange)="paymentMethod.set($event); markAsDirty()"
+                    optionLabel="label"
+                    optionValue="value"
+                    class="w-full text-xs" />
+                </div>
+
+                <div>
+                  <label for="sale_pay_status" class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">
+                    Estado de Pago
+                  </label>
+                  <p-select
+                    inputId="sale_pay_status"
+                    [options]="paymentStatuses()"
+                    [ngModel]="paymentStatus()"
+                    (ngModelChange)="paymentStatus.set($event); markAsDirty()"
+                    optionLabel="label"
+                    optionValue="value"
+                    class="w-full text-xs" />
+                </div>
+              </div>
+
+              <!-- Bloque POS: Cobro en Efectivo y Vuelto en Tiempo Real -->
+              @if (paymentMethod() === 'CASH') {
+                <div class="p-3 bg-emerald-50/70 dark:bg-emerald-950/30 rounded-xl border border-emerald-200 dark:border-emerald-800/60 flex flex-col gap-2.5 shadow-2xs">
+                  <div class="flex items-center justify-between">
+                    <div class="flex items-center gap-1.5 text-xs font-bold text-emerald-900 dark:text-emerald-200">
+                      <svg lucideDollarSign size="14" class="text-emerald-600 dark:text-emerald-400"></svg>
+                      <span>Punto de Venta · Cobro en Efectivo</span>
+                    </div>
+                    <span class="text-[11px] font-mono text-emerald-700 dark:text-emerald-300">
+                      Total a cobrar: <strong>{{ effectiveTotalCollected() | number:'1.2-2' }} Bs</strong>
+                    </span>
+                  </div>
+
+                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <label for="sale_amount_tendered" class="block text-xs font-semibold text-emerald-950 dark:text-emerald-200 mb-1">
+                        Monto Pagado en Efectivo (Bs)
+                      </label>
+                      <p-inputnumber
+                        inputId="sale_amount_tendered"
+                        [ngModel]="amountTendered()"
+                        (ngModelChange)="amountTendered.set($event); markAsDirty()"
+                        mode="decimal"
+                        [minFractionDigits]="2"
+                        [maxFractionDigits]="2"
+                        [min]="0"
+                        placeholder="Ej: 100.00"
+                        class="w-full text-xs" />
+                    </div>
+
+                    <div>
+                      <span class="block text-xs font-semibold text-emerald-950 dark:text-emerald-200 mb-1">
+                        Cambio / Vuelto a Devolver
+                      </span>
+                      <div class="h-8.5 px-3 rounded-lg bg-white dark:bg-gray-900 border border-emerald-200 dark:border-emerald-800 flex items-center justify-between">
+                        <span class="font-mono font-bold text-sm text-emerald-700 dark:text-emerald-300">
+                          {{ calculatedChange() | number:'1.2-2' }} Bs
+                        </span>
+                        @if (amountTendered() !== null && amountTendered()! > 0 && amountTendered()! < effectiveTotalCollected()) {
+                          <span class="text-[10px] font-semibold text-amber-600 dark:text-amber-400">
+                            Monto menor al total
+                          </span>
+                        }
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              }
+            </div>
+
+            <hr class="border-gray-200 dark:border-gray-700 my-0.5" />
+
+            <!-- Bloque 3: Logística y Entrega -->
+            <div class="flex flex-col gap-2.5">
+              <div class="flex items-center gap-1.5 text-xs font-bold text-gray-800 dark:text-gray-200">
+                <svg lucideTruck size="14" class="text-emerald-600 dark:text-emerald-400"></svg>
+                <span>Logística y Envío</span>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label for="sale_del_modality" class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">
+                    Modalidad de Entrega
+                  </label>
+                  <p-select
+                    inputId="sale_del_modality"
+                    [options]="deliveryModalities()"
+                    [ngModel]="deliveryModality()"
+                    (ngModelChange)="deliveryModality.set($event); markAsDirty()"
+                    optionLabel="label"
+                    optionValue="value"
+                    class="w-full text-xs" />
+                </div>
+
+                <div>
+                  <label for="sale_del_status" class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">
+                    Estado de Logística / Entrega
+                  </label>
+                  <p-select
+                    inputId="sale_del_status"
+                    [options]="deliveryStatuses()"
+                    [ngModel]="deliveryStatus()"
+                    (ngModelChange)="deliveryStatus.set($event); markAsDirty()"
+                    optionLabel="label"
+                    optionValue="value"
+                    class="w-full text-xs" />
+                </div>
+              </div>
+
+              <!-- Dirección de Entrega -->
+              <div>
+                <label for="sale_delivery_address" class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">
+                  Dirección / Destino / Punto de Entrega
+                </label>
+                <input
+                  pInputText
+                  id="sale_delivery_address"
+                  type="text"
+                  class="w-full text-xs"
+                  placeholder="Ej: Terminal de Buses CBB - Flota Trans Copacabana a La Paz"
+                  [ngModel]="deliveryAddress()"
+                  (ngModelChange)="deliveryAddress.set($event); markAsDirty()" />
+              </div>
+
+              <!-- Costo de Transporte y Pagado Por -->
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label for="sale_delivery_cost" class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">
+                    Costo de Transporte / Envío (Bs)
+                  </label>
+                  <p-inputnumber
+                    inputId="sale_delivery_cost"
+                    [ngModel]="deliveryCost()"
+                    (ngModelChange)="deliveryCost.set($event || 0); markAsDirty()"
+                    mode="decimal"
+                    [minFractionDigits]="2"
+                    [maxFractionDigits]="2"
+                    [min]="0"
+                    class="w-full text-xs" />
+                </div>
+
+                <div>
+                  <label for="sale_delivery_paid_by" class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">
+                    Flete Pagado Por
+                  </label>
+                  <p-select
+                    inputId="sale_delivery_paid_by"
+                    [options]="deliveryPaidBy()"
+                    [ngModel]="deliveryCostPaidBy()"
+                    (ngModelChange)="deliveryCostPaidBy.set($event); markAsDirty()"
+                    optionLabel="label"
+                    optionValue="value"
+                    class="w-full text-xs" />
+                </div>
+              </div>
+            </div>
+
+            <hr class="border-gray-200 dark:border-gray-700 my-0.5" />
+
+            <!-- Bloque 4: Observaciones Generales -->
+            <div>
+              <label for="sale_observations" class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">
+                Observaciones y Notas de la Venta
+              </label>
+              <textarea
+                pTextarea
+                id="sale_observations"
+                rows="2"
+                class="w-full text-xs"
+                placeholder="Notas internas, solicitudes especiales del cliente, etc."
+                [ngModel]="observations()"
+                (ngModelChange)="observations.set($event); markAsDirty()"></textarea>
             </div>
 
           </div>
@@ -158,352 +406,536 @@
         <p-tabpanel value="1">
           <div class="flex flex-col gap-4 text-sm">
 
-            <!-- Modo Creación: Selector de Producto para Agregar -->
-            @if (mode() === 'create') {
-              <div class="p-3 rounded-lg border border-emerald-200 dark:border-emerald-800/60 bg-emerald-50/30 dark:bg-emerald-950/20 flex flex-col gap-3">
-                <span class="block text-xs font-bold text-emerald-900 dark:text-emerald-200">
-                  Agregar Producto Físico del Inventario
+            <!-- Sección: Agregar Producto a la Venta -->
+            <div class="p-3 bg-gray-50/70 dark:bg-gray-800/40 rounded-xl border border-gray-200 dark:border-gray-700 flex flex-col gap-3">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold text-gray-800 dark:text-gray-200 flex items-center gap-1.5">
+                  <svg lucidePlus size="14" class="text-emerald-600"></svg>
+                  <span>Agregar Producto Físico al Carrito</span>
                 </span>
+                @if (selectedProductDetails()) {
+                  <button
+                    type="button"
+                    class="inline-flex items-center gap-1 text-[11px] font-medium text-gray-500 hover:text-rose-600 dark:text-gray-400 dark:hover:text-rose-400 transition-colors cursor-pointer"
+                    (click)="onProductCleared()"
+                    pTooltip="Descartar selección y limpiar buscador"
+                    tooltipPosition="top">
+                    <svg lucideX size="12"></svg>
+                    <span>Limpiar selección</span>
+                  </button>
+                }
+              </div>
 
-                <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 items-end">
-                  <!-- Selector de Producto -->
-                  <div class="sm:col-span-6">
-                    <label for="item_prod_select" class="block text-[11px] font-semibold text-gray-700 dark:text-gray-300 mb-1">
-                      Producto en Stock
-                    </label>
-                    <select
-                      id="item_prod_select"
-                      class="w-full text-xs p-2 rounded border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-800 dark:text-gray-200"
-                      [ngModel]="selectedProductIdToAdd()"
-                      (ngModelChange)="onProductSelectedForAdd($event)">
-                      <option [ngValue]="null">-- Seleccione Producto --</option>
-                      @for (p of availableProducts(); track p.id) {
-                        <option [value]="p.id">
-                          {{ p.name }} {{ p.variant_name ? '(' + p.variant_name + ')' : '' }} - Disp: {{ p.available_quantity }} - Ofic: {{ p.official_price }} Bs
-                        </option>
-                      }
-                    </select>
+              <!-- FILA 1: Selector de Producto Físico (Ancho Completo 100%) -->
+              <div class="product-select-full">
+                <label for="select_prod_add" class="block text-[11px] font-semibold text-gray-600 dark:text-gray-400 mb-1">
+                  Producto Físico Disponible en Almacén
+                </label>
+                <p-select
+                  #productSelect
+                  inputId="select_prod_add"
+                  [options]="displayProducts()"
+                  [ngModel]="selectedProductIdToAdd()"
+                  (ngModelChange)="onProductSelectedForAdd($event)"
+                  optionLabel="display_name"
+                  optionValue="id"
+                  [filter]="true"
+                  filterBy="search_key,display_name,name,item_number,batch_code,batch_name,code"
+                  [loading]="isSearchingProducts()"
+                  [showClear]="true"
+                  [resetFilterOnHide]="true"
+                  [autoOptionFocus]="false"
+                  (onFilter)="onProductFilter($event)"
+                  (onClear)="onProductCleared()"
+                  (onHide)="onProductSelectHide()"
+                  filterPlaceholder="Buscar por nombre, código o #137..."
+                  placeholder="Buscar producto físico disponible por nombre, lote (#137) o código..."
+                  emptyFilterMessage="No se encontraron productos disponibles"
+                  emptyMessage="No hay productos disponibles en almacén"
+                  [scrollHeight]="'260px'"
+                  appendTo="body"
+                  panelStyleClass="product-select-panel"
+                  [panelStyle]="{ 'max-width': 'min(calc(100vw - 2.5rem), 44rem)', 'width': 'min(calc(100vw - 2.5rem), 44rem)' }"
+                  [fluid]="true"
+                  class="w-full text-xs">
+                  <ng-template pTemplate="selectedItem" let-prod>
+                    @let displayItem = prod || selectedProductDetails();
+                    @if (displayItem) {
+                      <div class="flex items-center justify-between w-full pr-2 text-xs min-w-0">
+                        <span class="truncate min-w-0 flex-1 font-medium" [title]="displayItem.display_name || displayItem.name">
+                          {{ displayItem.display_name || displayItem.name }}
+                        </span>
+                        <span class="font-mono text-emerald-600 dark:text-emerald-400 font-semibold ml-2 shrink-0">
+                          {{ displayItem.available_quantity }} disp.
+                        </span>
+                      </div>
+                    }
+                  </ng-template>
+                  <ng-template pTemplate="item" let-prod>
+                    <div class="flex items-center justify-between w-full text-xs py-1 min-w-0">
+                      <div class="flex flex-col min-w-0 flex-1 mr-3 overflow-hidden">
+                        <span class="font-semibold truncate text-gray-900 dark:text-gray-100 block" [title]="prod.display_name || prod.name">
+                          {{ prod.display_name || prod.name }}
+                        </span>
+                        <span class="text-[10px] text-gray-400 font-mono truncate block">
+                          {{ prod.batch_code || 'Sin lote' }} · Piso Mínimo: {{ prod.minimum_price }} Bs
+                        </span>
+                      </div>
+                      <div class="text-right shrink-0">
+                        <span class="font-bold text-emerald-600 dark:text-emerald-400 block font-mono">
+                          {{ prod.available_quantity }} disp.
+                        </span>
+                        <span class="text-[10px] text-gray-500 font-mono">
+                          {{ prod.published_price }} Bs
+                        </span>
+                      </div>
+                    </div>
+                  </ng-template>
+                  <ng-template pTemplate="emptyfilter">
+                    <div class="flex flex-col items-center justify-center py-3 px-2 text-center text-xs text-gray-500 dark:text-gray-400 gap-2">
+                      <span>No se encontraron productos para esta búsqueda.</span>
+                      <button
+                        type="button"
+                        class="px-2.5 py-1 text-[11px] font-semibold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/60 rounded-md border border-emerald-200 dark:border-emerald-800 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 transition-colors cursor-pointer"
+                        (click)="clearSearchFilter()">
+                        Ver productos disponibles
+                      </button>
+                    </div>
+                  </ng-template>
+                </p-select>
+              </div>
+
+              <!-- FILA 2: BARRA VISUAL DE NEGOCIACIÓN (TRI-PRECIO) -->
+              @if (selectedProductDetails(); as prod) {
+                <div class="p-2.5 bg-blue-50/80 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-800/60 rounded-xl flex flex-wrap items-center justify-between gap-3 text-xs shadow-2xs">
+                  <div class="flex flex-wrap items-center gap-3">
+                    <!-- Precio Publicado -->
+                    <span class="text-gray-700 dark:text-gray-300">
+                      P. Publicado: <strong class="text-blue-700 dark:text-blue-400 font-mono text-sm">{{ prod.published_price | number:'1.2-2' }} Bs</strong>
+                    </span>
+                    <span class="text-gray-300 dark:text-gray-700">|</span>
+                    <!-- Piso de Regateo -->
+                    <span class="text-gray-700 dark:text-gray-300">
+                      Piso Mínimo: <strong class="text-amber-700 dark:text-amber-400 font-mono text-sm">{{ prod.minimum_price | number:'1.2-2' }} Bs</strong>
+                    </span>
+                    <span class="text-gray-300 dark:text-gray-700">|</span>
+                    <!-- Referencia de Mercado -->
+                    @if (prod.official_price > 0) {
+                      <span class="text-gray-500 dark:text-gray-400">
+                        Ref. Mercado: <del class="font-mono">{{ prod.official_price | number:'1.2-2' }} Bs</del>
+                      </span>
+                    }
                   </div>
+                  <!-- Stock y Margen -->
+                  <div class="flex items-center gap-2">
+                    <span class="font-bold text-emerald-700 dark:text-emerald-400 font-mono bg-emerald-100 dark:bg-emerald-950/60 px-2 py-0.5 rounded text-[11px]">
+                      {{ prod.available_quantity }} en almacén
+                    </span>
+                    @if (prod.discount_margin > 0) {
+                      <span class="text-[10px] bg-amber-100 dark:bg-amber-900/40 text-amber-900 dark:text-amber-300 px-2 py-0.5 rounded font-medium">
+                        Margen rebaja: {{ prod.discount_margin | number:'1.2-2' }} Bs
+                      </span>
+                    } @else {
+                      <span class="text-[10px] bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-400 px-2 py-0.5 rounded font-medium">
+                        Precio Fijo
+                      </span>
+                    }
+                  </div>
+                </div>
 
-                  <!-- Cantidad -->
-                  <div class="sm:col-span-2">
-                    <label for="item_qty" class="block text-[11px] font-semibold text-gray-700 dark:text-gray-300 mb-1">
+                <!-- Banner Contextual Unificado (Ancho Completo - No desalinea los campos) -->
+                @if (isQuantityExceeded()) {
+                  <div class="px-2.5 py-1.5 rounded-lg bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900/60 text-rose-800 dark:text-rose-200 text-xs flex items-center justify-between gap-2.5 shadow-2xs">
+                    <div class="flex items-center gap-2 min-w-0">
+                      <svg lucideAlertTriangle size="14" class="text-rose-600 shrink-0 w-3.5 h-3.5"></svg>
+                      <span class="truncate">
+                        <strong>Stock insuficiente:</strong> Solicitó {{ itemQuantityToAdd() }} unid. (Máximo disponible: <strong>{{ prod.available_quantity }}</strong>).
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      class="px-2 py-0.5 rounded bg-white dark:bg-gray-800 text-rose-700 dark:text-rose-300 border border-rose-300 dark:border-rose-700 font-semibold text-[11px] shrink-0 hover:bg-rose-100 dark:hover:bg-rose-900/40 transition-colors cursor-pointer"
+                      (click)="itemQuantityToAdd.set(prod.available_quantity || 1)">
+                      Ajustar a {{ prod.available_quantity }}
+                    </button>
+                  </div>
+                }
+
+                @if (isBelowMinimumPrice()) {
+                  <div class="px-2.5 py-1.5 rounded-lg bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900/60 text-amber-900 dark:text-amber-200 text-xs flex items-center gap-2 shadow-2xs">
+                    <svg lucideAlertTriangle size="14" class="text-amber-600 shrink-0 w-3.5 h-3.5"></svg>
+                    <span>
+                      <strong>Precio bajo el piso:</strong> Se aplicará {{ itemPriceToAdd() | number:'1.2-2' }} Bs (Piso oficial: <strong>{{ prod.minimum_price | number:'1.2-2' }} Bs</strong>). Se requerirá autorización administrativa al guardar.
+                    </span>
+                  </div>
+                }
+              }
+
+              <!-- FILA 3: Cantidad, Precio Unitario y Botón Agregar (100% Nivelados) -->
+              <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end item-add-bar">
+                <!-- Cantidad -->
+                <div class="sm:col-span-3 flex flex-col">
+                  <div class="h-4.5 mb-1.5 flex items-center justify-between text-[11px]">
+                    <label for="item_qty" class="font-semibold text-gray-700 dark:text-gray-300">
                       Cantidad
                     </label>
-                    <p-inputnumber
-                      inputId="item_qty"
-                      [ngModel]="itemQuantityToAdd()"
-                      (ngModelChange)="itemQuantityToAdd.set($event || 1)"
-                      [min]="1"
-                      class="w-full text-xs" />
+                    @if (selectedProductDetails(); as prod) {
+                      @if (isQuantityExceeded()) {
+                        <span class="font-bold text-[10px] text-rose-700 dark:text-rose-300 bg-rose-100 dark:bg-rose-950/80 px-1.5 py-0.2 rounded border border-rose-300 dark:border-rose-800">
+                          ⚠️ Máx: {{ prod.available_quantity }}
+                        </span>
+                      } @else {
+                        <span class="font-mono text-[10px] text-gray-500 dark:text-gray-400">
+                          Stock: {{ prod.available_quantity }}
+                        </span>
+                      }
+                    }
                   </div>
+                  <p-inputnumber
+                    inputId="item_qty"
+                    [ngModel]="itemQuantityToAdd()"
+                    (ngModelChange)="itemQuantityToAdd.set($event || 1)"
+                    [min]="1"
+                    [showButtons]="false"
+                    [fluid]="true"
+                    class="w-full text-xs item-add-qty"
+                    [class.p-invalid]="isQuantityExceeded()" />
+                </div>
 
-                  <!-- Precio Pactado -->
-                  <div class="sm:col-span-2">
-                    <label for="item_price" class="block text-[11px] font-semibold text-gray-700 dark:text-gray-300 mb-1">
+                <!-- Precio Unitario -->
+                <div class="sm:col-span-4 flex flex-col">
+                  <div class="h-4.5 mb-1.5 flex items-center justify-between text-[11px]">
+                    <label for="item_unit_price" class="font-semibold text-gray-700 dark:text-gray-300">
                       Precio Unit. (Bs)
                     </label>
-                    <p-inputnumber
-                      inputId="item_price"
-                      [ngModel]="itemPriceToAdd()"
-                      (ngModelChange)="itemPriceToAdd.set($event || 0)"
-                      mode="decimal"
-                      [minFractionDigits]="2"
-                      [maxFractionDigits]="2"
-                      [min]="0"
-                      class="w-full text-xs" />
+                    @if (selectedProductDetails(); as prod) {
+                      @if (isBelowMinimumPrice()) {
+                        <span class="font-bold text-[10px] text-amber-800 dark:text-amber-300 bg-amber-100 dark:bg-amber-950/80 px-1.5 py-0.2 rounded border border-amber-300 dark:border-amber-800">
+                          ⚠️ Menor a piso
+                        </span>
+                      } @else {
+                        <span class="font-mono text-[10px] text-emerald-600 dark:text-emerald-400">
+                          Piso: {{ prod.minimum_price | number:'1.2-2' }} Bs
+                        </span>
+                      }
+                    }
                   </div>
+                  <p-inputnumber
+                    inputId="item_unit_price"
+                    [ngModel]="itemPriceToAdd()"
+                    (ngModelChange)="itemPriceToAdd.set($event || 0)"
+                    mode="decimal"
+                    [minFractionDigits]="2"
+                    [maxFractionDigits]="2"
+                    [min]="0"
+                    [fluid]="true"
+                    class="w-full text-xs item-add-price"
+                    [class.price-below-minimum]="isBelowMinimumPrice()" />
+                </div>
 
-                  <!-- Botón Agregar -->
-                  <div class="sm:col-span-2">
-                    <p-button
-                      label="Agregar"
-                      icon="pi pi-plus"
-                      size="small"
-                      class="w-full"
-                      [disabled]="!selectedProductIdToAdd()"
-                      (onClick)="addItemToSale()" />
-                  </div>
+                <!-- Botón Agregar al Carrito -->
+                <div class="sm:col-span-5 flex flex-col">
+                  <div class="h-4.5 mb-1.5 hidden sm:block">&nbsp;</div>
+                  <p-button
+                    label="Agregar al Carrito"
+                    icon="pi pi-plus"
+                    severity="primary"
+                    [fluid]="true"
+                    class="w-full"
+                    [disabled]="!canAddCurrentItem()"
+                    (onClick)="addItemToSale()" />
+                </div>
+              </div>
+            </div>
+
+            <!-- Advertencia si hay precio menor al mínimo -->
+            @if (hasBelowMinimumItem()) {
+              <div class="p-3 rounded-lg bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-800 text-amber-900 dark:text-amber-200 flex items-center justify-between gap-3 text-xs">
+                <div class="flex items-center gap-2">
+                  <svg lucideAlertTriangle size="16" class="text-amber-600 shrink-0"></svg>
+                  <span>Uno o más productos tienen precio menor al mínimo protegido. ¿Desea autorizar la venta bajo el mínimo?</span>
+                </div>
+                <div class="flex items-center gap-2 shrink-0">
+                  <span class="font-semibold text-xs">{{ allowBelowMinimum() ? 'Autorizado' : 'Requiere autorización' }}</span>
+                  <p-toggleswitch
+                    [ngModel]="allowBelowMinimum()"
+                    (ngModelChange)="allowBelowMinimum.set($event); markAsDirty()" />
                 </div>
               </div>
             }
 
-            <!-- Tabla de Ítems de la Venta -->
-            <div class="border border-gray-200 dark:border-gray-700 rounded-lg overflow-hidden">
-              <table class="w-full text-xs text-left">
-                <thead class="bg-gray-50 dark:bg-gray-800/60 text-gray-700 dark:text-gray-300 font-semibold border-b border-gray-200 dark:border-gray-700">
+            <!-- Validación de Ítems -->
+            @if (!itemsValidation().isValid) {
+              <div class="text-xs text-red-500 font-medium">
+                {{ itemsValidation().error }}
+              </div>
+            }
+
+            <!-- Tabla de Ítems en la Venta -->
+            <!-- Tabla / Lista Responsiva de Ítems en la Venta -->
+            <div class="rounded-lg border border-gray-200 dark:border-gray-700 overflow-hidden bg-white dark:bg-gray-900">
+
+              <!-- Vista Escritorio (Tabla Compacta >= sm) -->
+              <table class="hidden sm:table w-full text-xs text-left">
+                <thead class="bg-gray-50 dark:bg-gray-800 text-gray-600 dark:text-gray-300 border-b border-gray-200 dark:border-gray-700">
                   <tr>
-                    <th class="p-2">Producto</th>
-                    <th class="p-2 text-center w-16">Cant.</th>
-                    <th class="p-2 text-right w-24">Precio Unit.</th>
-                    <th class="p-2 text-right w-24">Subtotal</th>
-                    @if (mode() === 'create') {
-                      <th class="p-2 text-center w-12"></th>
-                    }
+                    <th class="py-2 px-3">Producto</th>
+                    <th class="py-2 px-3 text-center" style="width: 4.5rem;">Cant.</th>
+                    <th class="py-2 px-3 text-right" style="width: 6.5rem;">Precio Unit.</th>
+                    <th class="py-2 px-3 text-right" style="width: 6.5rem;">Subtotal</th>
+                    <th class="py-2 px-3 text-center" style="width: 4rem;">Quitar</th>
                   </tr>
                 </thead>
                 <tbody class="divide-y divide-gray-100 dark:divide-gray-800">
-                  @for (it of saleItems(); track $index) {
+                  @for (it of saleItems(); track $index; let idx = $index) {
                     <tr class="hover:bg-gray-50/50 dark:hover:bg-gray-800/30">
-                      <td class="p-2">
-                        <span class="font-medium text-gray-900 dark:text-gray-100 block">{{ it.product_name }}</span>
+                      <td class="py-2 px-3 font-medium text-gray-900 dark:text-gray-100">
+                        <div class="flex items-start gap-1.5">
+                          @if (it.item_number) {
+                            <span class="font-mono text-emerald-700 dark:text-emerald-400 font-bold shrink-0 bg-emerald-50 dark:bg-emerald-950/50 px-1.5 py-0.5 rounded text-[11px] border border-emerald-200/80 dark:border-emerald-800/60">
+                              #{{ it.item_number }}
+                            </span>
+                          } @else if (it.code) {
+                            <span class="font-mono text-gray-600 dark:text-gray-400 font-semibold shrink-0 bg-gray-100 dark:bg-gray-800 px-1.5 py-0.5 rounded text-[11px]">
+                              {{ it.code }}
+                            </span>
+                          }
+                          <span>{{ it.product_name }}</span>
+                        </div>
                         @if (it.variant_name) {
-                          <span class="text-[11px] text-gray-500 dark:text-gray-400 block">{{ it.variant_name }}</span>
+                          <span class="text-[10px] text-gray-400 block font-normal mt-0.5">Variante: {{ it.variant_name }}</span>
                         }
                         @if (it.minimum_price > 0 && it.unit_price < it.minimum_price) {
-                          <span class="inline-flex items-center gap-1 text-[10px] text-amber-600 dark:text-amber-400 font-semibold mt-0.5">
-                            <svg lucideAlertTriangle size="12"></svg>
-                            Bajo mínimo (Min: {{ it.minimum_price }} Bs)
-                          </span>
+                          <span class="text-[10px] text-amber-600 font-semibold block mt-0.5">⚠️ Bajo precio mínimo (Mín: {{ it.minimum_price }} Bs)</span>
                         }
                       </td>
-                      <td class="p-2 text-center font-bold">{{ it.quantity }}</td>
-                      <td class="p-2 text-right font-mono">{{ it.unit_price | number:'1.2-2' }} Bs</td>
-                      <td class="p-2 text-right font-mono font-bold text-gray-900 dark:text-gray-100">
+                      <td class="py-1.5 px-2 text-center">
+                        <p-inputnumber
+                          [ngModel]="it.quantity"
+                          (ngModelChange)="updateCartItemQuantity(idx, $event)"
+                          [min]="1"
+                          [showButtons]="false"
+                          [fluid]="true"
+                          class="w-14 mx-auto text-xs cart-inline-qty" />
+                      </td>
+                      <td class="py-1.5 px-2 text-right">
+                        <p-inputnumber
+                          [ngModel]="it.unit_price"
+                          (ngModelChange)="updateCartItemPrice(idx, $event)"
+                          mode="decimal"
+                          [minFractionDigits]="2"
+                          [maxFractionDigits]="2"
+                          [min]="0"
+                          [fluid]="true"
+                          class="w-24 ml-auto text-xs cart-inline-price" />
+                      </td>
+                      <td class="py-2 px-3 text-right font-mono font-bold text-gray-900 dark:text-gray-100">
                         {{ it.total_price | number:'1.2-2' }} Bs
                       </td>
-                      @if (mode() === 'create') {
-                        <td class="p-2 text-center">
-                          <button
-                            type="button"
-                            class="text-red-500 hover:text-red-700 p-1 rounded"
-                            pTooltip="Quitar ítem"
-                            (click)="removeItemFromSale($index)">
-                            <svg lucideTrash2 size="14"></svg>
-                          </button>
-                        </td>
-                      }
+                      <td class="py-2 px-3 text-center">
+                        <button
+                          type="button"
+                          class="inline-flex items-center justify-center w-7 h-7 rounded-md border border-rose-200 dark:border-rose-800/70 bg-rose-50/70 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400 hover:bg-rose-100 hover:border-rose-300 dark:hover:bg-rose-900/60 transition-colors cursor-pointer"
+                          pTooltip="Quitar producto"
+                          tooltipPosition="top"
+                          (click)="removeItemFromSale(idx)">
+                          <svg lucideTrash2 size="13"></svg>
+                        </button>
+                      </td>
                     </tr>
-                  } @empty {
+                  }
+                  @if (saleItems().length === 0) {
                     <tr>
-                      <td colspan="5" class="p-4 text-center text-gray-400">
+                      <td colspan="5" class="py-6 text-center text-gray-400 dark:text-gray-500">
                         No hay productos agregados a esta venta.
                       </td>
                     </tr>
                   }
                 </tbody>
               </table>
+
+              <!-- Vista Móvil (Tarjetas Apiladas < sm) -->
+              <div class="sm:hidden divide-y divide-gray-100 dark:divide-gray-800">
+                @for (it of saleItems(); track $index; let idx = $index) {
+                  <div class="p-3 flex flex-col gap-2">
+                    <!-- Fila 1: Código + Nombre Completo -->
+                    <div class="flex items-start gap-1.5 min-w-0">
+                      @if (it.item_number) {
+                        <span class="font-mono text-emerald-700 dark:text-emerald-400 font-bold shrink-0 bg-emerald-50 dark:bg-emerald-950/50 px-1.5 py-0.5 rounded text-[11px] border border-emerald-200/80 dark:border-emerald-800/60">
+                          #{{ it.item_number }}
+                        </span>
+                      } @else if (it.code) {
+                        <span class="font-mono text-gray-600 dark:text-gray-400 font-semibold shrink-0 bg-gray-100 dark:bg-gray-800 px-1.5 py-0.5 rounded text-[11px]">
+                          {{ it.code }}
+                        </span>
+                      }
+                      <span class="text-xs font-semibold text-gray-900 dark:text-gray-100 leading-snug">
+                        {{ it.product_name }}
+                      </span>
+                    </div>
+
+                    @if (it.variant_name) {
+                      <span class="text-[10px] text-gray-400 block">Variante: {{ it.variant_name }}</span>
+                    }
+                    @if (it.minimum_price > 0 && it.unit_price < it.minimum_price) {
+                      <span class="text-[10px] text-amber-600 font-semibold block">⚠️ Bajo precio mínimo (Mín: {{ it.minimum_price }} Bs)</span>
+                    }
+
+                    <!-- Fila 2: Cantidad × Precio Unitario (Editables) | Subtotal + Botón Quitar -->
+                    <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-gray-100 dark:border-gray-800/80 text-xs">
+                      <div class="flex items-center gap-1.5">
+                        <p-inputnumber
+                          [ngModel]="it.quantity"
+                          (ngModelChange)="updateCartItemQuantity(idx, $event)"
+                          [min]="1"
+                          [showButtons]="false"
+                          [fluid]="true"
+                          class="w-12 text-xs cart-inline-qty" />
+                        <span class="text-gray-400 font-mono">×</span>
+                        <p-inputnumber
+                          [ngModel]="it.unit_price"
+                          (ngModelChange)="updateCartItemPrice(idx, $event)"
+                          mode="decimal"
+                          [minFractionDigits]="2"
+                          [maxFractionDigits]="2"
+                          [min]="0"
+                          [fluid]="true"
+                          class="w-22 text-xs cart-inline-price" />
+                        <span class="text-[11px] text-gray-500 font-mono">Bs</span>
+                      </div>
+
+                      <div class="flex items-center gap-2">
+                        <span class="font-mono font-bold text-gray-950 dark:text-gray-100 text-xs">
+                          {{ it.total_price | number:'1.2-2' }} Bs
+                        </span>
+                        <button
+                          type="button"
+                          class="inline-flex items-center gap-1 px-2 py-1 rounded-md border border-rose-200 dark:border-rose-800/70 bg-rose-50/70 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400 hover:bg-rose-100 dark:hover:bg-rose-900/60 text-[11px] font-semibold transition-colors cursor-pointer"
+                          (click)="removeItemFromSale(idx)">
+                          <svg lucideTrash2 size="12"></svg>
+                          <span>Quitar</span>
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                }
+                @if (saleItems().length === 0) {
+                  <div class="py-6 text-center text-xs text-gray-400 dark:text-gray-500">
+                    No hay productos agregados a esta venta.
+                  </div>
+                }
+              </div>
+
             </div>
 
-            @if (!itemsValidation().isValid) {
-              <span class="block text-xs text-red-500 font-medium">{{ itemsValidation().error }}</span>
-            }
+            <!-- ============================================================== -->
+            <!-- 💳 LIQUIDACIÓN POS: TOTAL TRANSACCIÓN, COBRO Y CAMBIO EN VIVO -->
+            <!-- ============================================================== -->
+            <div class="p-3.5 bg-gray-50/90 dark:bg-gray-800/60 rounded-xl border border-gray-200 dark:border-gray-700 flex flex-col gap-3 shadow-2xs">
 
-            <!-- Alerta y Toggle de Precio Menor al Mínimo -->
-            @if (hasBelowMinimumItem() && mode() === 'create') {
-              <div class="p-2.5 rounded-lg bg-amber-50 dark:bg-amber-950/30 border border-amber-300 dark:border-amber-800 flex items-center justify-between gap-3">
-                <div class="flex items-start gap-2">
-                  <svg lucideAlertTriangle size="16" class="text-amber-600 dark:text-amber-400 shrink-0 mt-0.5"></svg>
-                  <div>
-                    <span class="block text-xs font-bold text-amber-900 dark:text-amber-200">
-                      Precio pactado menor al mínimo de venta
-                    </span>
-                    <span class="block text-[11px] text-amber-700 dark:text-amber-400">
-                      Requiere confirmación explícita para registrar la venta por debajo del precio base.
-                    </span>
-                  </div>
+              <!-- Fila Superior: Total de la Transacción (Solo Lectura, calculado automáticamente de los ítems) -->
+              <div class="flex flex-wrap items-center justify-between gap-3 pb-2.5 border-b border-gray-200 dark:border-gray-700/80">
+                <div>
+                  <span class="block text-[11px] font-semibold text-gray-500 dark:text-gray-400">
+                    Total de la Transacción
+                  </span>
+                  <span class="text-xs text-gray-400 dark:text-gray-500">
+                    Suma automática de {{ saleItems().length }} {{ saleItems().length === 1 ? 'producto' : 'productos' }}
+                    @if (deliveryCost() > 0 && deliveryCostPaidBy() === 'CUSTOMER') {
+                      · Flete cliente: +{{ deliveryCost() | number:'1.2-2' }} Bs
+                    }
+                  </span>
                 </div>
-                <div class="flex items-center gap-1.5 shrink-0">
-                  <label for="allow_min_switch" class="text-xs font-medium text-amber-900 dark:text-amber-200 cursor-pointer">
-                    Autorizar
-                  </label>
-                  <p-toggleswitch
-                    inputId="allow_min_switch"
-                    [ngModel]="allowBelowMinimum()"
-                    (ngModelChange)="allowBelowMinimum.set($event)" />
+
+                <div class="text-right">
+                  <span class="block text-[10px] font-semibold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">
+                    Total a Cobrar
+                  </span>
+                  <span class="text-lg sm:text-xl font-bold font-mono text-gray-950 dark:text-gray-100">
+                    {{ effectiveTotalCollected() | number:'1.2-2' }} Bs
+                  </span>
                 </div>
               </div>
-            }
 
-            <!-- Resumen Financiero de Cobro -->
-            <div class="p-3 rounded-lg bg-gray-50 dark:bg-gray-800/40 border border-gray-200 dark:border-gray-700 flex flex-col sm:flex-row items-center justify-between gap-3">
-              <div>
-                <span class="block text-xs text-gray-500 dark:text-gray-400">Subtotal de Ítems:</span>
-                <span class="block text-sm font-bold text-gray-900 dark:text-gray-100 font-mono">
-                  {{ totalItemsPrice() | number:'1.2-2' }} {{ currency() }}
-                </span>
-              </div>
+              <!-- Fila Inferior: Cobro POS (Método, Efectivo Recibido y Cambio Calculado) -->
+              <div class="p-3 bg-white dark:bg-gray-900 rounded-lg border border-gray-200 dark:border-gray-700/80 grid grid-cols-1 sm:grid-cols-12 gap-3 items-end pos-checkout-bar">
 
-              @if (mode() === 'create') {
-                <div class="w-full sm:w-56">
-                  <label for="sale_collected" class="block text-[11px] font-semibold text-gray-700 dark:text-gray-300 mb-1">
-                    Monto Total Cobrado (Bs)
+                <!-- Selector Método de Pago -->
+                <div class="sm:col-span-4">
+                  <label for="pos_tab_payment_method" class="block text-[11px] font-semibold text-gray-600 dark:text-gray-400 mb-1">
+                    Método de Cobro
                   </label>
-                  <p-inputnumber
-                    inputId="sale_collected"
-                    [ngModel]="customTotalCollected() !== null ? customTotalCollected() : totalItemsPrice()"
-                    (ngModelChange)="customTotalCollected.set($event)"
-                    mode="decimal"
-                    [minFractionDigits]="2"
-                    [maxFractionDigits]="2"
-                    [min]="0"
+                  <p-select
+                    inputId="pos_tab_payment_method"
+                    [options]="paymentMethods()"
+                    [ngModel]="paymentMethod()"
+                    (ngModelChange)="paymentMethod.set($event); markAsDirty()"
+                    optionLabel="label"
+                    optionValue="value"
                     class="w-full text-xs" />
                 </div>
-              } @else {
-                <div class="text-right">
-                  <span class="block text-xs text-gray-500 dark:text-gray-400">Total Efectivamente Cobrado:</span>
-                  <span class="block text-base font-bold text-emerald-700 dark:text-emerald-400 font-mono">
-                    {{ currentDisplaySale()?.total_collected | number:'1.2-2' }} {{ currency() }}
-                  </span>
-                </div>
-              }
-            </div>
 
-            <!-- En Modo Edición: Resumen de Rentabilidad Neta -->
-            @if (mode() === 'edit' && currentDisplaySale()?.id) {
-              <div class="grid grid-cols-3 gap-3 text-center">
-                <div class="p-2.5 rounded-lg bg-gray-50 dark:bg-gray-800/40 border border-gray-200 dark:border-gray-700">
-                  <span class="block text-[11px] text-gray-400">Cobrado al Cliente</span>
-                  <span class="block text-sm font-bold text-gray-900 dark:text-gray-100 font-mono">
-                    {{ currentDisplaySale()?.total_collected | number:'1.2-2' }} Bs
-                  </span>
-                </div>
+                <!-- Si el método es EFECTIVO (CASH): Monto Pagado y Vuelto -->
+                @if (paymentMethod() === 'CASH') {
+                  <div class="sm:col-span-4">
+                    <label for="pos_tab_amount_tendered" class="block text-[11px] font-semibold text-emerald-950 dark:text-emerald-200 mb-1">
+                      Monto Recibido en Efectivo (Bs)
+                    </label>
+                    <p-inputnumber
+                      inputId="pos_tab_amount_tendered"
+                      [ngModel]="amountTendered()"
+                      (ngModelChange)="amountTendered.set($event); markAsDirty()"
+                      mode="decimal"
+                      [minFractionDigits]="2"
+                      [maxFractionDigits]="2"
+                      [min]="0"
+                      placeholder="Ej: 500.00"
+                      [fluid]="true"
+                      class="w-full text-xs" />
+                  </div>
 
-                <div class="p-2.5 rounded-lg bg-amber-50/60 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-800/40">
-                  <span class="block text-[11px] text-amber-700 dark:text-amber-400">Costo Total Productos</span>
-                  <span class="block text-sm font-bold text-amber-900 dark:text-amber-100 font-mono">
-                    {{ currentDisplaySale()?.total_cost | number:'1.2-2' }} Bs
-                  </span>
-                </div>
-
-                <div class="p-2.5 rounded-lg bg-emerald-50/60 dark:bg-emerald-950/20 border border-emerald-200 dark:border-emerald-800/40">
-                  <span class="block text-[11px] text-emerald-800 dark:text-emerald-300">Ganancia Neta Real</span>
-                  <span class="block text-sm font-bold text-emerald-700 dark:text-emerald-300 font-mono">
-                    {{ currentDisplaySale()?.net_profit | number:'1.2-2' }} Bs
-                  </span>
-                </div>
-              </div>
-            }
-
-          </div>
-        </p-tabpanel>
-
-        <!-- TAB 2: PAGO Y LOGÍSTICA -->
-        <p-tabpanel value="2">
-          <div class="flex flex-col gap-4 text-sm">
-
-            <!-- Fila 1: Medio de Pago y Estado de Pago -->
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div>
-                <label for="sale_pay_method" class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">
-                  Medio de Pago <span class="text-red-500">*</span>
-                </label>
-                <p-select
-                  inputId="sale_pay_method"
-                  [options]="paymentMethods()"
-                  [ngModel]="paymentMethod()"
-                  (ngModelChange)="paymentMethod.set($event)"
-                  optionLabel="label"
-                  optionValue="value"
-                  class="w-full text-xs" />
-              </div>
-
-              <div>
-                <label for="sale_pay_status" class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">
-                  Estado del Pago <span class="text-red-500">*</span>
-                </label>
-                <p-select
-                  inputId="sale_pay_status"
-                  [options]="paymentStatuses()"
-                  [ngModel]="paymentStatus()"
-                  (ngModelChange)="paymentStatus.set($event)"
-                  optionLabel="label"
-                  optionValue="value"
-                  class="w-full text-xs" />
-              </div>
-            </div>
-
-            <!-- Fila 2: Modalidad de Entrega y Estado de Entrega -->
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div>
-                <label for="sale_delivery_mod" class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">
-                  Modalidad de Entrega / Envío
-                </label>
-                <p-select
-                  inputId="sale_delivery_mod"
-                  [options]="deliveryModalities()"
-                  [ngModel]="deliveryModality()"
-                  (ngModelChange)="deliveryModality.set($event)"
-                  optionLabel="label"
-                  optionValue="value"
-                  class="w-full text-xs" />
+                  <div class="sm:col-span-4">
+                    <span class="block text-[11px] font-semibold text-emerald-950 dark:text-emerald-200 mb-1">
+                      Cambio / Vuelto a Entregar
+                    </span>
+                    <div class="pos-summary-box px-3 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 flex items-center justify-between">
+                      <span class="font-mono font-bold text-sm text-emerald-700 dark:text-emerald-300">
+                        {{ calculatedChange() | number:'1.2-2' }} Bs
+                      </span>
+                      @if (amountTendered() !== null && amountTendered()! > 0 && amountTendered()! < effectiveTotalCollected()) {
+                        <span class="text-[10px] font-bold text-rose-600 dark:text-rose-400">
+                          Falta: {{ (effectiveTotalCollected() - amountTendered()!) | number:'1.2-2' }} Bs
+                        </span>
+                      } @else if (amountTendered() !== null && amountTendered()! >= effectiveTotalCollected()) {
+                        <span class="text-[10px] font-semibold text-emerald-600 dark:text-emerald-400">
+                          Cobro cubierto
+                        </span>
+                      }
+                    </div>
+                  </div>
+                } @else {
+                  <!-- Para QR, Transferencia, Cortesía, etc. -->
+                  <div class="sm:col-span-8">
+                    <span class="block text-[11px] font-semibold text-gray-600 dark:text-gray-400 mb-1">
+                      Resumen del Cobro
+                    </span>
+                    <div class="pos-summary-box px-3 rounded-lg bg-gray-50 dark:bg-gray-800/50 text-xs text-gray-600 dark:text-gray-300 border border-gray-200 dark:border-gray-700 flex items-center justify-between gap-2">
+                      <span class="flex items-center gap-1.5 font-medium truncate">
+                        <svg lucideCheck size="14" class="text-emerald-600 shrink-0"></svg>
+                        @if (paymentMethod() === 'COURTESY') {
+                          <span class="truncate">Registrado como {{ paymentMethodLabel() }}</span>
+                        } @else {
+                          <span class="truncate">Cobro vía {{ paymentMethodLabel() }} por <strong>{{ effectiveTotalCollected() | number:'1.2-2' }} Bs</strong></span>
+                        }
+                      </span>
+                      <span class="text-[11px] font-mono text-gray-400 shrink-0">
+                        {{ paymentMethod() === 'COURTESY' ? 'Sin cobro' : 'Exacto sin vuelto' }}
+                      </span>
+                    </div>
+                  </div>
+                }
               </div>
 
-              <div>
-                <label for="sale_delivery_stat" class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">
-                  Estado de la Entrega
-                </label>
-                <p-select
-                  inputId="sale_delivery_stat"
-                  [options]="deliveryStatuses()"
-                  [ngModel]="deliveryStatus()"
-                  (ngModelChange)="deliveryStatus.set($event)"
-                  optionLabel="label"
-                  optionValue="value"
-                  class="w-full text-xs" />
-              </div>
-            </div>
-
-            <!-- Fila 3: Dirección / Punto de Encuentro -->
-            <div>
-              <label for="sale_delivery_address" class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">
-                Dirección / Destino / Punto de Entrega
-              </label>
-              <input
-                pInputText
-                id="sale_delivery_address"
-                type="text"
-                class="w-full text-xs"
-                placeholder="Ej: Terminal de Buses CBB - Flota Trans Copacabana a La Paz"
-                [ngModel]="deliveryAddress()"
-                (ngModelChange)="deliveryAddress.set($event)" />
-            </div>
-
-            <!-- Fila 4: Costo de Entrega y Flete Pagado Por -->
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div>
-                <label for="sale_delivery_cost" class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">
-                  Costo de Transporte / Envío (Bs)
-                </label>
-                <p-inputnumber
-                  inputId="sale_delivery_cost"
-                  [ngModel]="deliveryCost()"
-                  (ngModelChange)="deliveryCost.set($event || 0)"
-                  mode="decimal"
-                  [minFractionDigits]="2"
-                  [maxFractionDigits]="2"
-                  [min]="0"
-                  class="w-full text-xs" />
-              </div>
-
-              <div>
-                <label for="sale_delivery_paid_by" class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">
-                  Flete Pagado Por
-                </label>
-                <p-select
-                  inputId="sale_delivery_paid_by"
-                  [options]="deliveryPaidBy()"
-                  [ngModel]="deliveryCostPaidBy()"
-                  (ngModelChange)="deliveryCostPaidBy.set($event)"
-                  optionLabel="label"
-                  optionValue="value"
-                  class="w-full text-xs" />
-              </div>
-            </div>
-
-            <!-- Observaciones -->
-            <div>
-              <label for="sale_obs" class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">
-                Observaciones y Notas de Envío
-              </label>
-              <textarea
-                pTextarea
-                id="sale_obs"
-                rows="3"
-                class="w-full text-xs"
-                placeholder="Datos de encomienda, nombre de destinatario, CI, notas de cobro, etc."
-                [ngModel]="observations()"
-                (ngModelChange)="observations.set($event)"></textarea>
             </div>
 
           </div>
@@ -514,36 +946,73 @@
 
   <!-- Footer con Botones de Acción -->
   <ng-template #footer>
-    <div class="flex items-center justify-between w-full pt-2 border-t border-gray-200 dark:border-gray-700">
-      <div>
+    <div class="flex items-center justify-between w-full">
+      <!-- Lado Izquierdo: Eliminar Venta y Estado -->
+      <div class="flex items-center gap-2">
         @if (mode() === 'edit') {
           <p-button
             label="Eliminar Venta"
             icon="pi pi-trash"
             severity="danger"
-            variant="text"
+            [outlined]="true"
             size="small"
             (onClick)="confirmDelete()"
-            [disabled]="isSubmitting()" />
+            [disabled]="isSubmitting()"
+            class="hidden sm:inline-flex" />
+          <p-button
+            icon="pi pi-trash"
+            severity="danger"
+            [outlined]="true"
+            size="small"
+            (onClick)="confirmDelete()"
+            [disabled]="isSubmitting()"
+            class="sm:hidden" />
+        }
+
+        @if (isDirty()) {
+          <span class="hidden sm:inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[11px] font-medium bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800">
+            <span class="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse"></span>
+            <span>Cambios sin guardar</span>
+          </span>
+        } @else if (mode() === 'edit') {
+          <span class="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] text-gray-500 dark:text-gray-400">
+            <svg lucideCheck size="12" class="text-emerald-500"></svg>
+            <span>Todo guardado</span>
+          </span>
         }
       </div>
 
+      <!-- Lado Derecho: Cerrar + Guardar (Permanecer) + Guardar y Salir -->
       <div class="flex items-center gap-2">
         <p-button
-          label="Cancelar"
+          label="Cerrar"
           severity="secondary"
-          variant="text"
+          [outlined]="true"
           size="small"
-          (onClick)="visible.set(false)"
+          (onClick)="requestClose()"
           [disabled]="isSubmitting()" />
 
+        <!-- Guardar (Permanecer en el Drawer) -->
         <p-button
-          [label]="mode() === 'create' ? 'Registrar Venta' : 'Guardar Cambios'"
-          icon="pi pi-check"
+          [label]="mode() === 'create' ? 'Guardar' : 'Guardar Cambios'"
+          icon="pi pi-save"
+          severity="primary"
+          [outlined]="true"
           size="small"
-          (onClick)="saveSale()"
-          [loading]="isSubmitting()"
-          [disabled]="!isFormValid()" />
+          [loading]="isSubmitting() && savingAction() === 'save'"
+          [disabled]="!isFormValid() || isSubmitting()"
+          (onClick)="saveSale(false)"
+          class="hidden sm:inline-flex" />
+
+        <!-- Guardar y Salir -->
+        <p-button
+          label="Guardar y Salir"
+          icon="pi pi-check"
+          severity="primary"
+          size="small"
+          [loading]="isSubmitting() && savingAction() === 'saveAndClose'"
+          [disabled]="!isFormValid() || isSubmitting()"
+          (onClick)="saveSale(true)" />
       </div>
     </div>
   </ng-template>
