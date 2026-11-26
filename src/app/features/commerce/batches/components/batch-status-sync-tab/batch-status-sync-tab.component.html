@@ -1,0 +1,95 @@
+<div class="flex flex-col gap-4 text-sm">
+
+  <!-- Fila 1: Estado Operativo y Estado Financiero -->
+  <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+    <div>
+      <label for="batch_status" class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">
+        Estado Operativo
+      </label>
+      <p-select
+        inputId="batch_status"
+        [options]="store.statusOptions()"
+        [ngModel]="store.status()"
+        (ngModelChange)="store.status.set($event)"
+        optionLabel="label"
+        optionValue="value"
+        class="w-full text-xs" />
+      <span class="block text-[11px] text-gray-400 mt-0.5 m-0">
+        Indica si la caja está activa para operaciones o archivada.
+      </span>
+    </div>
+
+    <div>
+      <span class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">
+        Estado Financiero
+      </span>
+      <div class="flex items-center h-8">
+        <p-tag
+          [value]="store.getFinancialStatusLabel(store.financialStatus())"
+          [severity]="store.getFinancialStatusSeverity(store.financialStatus())" />
+      </div>
+      <span class="block text-[11px] text-gray-400 mt-0.5 m-0 leading-tight">
+        Calculado automáticamente según la recuperación de la inversión por ventas.
+      </span>
+    </div>
+  </div>
+
+  <!-- Observaciones -->
+  <div>
+    <label for="batch_obs" class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">
+      Observaciones y Notas de Control
+    </label>
+    <textarea
+      pTextarea
+      id="batch_obs"
+      rows="3"
+      class="w-full text-xs"
+      placeholder="Detalles sobre empaque, notas de control, precintos, flete, etc."
+      [ngModel]="store.observations()"
+      (ngModelChange)="store.observations.set($event)"></textarea>
+  </div>
+
+  <!-- Acciones Avanzadas en Edición -->
+  @if (store.mode() === 'edit' && store.currentDisplayBatch()?.id) {
+    <div class="pt-3 border-t border-gray-200 dark:border-gray-700 flex flex-col gap-2">
+      <span class="block text-xs font-semibold text-gray-700 dark:text-gray-300">
+        Acciones de Inventario y Auditoría
+      </span>
+
+      <div class="flex items-center justify-between p-2.5 rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-50/50 dark:bg-gray-800/30">
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="text-xs font-semibold text-gray-900 dark:text-gray-100">
+              Sincronizar Conteos con Productos Físicos
+            </span>
+            @if (store.batchProducts().length > 0) {
+              <span class="text-[10px] font-semibold px-1.5 py-0.2 rounded-full bg-emerald-100 dark:bg-emerald-900/60 text-emerald-800 dark:text-emerald-300">
+                {{ store.batchProducts().length }} productos
+              </span>
+            }
+          </div>
+          <span class="block text-[11px] text-gray-500 dark:text-gray-400 mt-0.5">
+            Recalcula ítems iniciales, mermas y revalúa costos a partir del inventario desempacado.
+          </span>
+        </div>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <p-button
+            label="Ver Productos"
+            icon="pi pi-box"
+            [outlined]="true"
+            severity="secondary"
+            size="small"
+            (onClick)="store.activeTab.set('3')" />
+          <p-button
+            label="Recalcular"
+            icon="pi pi-refresh"
+            [loading]="store.isRecalculating()"
+            (onClick)="store.recalculateFromProducts()"
+            severity="primary"
+            size="small" />
+        </div>
+      </div>
+    </div>
+  }
+
+</div>

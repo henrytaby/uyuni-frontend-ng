@@ -86,48 +86,40 @@ describe('BatchDrawerComponent', () => {
 
   it('should initialize with default values', () => {
     expect(component).toBeTruthy();
-    expect(component.costingMethod()).toBe('WEIGHTED_RETAIL');
-    expect(component.isPurchasePriceDisabled()).toBe(false);
-    expect(component.financialStatus()).toBe('EN_RECUPERACION');
-    expect(component.status()).toBe('active');
-    expect(component.codeValidation().isValid).toBe(true);
-    expect(component.isMaximized()).toBe(false);
-  });
-
-  it('should toggle maximize state', () => {
-    expect(component.isMaximized()).toBe(false);
-    component.toggleMaximize();
-    expect(component.isMaximized()).toBe(true);
-    component.toggleMaximize();
-    expect(component.isMaximized()).toBe(false);
+    expect(component.store.costingMethod()).toBe('WEIGHTED_RETAIL');
+    expect(component.store.isPurchasePriceDisabled()).toBe(false);
+    expect(component.store.financialStatus()).toBe('EN_RECUPERACION');
+    expect(component.store.status()).toBe('active');
+    expect(component.store.codeValidation().isValid).toBe(true);
+    expect(component.store.activeTab()).toBe('0');
   });
 
   describe('Pestaña 0: Identificación y Compra', () => {
     it('should have 3 costing method options', () => {
-      expect(component.costingMethodOptions).toHaveLength(3);
-      expect(component.costingMethodOptions[0].value).toBe('WEIGHTED_RETAIL');
-      expect(component.costingMethodOptions[1].value).toBe('SPECIFIC_ITEM');
-      expect(component.costingMethodOptions[2].value).toBe('FLAT_AVERAGE');
+      expect(component.store.costingMethodOptions).toHaveLength(3);
+      expect(component.store.costingMethodOptions[0].value).toBe('WEIGHTED_RETAIL');
+      expect(component.store.costingMethodOptions[1].value).toBe('SPECIFIC_ITEM');
+      expect(component.store.costingMethodOptions[2].value).toBe('FLAT_AVERAGE');
     });
 
     it('should allow code to be optional', () => {
-      component.code.set('');
-      component.name.set('Caja Sin Código Previo');
-      component.purchasePrice.set(100);
-      component.freightCost.set(20);
+      component.store.code.set('');
+      component.store.name.set('Caja Sin Código Previo');
+      component.store.purchasePrice.set(100);
+      component.store.freightCost.set(20);
 
-      expect(component.codeValidation().isValid).toBe(true);
-      expect(component.nameValidation().isValid).toBe(true);
-      expect(component.isFormValid()).toBe(true);
+      expect(component.store.codeValidation().isValid).toBe(true);
+      expect(component.store.nameValidation().isValid).toBe(true);
+      expect(component.store.isFormValid()).toBe(true);
     });
 
     it('should send code as null when empty during create', () => {
       const messageSpy = jest.spyOn(messageService, 'add');
-      component.code.set('   ');
-      component.name.set('Nueva Caja');
-      component.purchasePrice.set(500);
+      component.store.code.set('   ');
+      component.store.name.set('Nueva Caja');
+      component.store.purchasePrice.set(500);
 
-      component.saveBatch();
+      component.store.saveBatch();
 
       expect(batchService.createBatch).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -142,11 +134,11 @@ describe('BatchDrawerComponent', () => {
     });
 
     it('should format purchaseDate properly using datepicker Date object', () => {
-      component.code.set('CAJA-10');
-      component.name.set('Caja Con Fecha');
-      component.purchaseDate.set(new Date(2026, 7, 15)); // 15 de Agosto de 2026
+      component.store.code.set('CAJA-10');
+      component.store.name.set('Caja Con Fecha');
+      component.store.purchaseDate.set(new Date(2026, 7, 15)); // 15 de Agosto de 2026
 
-      component.saveBatch();
+      component.store.saveBatch();
 
       expect(batchService.createBatch).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -158,71 +150,81 @@ describe('BatchDrawerComponent', () => {
 
   describe('Pestaña 1: Costos y Rendimiento', () => {
     it('should disable purchase_price when costing_method is SPECIFIC_ITEM', () => {
-      component.onCostingMethodChange('SPECIFIC_ITEM');
+      component.store.onCostingMethodChange('SPECIFIC_ITEM');
 
-      expect(component.costingMethod()).toBe('SPECIFIC_ITEM');
-      expect(component.isPurchasePriceDisabled()).toBe(true);
-      expect(component.purchasePrice()).toBe(0);
+      expect(component.store.costingMethod()).toBe('SPECIFIC_ITEM');
+      expect(component.store.isPurchasePriceDisabled()).toBe(true);
+      expect(component.store.purchasePrice()).toBe(0);
     });
 
     it('should enable purchase_price for WEIGHTED_RETAIL and FLAT_AVERAGE', () => {
-      component.onCostingMethodChange('FLAT_AVERAGE');
-      expect(component.isPurchasePriceDisabled()).toBe(false);
+      component.store.onCostingMethodChange('FLAT_AVERAGE');
+      expect(component.store.isPurchasePriceDisabled()).toBe(false);
 
-      component.onCostingMethodChange('WEIGHTED_RETAIL');
-      expect(component.isPurchasePriceDisabled()).toBe(false);
+      component.store.onCostingMethodChange('WEIGHTED_RETAIL');
+      expect(component.store.isPurchasePriceDisabled()).toBe(false);
     });
 
     it('should calculate total cost accurately (purchase + freight)', () => {
-      component.purchasePrice.set(1250.5);
-      component.freightCost.set(249.5);
+      component.store.purchasePrice.set(1250.5);
+      component.store.freightCost.set(249.5);
 
-      expect(component.calculatedTotalCost()).toBe(1500);
+      expect(component.store.calculatedTotalCost()).toBe(1500);
     });
 
     it('should calculate sellable items and unit cost', () => {
-      component.purchasePrice.set(1000);
-      component.freightCost.set(200);
-      component.initialItemsCount.set(30);
-      component.mermaItemsCount.set(6);
+      component.store.purchasePrice.set(1000);
+      component.store.freightCost.set(200);
+      component.store.initialItemsCount.set(30);
+      component.store.mermaItemsCount.set(6);
 
-      expect(component.calculatedSellableItems()).toBe(24);
-      expect(component.calculatedUnitCost()).toBe(50); // 1200 / 24
+      expect(component.store.calculatedSellableItems()).toBe(24);
+      expect(component.store.calculatedUnitCost()).toBe(50); // 1200 / 24
     });
 
     it('should support currency options and default to BOB', () => {
-      expect(component.currencyOptions).toHaveLength(2);
-      expect(component.currencyOptions[0].value).toBe('BOB');
-      expect(component.currencyOptions[1].value).toBe('USD');
-      expect(component.currency()).toBe('BOB');
+      expect(component.store.currencyOptions).toHaveLength(2);
+      expect(component.store.currencyOptions[0].value).toBe('BOB');
+      expect(component.store.currencyOptions[1].value).toBe('USD');
+      expect(component.store.currency()).toBe('BOB');
 
-      component.currency.set('USD');
-      expect(component.currency()).toBe('USD');
+      component.store.currency.set('USD');
+      expect(component.store.currency()).toBe('USD');
     });
 
     it('should sum unpacked product costs when switching to SPECIFIC_ITEM', () => {
-      component.batchProducts.set([
+      component.store.batchProducts.set([
         { id: 'p1', name: 'Prod 1', cost_price: 35, initial_quantity: 2 } as unknown as Product,
         { id: 'p2', name: 'Prod 2', cost_price: 50, initial_quantity: 1 } as unknown as Product
       ]);
 
-      component.onCostingMethodChange('SPECIFIC_ITEM');
-      expect(component.purchasePrice()).toBe(120); // (35 * 2) + (50 * 1) = 120
+      component.store.onCostingMethodChange('SPECIFIC_ITEM');
+      expect(component.store.purchasePrice()).toBe(120); // (35 * 2) + (50 * 1) = 120
     });
   });
 
   describe('Pestaña 2: Estado y Sincronización', () => {
     it('should map financial status severities correctly', () => {
-      expect(component.getFinancialStatusSeverity('RECUPERADO')).toBe('success');
-      expect(component.getFinancialStatusSeverity('CASI_TABLAS')).toBe('warn');
-      expect(component.getFinancialStatusSeverity('EN_RECUPERACION')).toBe('info');
-      expect(component.getFinancialStatusSeverity('UNKNOWN')).toBe('secondary');
+      expect(component.store.getFinancialStatusSeverity('RECUPERADO')).toBe('success');
+      expect(component.store.getFinancialStatusSeverity('CASI_TABLAS')).toBe('warn');
+      expect(component.store.getFinancialStatusSeverity('EN_RECUPERACION')).toBe('info');
+      expect(component.store.getFinancialStatusSeverity('UNKNOWN')).toBe('secondary');
     });
 
     it('should map financial status labels correctly', () => {
-      expect(component.getFinancialStatusLabel('RECUPERADO')).toBe('RECUPERADO');
-      expect(component.getFinancialStatusLabel('CASI_TABLAS')).toBe('CASI TABLAS');
-      expect(component.getFinancialStatusLabel('EN_RECUPERACION')).toBe('EN RECUPERACIÓN');
+      expect(component.store.getFinancialStatusLabel('RECUPERADO')).toBe('RECUPERADO');
+      expect(component.store.getFinancialStatusLabel('CASI_TABLAS')).toBe('CASI TABLAS');
+      expect(component.store.getFinancialStatusLabel('EN_RECUPERACION')).toBe('EN RECUPERACIÓN');
+    });
+
+    it('should recalculate from products and emit batchRecalculated', () => {
+      const recalcSpy = jest.spyOn(component.batchRecalculated, 'emit');
+      component.store.freshBatch.set(sampleBatch);
+
+      component.store.recalculateFromProducts();
+
+      expect(batchService.recalculateBatch).toHaveBeenCalledWith(sampleBatch.id, true, false);
+      expect(recalcSpy).toHaveBeenCalledWith(sampleBatch);
     });
   });
 
@@ -236,12 +238,12 @@ describe('BatchDrawerComponent', () => {
         return confirmationService;
       });
 
-      component.freshBatch.set(sampleBatch);
-      component.batchProducts.set([
+      component.store.freshBatch.set(sampleBatch);
+      component.store.batchProducts.set([
         { id: 'p1', name: 'Prod 1', cost_price: 35, initial_quantity: 2 } as unknown as Product
       ]);
 
-      component.confirmAllocateRelativeCosts();
+      component.store.confirmAllocateRelativeCosts();
 
       expect(batchService.allocateRelativeCosts).toHaveBeenCalledWith(
         sampleBatch.id,
@@ -257,57 +259,55 @@ describe('BatchDrawerComponent', () => {
     });
   });
 
-  describe('Guardar y Guardar y Salir', () => {
+  describe('Guardar, Guardar y Salir y Descartar Cambios', () => {
     it('should close drawer when saveBatch(true) is invoked', () => {
+      const savedSpy = jest.spyOn(component.batchSaved, 'emit');
       component.visible.set(true);
-      component.name.set('Caja para Salir');
-      component.purchasePrice.set(200);
+      component.store.name.set('Caja para Salir');
+      component.store.purchasePrice.set(200);
 
-      component.saveBatch(true);
+      component.store.saveBatch(true);
 
       expect(batchService.createBatch).toHaveBeenCalled();
+      expect(savedSpy).toHaveBeenCalledWith(sampleBatch);
       expect(component.visible()).toBe(false);
     });
 
     it('should keep drawer open when saveBatch(false) is invoked', () => {
+      const savedSpy = jest.spyOn(component.batchSaved, 'emit');
       component.visible.set(true);
-      component.name.set('Caja para Continuar');
-      component.purchasePrice.set(300);
+      component.store.name.set('Caja para Continuar');
+      component.store.purchasePrice.set(300);
 
-      component.saveBatch(false);
+      component.store.saveBatch(false);
 
       expect(batchService.createBatch).toHaveBeenCalled();
+      expect(savedSpy).toHaveBeenCalledWith(sampleBatch);
       expect(component.visible()).toBe(true);
     });
-  });
 
-  describe('Cierre y Protección de Cambios sin Guardar', () => {
-    it('should close immediately on requestClose if not dirty', () => {
-      component.visible.set(true);
-      component.name.set(''); // Empty initial state in create mode
-      expect(component.isDirty()).toBe(false);
+    it('should reset dirty state when onDiscardChanges is called', () => {
+      component.store.name.set('Nombre Modificado');
+      expect(component.store.isDirty()).toBe(true);
 
-      component.requestClose();
-      expect(component.visible()).toBe(false);
-    });
-
-    it('should prompt confirmation on requestClose if dirty', () => {
-      component.visible.set(true);
-      component.name.set('Nombre Modificado');
-      expect(component.isDirty()).toBe(true);
-
-      const confirmSpy = jest.spyOn(confirmationService, 'confirm');
-      component.requestClose();
-
-      expect(confirmSpy).toHaveBeenCalledWith(
-        expect.objectContaining({
-          header: 'Cambios sin guardar'
-        })
-      );
+      component.store.onDiscardChanges();
+      expect(component.store.isDirty()).toBe(false);
     });
   });
 
   describe('Eliminar Caja', () => {
+    it('should delete batch and emit batchDeleted on executeDelete', () => {
+      const deletedSpy = jest.spyOn(component.batchDeleted, 'emit');
+      component.visible.set(true);
+      component.store.freshBatch.set(sampleBatch);
+
+      component.store.executeDelete();
+
+      expect(batchService.deleteBatch).toHaveBeenCalledWith(sampleBatch.id);
+      expect(deletedSpy).toHaveBeenCalledWith(sampleBatch.id);
+      expect(component.visible()).toBe(false);
+    });
+
     it('should display err.error.detail in toast when deleteBatch fails', () => {
       const errorResponse = {
         error: {
@@ -317,16 +317,8 @@ describe('BatchDrawerComponent', () => {
       batchService.deleteBatch.mockReturnValue(throwError(() => errorResponse));
 
       const messageSpy = jest.spyOn(messageService, 'add');
-      jest.spyOn(confirmationService, 'confirm').mockImplementation(config => {
-        if (config.accept) {
-          (config.accept as () => void)();
-        }
-        return confirmationService;
-      });
-
-      // Set freshBatch to simulate editing batch
-      component.freshBatch.set(sampleBatch);
-      component.confirmDelete();
+      component.store.freshBatch.set(sampleBatch);
+      component.store.executeDelete();
 
       expect(batchService.deleteBatch).toHaveBeenCalledWith(sampleBatch.id);
       expect(messageSpy).toHaveBeenCalledWith(

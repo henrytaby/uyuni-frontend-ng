@@ -1,0 +1,123 @@
+<div class="flex flex-col gap-3 text-xs">
+  <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between p-3 rounded-lg border border-amber-200 dark:border-amber-800/60 bg-amber-50/50 dark:bg-amber-950/20 gap-3">
+    <div class="min-w-0">
+      <div class="flex items-center gap-2 flex-wrap">
+        <h3 class="text-xs font-bold text-gray-900 dark:text-gray-100 m-0">
+          Productos Registrados en esta Caja
+        </h3>
+        @if (store.batchProducts().length > 0) {
+          <span class="text-[10px] font-semibold px-1.5 py-0.2 rounded-full bg-emerald-100 dark:bg-emerald-900/60 text-emerald-800 dark:text-emerald-300">
+            {{ store.batchProducts().length }} productos
+          </span>
+        }
+      </div>
+      <div class="text-[11px] text-gray-600 dark:text-gray-400 mt-0.5 leading-relaxed">
+        Distribución y control de mercadería física del lote {{ store.currentDisplayBatch()?.code }}.
+        @if (store.costingMethod() === 'WEIGHTED_RETAIL') {
+          <span>Al terminar el desempaque, ejecuta el prorrateo para repartir el costo total según valor de venta.</span>
+        }
+      </div>
+    </div>
+
+    <div class="flex items-center gap-2 shrink-0">
+      <!-- Botón Prorratear Costos Ponderados (allocate-relative-costs) -->
+      <p-button
+        label="Prorratear Costos"
+        icon="pi pi-percentage"
+        severity="primary"
+        size="small"
+        [loading]="store.isAllocatingCosts()"
+        [disabled]="store.batchProducts().length === 0 || store.isSubmitting() || store.isRecalculating()"
+        (onClick)="store.confirmAllocateRelativeCosts()"
+        pTooltip="Distribuye los {{ store.calculatedTotalCost() | number:'1.2-2' }} {{ store.currency() }} entre los productos según su valor de venta"
+        tooltipPosition="bottom" />
+
+      <p-button
+        icon="pi pi-refresh"
+        severity="secondary"
+        [outlined]="true"
+        size="small"
+        pTooltip="Refrescar lista de productos"
+        [loading]="store.isLoadingProducts()"
+        (onClick)="store.loadBatchProducts(store.currentDisplayBatch()!.id)" />
+    </div>
+  </div>
+
+  @if (store.isLoadingProducts()) {
+    <div class="flex items-center justify-center p-8 text-gray-400">
+      <i class="pi pi-spin pi-spinner mr-2"></i>
+      <span>Cargando productos de la caja...</span>
+    </div>
+  } @else if (store.batchProducts().length === 0) {
+    <div class="flex flex-col items-center justify-center p-8 rounded-lg border border-dashed border-gray-300 dark:border-gray-700 text-center gap-2">
+      <div class="w-10 h-10 rounded-full bg-gray-100 dark:bg-gray-800 flex items-center justify-center text-gray-400">
+        <svg lucidePackage size="20"></svg>
+      </div>
+      <div>
+        <span class="block text-xs font-semibold text-gray-800 dark:text-gray-200">
+          No hay productos físicos registrados aún
+        </span>
+        <span class="block text-[11px] text-gray-500 dark:text-gray-400 max-w-sm mt-0.5">
+          Los productos se vinculan automáticamente a esta caja cuando son desempaquetados y registrados en el módulo de Productos.
+        </span>
+      </div>
+    </div>
+  } @else {
+    <div class="rounded-lg border border-gray-200 dark:border-gray-700 overflow-hidden">
+      <p-table
+        [value]="store.batchProducts()"
+        class="text-xs dense-table"
+        [rows]="10"
+        [paginator]="store.batchProducts().length > 10"
+        responsiveLayout="scroll">
+        <ng-template pTemplate="header">
+          <tr class="text-[11px] text-gray-600 dark:text-gray-300 bg-gray-50/50 dark:bg-gray-800/40 border-b border-gray-200 dark:border-gray-700">
+            <th style="min-width: 12rem;">Producto / Ficha</th>
+            <th style="width: 7.5rem;" class="text-center">Existencias</th>
+            <th style="width: 5.5rem;" class="text-right">Costo Unit.</th>
+            <th style="width: 5.5rem;" class="text-right">P. Venta</th>
+            <th style="width: 5.5rem;" class="text-center">Estado</th>
+          </tr>
+        </ng-template>
+        <ng-template pTemplate="body" let-prod>
+          <tr class="hover:bg-gray-50/60 dark:hover:bg-gray-800/40 border-b border-gray-100 dark:border-gray-800">
+            <td>
+              <div class="flex flex-col">
+                <span class="font-semibold text-gray-900 dark:text-gray-100 line-clamp-1">
+                  {{ prod.name }}
+                </span>
+                @if (prod.variant_name) {
+                  <span class="text-[10px] text-amber-700 dark:text-amber-400">
+                    {{ prod.variant_name }}
+                  </span>
+                }
+              </div>
+            </td>
+            <td class="text-center">
+              <span class="font-bold text-gray-900 dark:text-gray-100 font-mono">
+                {{ prod.available_quantity }} disp.
+              </span>
+              <div class="text-[10px] text-gray-400 font-mono">
+                {{ prod.initial_quantity }} recibidos
+                @if (prod.merma_quantity > 0) {
+                  <span class="text-red-500 font-sans">(-{{ prod.merma_quantity }})</span>
+                }
+              </div>
+            </td>
+            <td class="text-right font-mono font-medium text-gray-700 dark:text-gray-300">
+              Bs. {{ (prod.cost_price ?? 0) | number:'1.2-2' }}
+            </td>
+            <td class="text-right font-mono font-semibold text-emerald-700 dark:text-emerald-400">
+              Bs. {{ (prod.published_price ?? prod.official_price ?? 0) | number:'1.2-2' }}
+            </td>
+            <td class="text-center">
+              <span class="text-[10px] px-1.5 py-0.5 rounded bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300">
+                {{ prod.status || 'Activo' }}
+              </span>
+            </td>
+          </tr>
+        </ng-template>
+      </p-table>
+    </div>
+  }
+</div>
