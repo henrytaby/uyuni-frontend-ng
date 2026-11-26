@@ -7,7 +7,7 @@ import { of } from 'rxjs';
 
 import { LoggerService } from '@core/services/logger.service';
 
-import { AvailableProductForSale, Sale } from '../../models/sale.model';
+import { AvailableProductForSale, LocalSaleItemRow, Sale } from '../../models/sale.model';
 import { SaleService } from '../../services/sale.service';
 import { SaleDrawerComponent } from './sale-drawer.component';
 
@@ -15,8 +15,6 @@ describe('SaleDrawerComponent', () => {
   let component: SaleDrawerComponent;
   let fixture: ComponentFixture<SaleDrawerComponent>;
   let saleService: jest.Mocked<SaleService>;
-  let messageService: MessageService;
-  let confirmationService: ConfirmationService;
 
   const mockLogger = {
     debug: jest.fn(),
@@ -26,67 +24,61 @@ describe('SaleDrawerComponent', () => {
   };
 
   const sampleSale: Sale = {
-    id: '01a1b8dc-ddb0-71f4-bbec-6966db664401',
-    sale_number: 1,
-    customer_name: 'Juan Perez',
-    customer_phone: '71234567',
-    channel_id: 'channel-1',
+    id: 'sale-1',
+    sale_number: 1001,
+    sale_date: '2026-05-01T12:00:00Z',
+    customer_name: 'Carlos Sanchez',
+    customer_phone: '79712345',
     channel: 'Marketplace',
-    channel_name: 'Marketplace',
-    sale_date: '2026-11-20T10:00:00',
-    delivery_cost: 20,
-    delivery_cost_paid_by: 'CLIENT',
-    total_collected: 270,
-    total_cost: 150,
-    net_profit: 120,
     payment_method: 'QR',
     payment_status: 'COLLECTED',
-    delivery_modality: 'DELIVERY_TO_DOOR',
-    delivery_address: 'Av. Siempre Viva 123',
+    delivery_modality: 'FREE_MEETING_POINT',
+    delivery_cost: 0,
+    delivery_cost_paid_by: 'FREE',
     delivery_status: 'DELIVERED',
+    total_collected: 250,
+    total_cost: 150,
+    net_profit: 100,
     currency: 'BOB',
-    observations: 'Sin novedades',
-    items: [
-      {
-        id: 'item-1',
-        sale_id: '01a1b8dc-ddb0-71f4-bbec-6966db664401',
-        product_id: 'prod-1',
-        product_name: 'Proyector Android',
-        quantity: 1,
-        unit_price: 250,
-        unit_cost: 150,
-        total_price: 250,
-        net_margin: 100
-      }
-    ]
+    items: []
   };
 
   const sampleProducts: AvailableProductForSale[] = [
     {
       id: 'prod-1',
-      master_product_id: 'master-1',
+      master_product_id: 'mp-1',
       item_number: 101,
-      code: 'SKU-001',
-      name: 'Proyector Android',
-      display_name: '#101 · Proyector Android',
+      code: 'P-101',
+      name: 'Proyector LED',
       variant_name: 'Blanco',
-      batch_code: 'LOTE-001',
+      batch_code: 'BATCH-1',
       available_quantity: 4,
       published_price: 250,
       minimum_price: 200,
-      official_price: 280,
+      official_price: 300,
       discount_margin: 50,
       currency: 'BOB'
     }
   ];
 
+  const sampleRow: LocalSaleItemRow = {
+    product_id: 'prod-1',
+    item_number: 101,
+    code: 'P-101',
+    product_name: 'Proyector LED',
+    quantity: 2,
+    unit_price: 250,
+    minimum_price: 200,
+    total_price: 500
+  };
+
   beforeEach(async () => {
     const saleServiceMock = {
       getSaleById: jest.fn().mockReturnValue(of(sampleSale)),
-      getAvailableProducts: jest.fn().mockReturnValue(of(sampleProducts)),
       createSale: jest.fn().mockReturnValue(of(sampleSale)),
       updateSale: jest.fn().mockReturnValue(of(sampleSale)),
-      deleteSale: jest.fn().mockReturnValue(of({ message: 'Deleted' }))
+      deleteSale: jest.fn().mockReturnValue(of({ message: 'Deleted' })),
+      getAvailableProducts: jest.fn().mockReturnValue(of(sampleProducts))
     };
 
     await TestBed.configureTestingModule({
@@ -104,91 +96,47 @@ describe('SaleDrawerComponent', () => {
     fixture = TestBed.createComponent(SaleDrawerComponent);
     component = fixture.componentInstance;
     saleService = TestBed.inject(SaleService) as jest.Mocked<SaleService>;
-    messageService = TestBed.inject(MessageService);
-    confirmationService = TestBed.inject(ConfirmationService);
   });
 
   it('should initialize with default values', () => {
     expect(component).toBeTruthy();
-    expect(component.isMaximized()).toBe(false);
     expect(component.isDirty()).toBe(false);
     expect(component.activeTab()).toBe('0');
     expect(component.customerName()).toBe('Cliente Casual');
   });
 
-  it('should toggle maximize state', () => {
-    expect(component.isMaximized()).toBe(false);
-    component.toggleMaximize();
-    expect(component.isMaximized()).toBe(true);
-    component.toggleMaximize();
-    expect(component.isMaximized()).toBe(false);
-  });
-
-  it('should mark form dirty and prompt discard on requestClose', () => {
-    component.visible.set(true);
+  it('should mark form dirty and reset on discardChanges', () => {
     component.customerName.set('Carlos Sanchez');
     component.markAsDirty();
 
     expect(component.isDirty()).toBe(true);
 
-    const confirmSpy = jest.spyOn(confirmationService, 'confirm');
-    component.requestClose();
-
-    expect(confirmSpy).toHaveBeenCalledWith(
-      expect.objectContaining({
-        header: 'Cambios sin Guardar'
-      })
-    );
-  });
-
-  it('should close immediately on requestClose if not dirty', () => {
-    component.visible.set(true);
+    component.onDiscardChanges();
     expect(component.isDirty()).toBe(false);
-
-    component.requestClose();
-    expect(component.visible()).toBe(false);
   });
 
-  it('should add product to sale items and calculate total correctly', () => {
-    fixture.componentRef.setInput('availableProducts', sampleProducts);
-    component.onProductSelectedForAdd('prod-1');
+  it('should compute totalItemsPrice and effectiveTotalCollected from saleItems', () => {
+    component.saleItems.set([sampleRow]);
 
-    expect(component.itemPriceToAdd()).toBe(250);
-    expect(component.selectedProductDetails()).toEqual(sampleProducts[0]);
-
-    component.itemQuantityToAdd.set(2);
-    component.addItemToSale();
-
-    expect(component.selectedProductDetails()).toBeNull();
-    expect(component.saleItems().length).toBe(1);
-    expect(component.saleItems()[0].quantity).toBe(2);
-    expect(component.saleItems()[0].total_price).toBe(500);
     expect(component.totalItemsPrice()).toBe(500);
-    expect(component.isDirty()).toBe(true);
+    expect(component.effectiveTotalCollected()).toBe(500);
   });
 
-  it('should warn if adding quantity exceeds available stock', () => {
-    const messageSpy = jest.spyOn(messageService, 'add');
-    fixture.componentRef.setInput('availableProducts', sampleProducts);
-    component.onProductSelectedForAdd('prod-1');
+  it('should require authorization when an item price is below minimum', () => {
+    component.saleItems.set([
+      { ...sampleRow, unit_price: 150, minimum_price: 200, total_price: 300 }
+    ]);
 
-    component.itemQuantityToAdd.set(10); // Exceeds available 4
-    component.addItemToSale();
+    expect(component.hasBelowMinimumItem()).toBe(true);
+    expect(component.itemsValidation().isValid).toBe(false);
 
-    expect(messageSpy).toHaveBeenCalledWith(
-      expect.objectContaining({
-        severity: 'warn',
-        summary: 'Stock Insuficiente'
-      })
-    );
-    expect(component.saleItems().length).toBe(0);
+    component.allowBelowMinimum.set(true);
+    expect(component.itemsValidation().isValid).toBe(true);
   });
 
   it('should save and close when saveSale(true) is called', () => {
     component.visible.set(true);
-    fixture.componentRef.setInput('availableProducts', sampleProducts);
-    component.onProductSelectedForAdd('prod-1');
-    component.addItemToSale();
+    component.saleItems.set([sampleRow]);
 
     component.saveSale(true);
 
@@ -198,9 +146,7 @@ describe('SaleDrawerComponent', () => {
 
   it('should save and stay when saveSale(false) is called', () => {
     component.visible.set(true);
-    fixture.componentRef.setInput('availableProducts', sampleProducts);
-    component.onProductSelectedForAdd('prod-1');
-    component.addItemToSale();
+    component.saleItems.set([sampleRow]);
 
     component.saveSale(false);
 
@@ -211,9 +157,7 @@ describe('SaleDrawerComponent', () => {
 
   it('should calculate cash change correctly and include amount_tendered and change_given in payload when paymentMethod is CASH', () => {
     component.visible.set(true);
-    fixture.componentRef.setInput('availableProducts', sampleProducts);
-    component.onProductSelectedForAdd('prod-1');
-    component.addItemToSale(); // effectiveTotalCollected = 250
+    component.saleItems.set([{ ...sampleRow, quantity: 1, total_price: 250 }]);
 
     component.paymentMethod.set('CASH');
     component.amountTendered.set(300);
@@ -231,57 +175,13 @@ describe('SaleDrawerComponent', () => {
     );
   });
 
-  it('should prompt confirmation on delete and emit saleDeleted', () => {
+  it('should delete sale and emit saleDeleted on executeDelete', () => {
     component.freshSale.set(sampleSale);
-    jest.spyOn(confirmationService, 'confirm').mockImplementation(config => {
-      if (config.accept) {
-        (config.accept as () => void)();
-      }
-      return confirmationService;
-    });
-
     const deletedSpy = jest.spyOn(component.saleDeleted, 'emit');
-    component.confirmDelete();
+
+    component.executeDelete();
 
     expect(saleService.deleteSale).toHaveBeenCalledWith(sampleSale.id);
     expect(deletedSpy).toHaveBeenCalledWith(sampleSale.id);
-  });
-
-  it('should filter products reactively when onProductFilter is called', done => {
-    component.initialProducts.set(sampleProducts);
-    component.onProductFilter({ filter: 'Proyector' });
-
-    setTimeout(() => {
-      expect(saleService.getAvailableProducts).toHaveBeenCalledWith('Proyector', 30);
-      done();
-    }, 350);
-  });
-
-  it('should restore initial products when onProductFilter has empty string', done => {
-    component.initialProducts.set(sampleProducts);
-    component.displayProducts.set([]);
-
-    component.onProductFilter({ filter: '' });
-
-    setTimeout(() => {
-      expect(component.displayProducts()).toEqual(sampleProducts);
-      done();
-    }, 350);
-  });
-
-  it('should reset product adder state on onProductCleared and clearSearchFilter', () => {
-    component.initialProducts.set(sampleProducts);
-    component.selectedProductIdToAdd.set('prod-1');
-    component.selectedProductDetails.set(sampleProducts[0]);
-    component.itemPriceToAdd.set(250);
-    component.itemQuantityToAdd.set(3);
-
-    component.onProductCleared();
-
-    expect(component.selectedProductIdToAdd()).toBeNull();
-    expect(component.selectedProductDetails()).toBeNull();
-    expect(component.itemPriceToAdd()).toBe(0);
-    expect(component.itemQuantityToAdd()).toBe(1);
-    expect(component.displayProducts()).toEqual(sampleProducts);
   });
 });

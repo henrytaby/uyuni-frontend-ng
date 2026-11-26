@@ -21,6 +21,18 @@ export interface SaleItemCreatePayload {
   unit_price: number;
 }
 
+export interface LocalSaleItemRow {
+  product_id: string;
+  item_number?: number | null;
+  code?: string | null;
+  product_name: string;
+  variant_name?: string | null;
+  quantity: number;
+  unit_price: number;
+  minimum_price: number;
+  total_price: number;
+}
+
 export interface Sale {
   id: string;
   sale_number: number | string;

@@ -1,0 +1,277 @@
+<div class="flex flex-col gap-3.5 text-sm">
+
+  <!-- Bloque 1: Datos del Cliente y Canal -->
+  <div class="flex flex-col gap-2.5">
+    <div class="flex items-center gap-1.5 text-xs font-bold text-gray-800 dark:text-gray-200">
+      <svg lucideUser size="14" class="text-emerald-600 dark:text-emerald-400"></svg>
+      <span>Datos del Cliente y Canal</span>
+    </div>
+
+    <!-- Fila 1: Nombre del Cliente y Teléfono -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+      <div>
+        <label for="sale_customer" class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">
+          Nombre del Cliente <span class="text-red-500">*</span>
+        </label>
+        <input
+          pInputText
+          id="sale_customer"
+          type="text"
+          class="w-full text-xs"
+          placeholder="Ej: Gonzalo Morales, Cliente Casual"
+          [ngModel]="customerName()"
+          (ngModelChange)="customerName.set($event); emitDirty()" />
+        @if (!customerValidation().isValid) {
+          <span class="block text-xs text-red-500 mt-1">{{ customerValidation().error }}</span>
+        }
+      </div>
+
+      <div>
+        <label for="sale_phone" class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">
+          Teléfono / WhatsApp de Contacto
+        </label>
+        <input
+          pInputText
+          id="sale_phone"
+          type="text"
+          class="w-full text-xs"
+          placeholder="Ej: 79712345"
+          [ngModel]="customerPhone()"
+          (ngModelChange)="customerPhone.set($event); emitDirty()" />
+      </div>
+    </div>
+
+    <!-- Fila 2: Canal de Venta y Fecha de la Venta -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+      <div>
+        <label for="sale_channel" class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">
+          Canal de Venta
+        </label>
+        <p-select
+          inputId="sale_channel"
+          [options]="salesChannels()"
+          [ngModel]="channelId()"
+          (ngModelChange)="channelId.set($event); emitDirty()"
+          optionLabel="label"
+          optionValue="value"
+          placeholder="Seleccione Canal de Venta"
+          class="w-full text-xs" />
+      </div>
+
+      <div>
+        <label for="sale_date_input" class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">
+          Fecha y Hora de la Transacción
+        </label>
+        <p-datepicker
+          inputId="sale_date_input"
+          [ngModel]="saleDate()"
+          (ngModelChange)="saleDate.set($event); emitDirty()"
+          dateFormat="dd/mm/yy"
+          [showTime]="true"
+          hourFormat="12"
+          [showIcon]="true"
+          iconDisplay="input"
+          [showClear]="true"
+          [showButtonBar]="true"
+          [fluid]="true"
+          appendTo="body"
+          placeholder="DD/MM/AAAA hh:mm"
+          class="w-full text-xs" />
+      </div>
+    </div>
+  </div>
+
+  <hr class="border-gray-200 dark:border-gray-700 my-0.5" />
+
+  <!-- Bloque 2: Cobro y Estado de Pago -->
+  <div class="flex flex-col gap-2.5">
+    <div class="flex items-center gap-1.5 text-xs font-bold text-gray-800 dark:text-gray-200">
+      <svg lucideCreditCard size="14" class="text-emerald-600 dark:text-emerald-400"></svg>
+      <span>Método y Estado de Cobro</span>
+    </div>
+
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+      <div>
+        <label for="sale_pay_method" class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">
+          Método de Pago
+        </label>
+        <p-select
+          inputId="sale_pay_method"
+          [options]="paymentMethods()"
+          [ngModel]="paymentMethod()"
+          (ngModelChange)="paymentMethod.set($event); emitDirty()"
+          optionLabel="label"
+          optionValue="value"
+          class="w-full text-xs" />
+      </div>
+
+      <div>
+        <label for="sale_pay_status" class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">
+          Estado de Pago
+        </label>
+        <p-select
+          inputId="sale_pay_status"
+          [options]="paymentStatuses()"
+          [ngModel]="paymentStatus()"
+          (ngModelChange)="paymentStatus.set($event); emitDirty()"
+          optionLabel="label"
+          optionValue="value"
+          class="w-full text-xs" />
+      </div>
+    </div>
+
+    <!-- Bloque POS: Cobro en Efectivo y Vuelto en Tiempo Real -->
+    @if (paymentMethod() === 'CASH') {
+      <div class="p-3 bg-emerald-50/70 dark:bg-emerald-950/30 rounded-xl border border-emerald-200 dark:border-emerald-800/60 flex flex-col gap-2.5 shadow-2xs">
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-1.5 text-xs font-bold text-emerald-900 dark:text-emerald-200">
+            <svg lucideDollarSign size="14" class="text-emerald-600 dark:text-emerald-400"></svg>
+            <span>Punto de Venta · Cobro en Efectivo</span>
+          </div>
+          <span class="text-[11px] font-mono text-emerald-700 dark:text-emerald-300">
+            Total a cobrar: <strong>{{ effectiveTotalCollected() | number:'1.2-2' }} Bs</strong>
+          </span>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="sale_amount_tendered" class="block text-xs font-semibold text-emerald-950 dark:text-emerald-200 mb-1">
+              Monto Pagado en Efectivo (Bs)
+            </label>
+            <p-inputnumber
+              inputId="sale_amount_tendered"
+              [ngModel]="amountTendered()"
+              (ngModelChange)="amountTendered.set($event); emitDirty()"
+              mode="decimal"
+              [minFractionDigits]="2"
+              [maxFractionDigits]="2"
+              [min]="0"
+              placeholder="Ej: 100.00"
+              class="w-full text-xs" />
+          </div>
+
+          <div>
+            <span class="block text-xs font-semibold text-emerald-950 dark:text-emerald-200 mb-1">
+              Cambio / Vuelto a Devolver
+            </span>
+            <div class="h-8.5 px-3 rounded-lg bg-white dark:bg-gray-900 border border-emerald-200 dark:border-emerald-800 flex items-center justify-between">
+              <span class="font-mono font-bold text-sm text-emerald-700 dark:text-emerald-300">
+                {{ calculatedChange() | number:'1.2-2' }} Bs
+              </span>
+              @if (amountTendered() !== null && amountTendered()! > 0 && amountTendered()! < effectiveTotalCollected()) {
+                <span class="text-[10px] font-semibold text-amber-600 dark:text-amber-400">
+                  Monto menor al total
+                </span>
+              }
+            </div>
+          </div>
+        </div>
+      </div>
+    }
+  </div>
+
+  <hr class="border-gray-200 dark:border-gray-700 my-0.5" />
+
+  <!-- Bloque 3: Logística y Entrega -->
+  <div class="flex flex-col gap-2.5">
+    <div class="flex items-center gap-1.5 text-xs font-bold text-gray-800 dark:text-gray-200">
+      <svg lucideTruck size="14" class="text-emerald-600 dark:text-emerald-400"></svg>
+      <span>Logística y Envío</span>
+    </div>
+
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+      <div>
+        <label for="sale_del_modality" class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">
+          Modalidad de Entrega
+        </label>
+        <p-select
+          inputId="sale_del_modality"
+          [options]="deliveryModalities()"
+          [ngModel]="deliveryModality()"
+          (ngModelChange)="deliveryModality.set($event); emitDirty()"
+          optionLabel="label"
+          optionValue="value"
+          class="w-full text-xs" />
+      </div>
+
+      <div>
+        <label for="sale_del_status" class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">
+          Estado de Logística / Entrega
+        </label>
+        <p-select
+          inputId="sale_del_status"
+          [options]="deliveryStatuses()"
+          [ngModel]="deliveryStatus()"
+          (ngModelChange)="deliveryStatus.set($event); emitDirty()"
+          optionLabel="label"
+          optionValue="value"
+          class="w-full text-xs" />
+      </div>
+    </div>
+
+    <!-- Dirección de Entrega -->
+    <div>
+      <label for="sale_delivery_address" class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">
+        Dirección / Destino / Punto de Entrega
+      </label>
+      <input
+        pInputText
+        id="sale_delivery_address"
+        type="text"
+        class="w-full text-xs"
+        placeholder="Ej: Terminal de Buses CBB - Flota Trans Copacabana a La Paz"
+        [ngModel]="deliveryAddress()"
+        (ngModelChange)="deliveryAddress.set($event); emitDirty()" />
+    </div>
+
+    <!-- Costo de Transporte y Pagado Por -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+      <div>
+        <label for="sale_delivery_cost" class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">
+          Costo de Transporte / Envío (Bs)
+        </label>
+        <p-inputnumber
+          inputId="sale_delivery_cost"
+          [ngModel]="deliveryCost()"
+          (ngModelChange)="deliveryCost.set($event || 0); emitDirty()"
+          mode="decimal"
+          [minFractionDigits]="2"
+          [maxFractionDigits]="2"
+          [min]="0"
+          class="w-full text-xs" />
+      </div>
+
+      <div>
+        <label for="sale_delivery_paid_by" class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">
+          Flete Pagado Por
+        </label>
+        <p-select
+          inputId="sale_delivery_paid_by"
+          [options]="deliveryPaidBy()"
+          [ngModel]="deliveryCostPaidBy()"
+          (ngModelChange)="deliveryCostPaidBy.set($event); emitDirty()"
+          optionLabel="label"
+          optionValue="value"
+          class="w-full text-xs" />
+      </div>
+    </div>
+  </div>
+
+  <hr class="border-gray-200 dark:border-gray-700 my-0.5" />
+
+  <!-- Bloque 4: Observaciones Generales -->
+  <div>
+    <label for="sale_observations" class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">
+      Observaciones y Notas de la Venta
+    </label>
+    <textarea
+      pTextarea
+      id="sale_observations"
+      rows="2"
+      class="w-full text-xs"
+      placeholder="Notas internas, solicitudes especiales del cliente, etc."
+      [ngModel]="observations()"
+      (ngModelChange)="observations.set($event); emitDirty()"></textarea>
+  </div>
+
+</div>

@@ -1,0 +1,197 @@
+<p-drawer
+  [visible]="visible()"
+  (visibleChange)="onVisibleChange($event)"
+  position="right"
+  [modal]="true"
+  [dismissible]="!isDirty()"
+  [closeOnEscape]="false"
+  [closable]="false"
+  [fullScreen]="isMaximized()"
+  class="max-w-full"
+  [class.w-full]="isMaximized()"
+  [class.sm:w-135]="!isMaximized()"
+  [class.md:w-162.5]="!isMaximized()"
+  [class.lg:w-187.5]="!isMaximized()"
+  [style]="isMaximized() ? { width: '100vw', maxWidth: '100vw' } : { width: '100%', maxWidth: maxWidth() }">
+
+  <!-- Header del Drawer -->
+  <ng-template #header>
+    <div class="flex items-center justify-between w-full pr-2">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div
+          class="w-9 h-9 sm:w-10 sm:h-10 rounded-lg border flex items-center justify-center shrink-0 shadow-2xs"
+          [class]="iconBgClass()">
+          <ng-content select="[drawer-icon]"></ng-content>
+        </div>
+
+        <div class="min-w-0">
+          <div class="flex items-center gap-2 flex-wrap">
+            <h2 class="text-sm sm:text-base font-bold text-gray-900 dark:text-gray-100 m-0">
+              {{ title() }}
+            </h2>
+
+            @if (badgeText()) {
+              <span class="px-1.5 py-0.5 text-[11px] font-mono font-bold bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 rounded">
+                {{ badgeText() }}
+              </span>
+            }
+
+            <!-- Indicador de Estado (Siempre visible en Mobile y Desktop) -->
+            @if (isDirty()) {
+              <span class="inline-flex items-center gap-1 px-1.5 py-0.2 rounded text-[10px] font-semibold bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800 shrink-0">
+                <span class="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse"></span>
+                <span>Sin guardar</span>
+              </span>
+            } @else if (mode() === 'edit') {
+              <span class="inline-flex items-center gap-1 px-1.5 py-0.2 rounded text-[10px] font-medium text-emerald-600 dark:text-emerald-400 bg-emerald-50/80 dark:bg-emerald-950/30 border border-emerald-200/80 dark:border-emerald-800/60 shrink-0">
+                <svg lucideCheck size="11"></svg>
+                <span>Guardado</span>
+              </span>
+            }
+          </div>
+
+          @if (subtitle()) {
+            <span class="block text-xs text-gray-500 dark:text-gray-400 m-0 truncate max-w-50 sm:max-w-md">
+              {{ subtitle() }}
+            </span>
+          }
+        </div>
+      </div>
+
+      <!-- Acciones de Cabecera: Copiar UUID, Maximizar y Cerrar -->
+      <div class="flex items-center gap-1.5 shrink-0">
+        @if (mode() === 'edit' && entityId()) {
+          <button
+            type="button"
+            class="w-7.5 h-7.5 rounded-md border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-500 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white flex items-center justify-center transition-colors shadow-2xs cursor-pointer"
+            pTooltip="Copiar ID Universal (UUID)"
+            tooltipPosition="bottom"
+            (click)="copyEntityId()">
+            <svg lucideCopy size="14"></svg>
+          </button>
+        }
+
+        <button
+          type="button"
+          class="hidden sm:flex w-7.5 h-7.5 rounded-md border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-500 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white items-center justify-center transition-colors shadow-2xs cursor-pointer"
+          [pTooltip]="isMaximized() ? 'Restaurar tamaño normal' : 'Maximizar a pantalla completa'"
+          tooltipPosition="bottom"
+          (click)="toggleMaximize()">
+          @if (isMaximized()) {
+            <svg lucideMinimize2 size="14"></svg>
+          } @else {
+            <svg lucideMaximize2 size="14"></svg>
+          }
+        </button>
+
+        <button
+          type="button"
+          class="w-7.5 h-7.5 rounded-md border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-500 hover:text-red-600 dark:text-gray-400 dark:hover:text-red-400 flex items-center justify-center transition-colors shadow-2xs cursor-pointer"
+          pTooltip="Cerrar (Esc)"
+          tooltipPosition="bottom"
+          (click)="requestClose()">
+          <svg lucideX size="14"></svg>
+        </button>
+      </div>
+    </div>
+  </ng-template>
+
+  <!-- Contenido Proyectado del Feature -->
+  <div class="flex flex-col h-full overflow-hidden">
+    <ng-content></ng-content>
+  </div>
+
+  <!-- Footer del Drawer -->
+  <ng-template #footer>
+    <div class="flex items-center justify-between w-full">
+      <!-- Lado Izquierdo: Eliminar y Estado -->
+      <div class="flex items-center gap-2">
+        @if (mode() === 'edit' && showDelete()) {
+          <p-button
+            [label]="deleteLabel()"
+            icon="pi pi-trash"
+            severity="danger"
+            [outlined]="true"
+            size="small"
+            [disabled]="isSubmitting()"
+            (onClick)="confirmDelete()"
+            class="hidden sm:inline-flex" />
+          <p-button
+            icon="pi pi-trash"
+            severity="danger"
+            [outlined]="true"
+            size="small"
+            [disabled]="isSubmitting()"
+            (onClick)="confirmDelete()"
+            [pTooltip]="deleteLabel()"
+            tooltipPosition="top"
+            class="sm:hidden" />
+        }
+
+        <ng-content select="[drawer-footer-extra]"></ng-content>
+
+        @if (isDirty()) {
+          <span class="hidden md:inline-flex items-center gap-1.5 text-[11px] font-medium text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/40 px-2 py-1 rounded border border-amber-200 dark:border-amber-800">
+            <span class="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse"></span>
+            Cambios sin guardar
+          </span>
+        } @else if (mode() === 'edit') {
+          <span class="hidden md:inline-flex items-center gap-1 text-[11px] text-gray-400 dark:text-gray-500">
+            <svg lucideCheck size="12" class="text-emerald-500"></svg>
+            Todo guardado
+          </span>
+        }
+      </div>
+
+      <!-- Lado Derecho: Cerrar + Guardar (Permanecer) + Guardar y Salir -->
+      <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        <p-button
+          label="Cerrar"
+          severity="secondary"
+          [outlined]="true"
+          size="small"
+          [disabled]="isSubmitting()"
+          (onClick)="requestClose()" />
+
+        @if (showSaveAndStay()) {
+          <p-button
+            [label]="mode() === 'create' ? 'Guardar' : 'Guardar Cambios'"
+            icon="pi pi-save"
+            severity="primary"
+            [outlined]="true"
+            size="small"
+            [loading]="isSubmitting() && savingAction() === 'save'"
+            [disabled]="!isValid() || isSubmitting()"
+            (onClick)="save.emit()"
+            [pTooltip]="saveTooltip()"
+            tooltipPosition="top"
+            class="hidden sm:inline-flex" />
+
+          <p-button
+            label="Guardar"
+            icon="pi pi-save"
+            severity="primary"
+            [outlined]="true"
+            size="small"
+            [loading]="isSubmitting() && savingAction() === 'save'"
+            [disabled]="!isValid() || isSubmitting()"
+            (onClick)="save.emit()"
+            [pTooltip]="saveTooltip()"
+            tooltipPosition="top"
+            class="sm:hidden" />
+        }
+
+        <p-button
+          label="Guardar y Salir"
+          icon="pi pi-check"
+          severity="primary"
+          size="small"
+          [loading]="isSubmitting() && savingAction() === 'saveAndClose'"
+          [disabled]="!isValid() || isSubmitting()"
+          (onClick)="saveAndClose.emit()"
+          [pTooltip]="saveAndCloseTooltip()"
+          tooltipPosition="top" />
+      </div>
+    </div>
+  </ng-template>
+</p-drawer>

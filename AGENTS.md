@@ -696,6 +696,13 @@ $$\text{Canonical value} = \frac{\text{Pixel value}}{4}$$
 | `h-[180px]` | `h-45` | $180 / 4 = 45$ |
 | `max-h-[350px]` | `max-h-87.5` | $350 / 4 = 87.5$ |
 
+## Styling & Tailwind CSS v4
+- Prefer canonical Tailwind v4 spacing utilities over arbitrary bracket values whenever an exact match exists under `--spacing` (`0.25rem` = `4px` by default).
+  - Example: `max-w-[10rem]` -> `max-w-40`, `max-w-[12rem]` -> `max-w-48`, `max-w-[140px]` -> `max-w-35`.
+- Keep arbitrary values (`[...]`) only for non-standard values without an exact scale match or intentional one-off overrides when canonical classes are not desired.
+- Do not leave `tailwindcss/suggestCanonicalClasses` warnings or lint errors in modified Angular templates or stylesheets.
+- After editing templates/styles, run project lint/diagnostics to verify zero new Tailwind canonical-class warnings.
+
 #### Deprecation Warnings to Avoid
 ```bash
 # ❌ This will show suggestCanonicalClasses error
@@ -811,4 +818,20 @@ Este frontend contiene el panel administrativo de ventas e inventario para **Nov
   - `sales`: Pantalla/Drawer de Registro Rápido de Ventas (Punto de Venta para Liz y Henry). Selección de SKU, precio pactado respetando `minimum_price`, medio de cobro (QR/Efectivo) y cliente.
   - `dashboard`: Tarjetas de KPIs con Signals (ventas del día, utilidad neta real, avance de recuperación de inversión por caja).
 - **Navegación Dinámica**: Los ítems de menú de Commerce se asignan vía RBAC desde la base de datos (se mapean dinámicamente en `app-sidebar.component.ts`).
+
+---
+
+## 🧩 Estándar de Formularios Drawer y Cejas (`<app-form-drawer>`)
+
+Para evitar duplicación de código entre módulos (header, footer, cierre seguro, `Esc`, máscara modal, maximizar, copiar UUID), **todo nuevo drawer de creación/edición DEBE usar el componente compartido `<app-form-drawer>`** (`@shared/components/form-drawer/form-drawer.component.ts`) mediante proyección de contenido (`<ng-content>`).
+
+### 1. Shell Compartido (`<app-form-drawer>`)
+- **Centraliza**: `<p-drawer>` de PrimeNG, `[dismissible]="!isDirty()"`, intercepción de `Escape` en fase de captura (`capture: true`) sin perder la máscara gris, confirmación de *"Cambios sin Guardar"*, cabecera (icono `[drawer-icon]`, título, subtítulo, `badgeText`, `entityId` para copiar UUID, maximizar, cerrar) y pie responsivo (botón `Eliminar` opcional con confirmación, indicador de estado, `Cerrar`, `Guardar Cambios` y `Guardar y Salir`).
+- **Prohibido** duplicar `<p-drawer>` con su header/footer manualmente en nuevos features.
+
+### 2. División por Cejas (Smart Container + Domain Tab Subcomponents)
+- **Regla de complejidad**: Si un drawer tiene múltiples cejas con lógica o formularios extensos (>300 líneas), **separar cada ceja en un subcomponente standalone** (referencia piloto en `src/app/features/commerce/sales/components/`):
+  - **Orquestador (`SaleDrawerComponent`)**: Envuelve `<app-form-drawer>`, gestiona carga inicial (`getById`), `save` (`create`/`update`), `executeDelete`, `isDirty` y `isFormValid()`.
+  - **Subcomponentes por Ceja (`SaleCustomerLogisticsTabComponent`, `SaleItemsTabComponent`)**: Encapsulan únicamente la UI y lógica de su pestaña, comunicándose con el orquestador vía signals `model()` (two-way binding), `input()` y `output()` (`dirtyChange` / `itemsChanged`).
+  - **Si el formulario crece a 4+ cejas**: Usar un servicio Store scoped al drawer (`providers: [FeatureFormStore]`) en lugar de pasar decenas de inputs.
 

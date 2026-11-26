@@ -118,8 +118,8 @@
   @if (viewMode() === 'table') {
   <p-table [value]="salesList()" [lazy]="true" (onLazyLoad)="onLazyLoad($event)" [paginator]="true" [rows]="rows()"
     [first]="first()" [totalRecords]="totalRecords()" [loading]="isLoading()" [showCurrentPageReport]="true"
-    sortField="sale_number" [sortOrder]="-1"
-    [rowsPerPageOptions]="[15, 20, 30, 50]" paginatorStyleClass="justify-content-end"
+    sortField="sale_number" [sortOrder]="-1" [rowsPerPageOptions]="[15, 20, 30, 50]"
+    paginatorStyleClass="justify-content-end"
     currentPageReportTemplate="Mostrando {first} a {last} de {totalRecords} ventas" class="text-sm dense-table">
 
     <ng-template pTemplate="header">
@@ -186,7 +186,7 @@
         <!-- Cliente y Teléfono -->
         <td>
           <div class="flex flex-col">
-            <span class="font-semibold text-xs text-gray-900 dark:text-gray-100 truncate max-w-[12rem]">
+            <span class="font-semibold text-xs text-gray-900 dark:text-gray-100 truncate max-w-48">
               {{ sale.customer_name }}
             </span>
             <span class="text-[11px] text-gray-400 flex items-center gap-1">
@@ -214,8 +214,7 @@
 
         <!-- Ganancia Neta -->
         <td class="text-right font-mono">
-          <span
-            class="font-bold text-xs"
+          <span class="font-bold text-xs"
             [ngClass]="sale.net_profit >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'">
             {{ sale.net_profit >= 0 ? '+' : '' }}{{ sale.net_profit | number:'1.2-2' }}
           </span>
@@ -236,7 +235,7 @@
         <!-- Logística / Entrega -->
         <td class="text-center">
           <div class="flex flex-col items-center gap-1">
-            <span class="text-[11px] text-gray-600 dark:text-gray-400 truncate max-w-[10rem]"
+            <span class="text-[11px] text-gray-600 dark:text-gray-400 truncate max-w-40"
               [pTooltip]="sale.delivery_address || ''">
               {{ deliveryModalitiesMap().get(sale.delivery_modality) || sale.delivery_modality }}
             </span>
@@ -340,13 +339,11 @@
           </div>
 
           <div class="text-right">
-            <span
-              class="block text-[10px] uppercase font-medium"
+            <span class="block text-[10px] uppercase font-medium"
               [ngClass]="sale.net_profit >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'">
               Ganancia Neta
             </span>
-            <span
-              class="font-mono font-bold text-xs"
+            <span class="font-mono font-bold text-xs"
               [ngClass]="sale.net_profit >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'">
               {{ sale.net_profit >= 0 ? '+' : '' }}{{ sale.net_profit | number:'1.2-2' }}
               <span class="text-[10px] opacity-75">{{ sale.currency }}</span>
@@ -385,7 +382,7 @@
       <!-- Footer de la Tarjeta con Botón de Detalle/Edición -->
       <div
         class="p-2.5 pt-2 border-t border-gray-100 dark:border-gray-800/80 bg-gray-50/40 dark:bg-gray-850/50 flex items-center justify-between">
-        <span class="text-[10px] text-gray-400 truncate max-w-[140px]"
+        <span class="text-[10px] text-gray-400 truncate max-w-35"
           [pTooltip]="sale.delivery_address || sale.observations || ''">
           {{ sale.delivery_address || sale.observations || 'Sin notas' }}
         </span>
@@ -416,7 +413,6 @@
   <app-sale-drawer [(visible)]="drawerVisible" [sale]="selectedSale()" [mode]="drawerMode()"
     [salesChannels]="salesChannels()" [paymentStatuses]="paymentStatuses()" [paymentMethods]="paymentMethods()"
     [deliveryModalities]="deliveryModalities()" [deliveryPaidBy]="deliveryPaidBy()"
-    [deliveryStatuses]="deliveryStatuses()" (saleSaved)="onSaleSaved($event)"
-    (saleDeleted)="onSaleDeleted($event)" />
+    [deliveryStatuses]="deliveryStatuses()" (saleSaved)="onSaleSaved($event)" (saleDeleted)="onSaleDeleted($event)" />
 
 </div>
