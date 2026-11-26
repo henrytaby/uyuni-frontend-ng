@@ -1,0 +1,149 @@
+<div class="flex flex-col gap-4 text-sm">
+
+  <!-- Fila 1: Código y Fecha de Desembolso -->
+  <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
+    <div>
+      <label for="rnd_code" class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">
+        # de Código
+        <span class="text-xs font-mono font-normal text-teal-600 dark:text-teal-400">(Opcional / Auto-generado)</span>
+      </label>
+      <input
+        pInputText
+        id="rnd_code"
+        type="text"
+        class="w-full text-sm font-mono uppercase"
+        placeholder="RONDA-XX (Opcional)"
+        [ngModel]="code()"
+        (ngModelChange)="onCodeChange($event)" />
+      <span class="block text-[11px] text-gray-400 mt-1 leading-tight">
+        Si se deja vacío, el backend asigna el código correlativo automáticamente.
+      </span>
+    </div>
+
+    <div>
+      <label for="rnd_date" class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">
+        Fecha de Desembolso <span class="text-xs font-normal text-gray-400 dark:text-gray-500">(Opcional)</span>
+      </label>
+      <p-datepicker
+        inputId="rnd_date"
+        [ngModel]="disbursementDate()"
+        (ngModelChange)="onDateChange($event)"
+        dateFormat="dd/mm/yy"
+        [showIcon]="true"
+        iconDisplay="input"
+        [showClear]="true"
+        [showButtonBar]="true"
+        [fluid]="true"
+        appendTo="body"
+        placeholder="Seleccionar fecha (DD/MM/AAAA)"
+        class="w-full text-sm" />
+      <span class="block text-[11px] text-gray-400 mt-1 leading-tight">
+        Fecha de apertura o primer aporte de capital de la ronda.
+      </span>
+    </div>
+  </div>
+
+  <!-- Fila 2: Nombre Comercial Oficial (Full width) -->
+  <div>
+    <label for="rnd_name" class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">
+      Nombre Comercial Oficial <span class="text-red-500">*</span>
+    </label>
+    <input
+      pInputText
+      id="rnd_name"
+      type="text"
+      class="w-full text-sm"
+      placeholder="Ej: Ronda 2 (Escalamiento en Pareja)"
+      [ngModel]="name()"
+      (ngModelChange)="onNameChange($event)" />
+    <span class="block text-[11px] text-gray-400 mt-1 leading-tight">
+      Identificador para clasificar lotes, cajas y órdenes de compra asociadas.
+    </span>
+  </div>
+
+  <!-- Fila 3: Capital Aportado y Moneda Contable -->
+  <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
+    <div>
+      <label for="rnd_capital" class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">
+        Capital Aportado (Bs)
+        <span class="text-xs font-medium text-amber-600 dark:text-amber-400">(Solo Lectura)</span>
+      </label>
+      <p-inputnumber
+        inputId="rnd_capital"
+        [ngModel]="capitalInvested()"
+        mode="currency"
+        currency="BOB"
+        locale="es-BO"
+        [minFractionDigits]="2"
+        [disabled]="true"
+        class="w-full text-sm opacity-90" />
+      <span class="text-[11px] text-gray-500 dark:text-gray-400 mt-1 leading-tight flex items-center gap-1">
+        <svg lucideShieldCheck size="12" class="text-emerald-500 shrink-0"></svg>
+        Calculado automáticamente a partir de los lotes asociados.
+      </span>
+    </div>
+
+    <div>
+      <label for="rnd_currency" class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">
+        Moneda Base <span class="text-xs font-normal text-gray-400 dark:text-gray-500">(Inmutable)</span>
+      </label>
+      <input
+        pInputText
+        id="rnd_currency"
+        type="text"
+        value="BOB (Bolivianos)"
+        disabled
+        class="w-full text-sm font-mono opacity-90" />
+      <span class="block text-[11px] text-gray-400 mt-1 leading-tight">
+        Moneda contable para costeo y punto de equilibrio.
+      </span>
+    </div>
+  </div>
+
+  <!-- Fila 4: Tarjeta Resumen Break-Even -->
+  <div class="p-3.5 rounded-lg border flex items-start gap-3 bg-white dark:bg-gray-900 transition-colors shadow-2xs" [ngClass]="statusInfo().badgeClass">
+    <div class="mt-0.5">
+      <i [class]="statusInfo().icon" class="text-base"></i>
+    </div>
+    <div class="flex-1 min-w-0">
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-1.5">
+          <span class="w-2 h-2 rounded-full" [ngClass]="statusInfo().dotClass"></span>
+          <span class="text-xs font-bold">{{ statusInfo().label }}</span>
+        </div>
+        <span class="text-[10px] font-semibold opacity-80 uppercase tracking-wider">Motor Break-Even</span>
+      </div>
+      <p class="text-[11px] opacity-90 m-0 mt-0.5 leading-snug">
+        {{ statusInfo().description }}
+      </p>
+      <span class="block text-[10px] opacity-75 mt-1 italic">
+        El estado financiero se actualiza automáticamente con cada lote y venta registrada.
+      </span>
+    </div>
+  </div>
+
+  <!-- Fila 5: Observaciones y Condiciones del Aporte -->
+  <div>
+    <div class="flex items-center justify-between mb-1">
+      <label for="rnd_obs" class="block text-xs font-semibold text-gray-700 dark:text-gray-300">
+        Observaciones o Condiciones del Aporte
+      </label>
+      <span class="text-xs font-mono text-gray-400">
+        {{ observations().length }} / 1000 caracteres
+      </span>
+    </div>
+    <textarea
+      pTextarea
+      id="rnd_obs"
+      rows="4"
+      maxlength="1000"
+      class="w-full text-sm"
+      placeholder="Detallar socios participantes y sus porcentajes (ej: Socio A: 60%, Socio B: 40%), condiciones de retorno pactadas, flete u observaciones contables..."
+      [ngModel]="observations()"
+      (ngModelChange)="onObservationsChange($event)"></textarea>
+    <span class="block text-[11px] text-gray-400 mt-1 leading-tight">
+      Texto libre para detallar acuerdos entre inversionistas, reparto de utilidades o particularidades de los socios.
+    </span>
+  </div>
+
+</div>

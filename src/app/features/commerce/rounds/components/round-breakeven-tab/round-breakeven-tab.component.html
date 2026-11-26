@@ -1,0 +1,100 @@
+<div class="flex flex-col gap-4 text-sm">
+
+  <!-- Banner Estado Contable -->
+  <div class="p-4 rounded-lg bg-gray-50 dark:bg-gray-800/50 border border-gray-200 dark:border-gray-700 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+    <div>
+      <span class="text-[11px] font-medium text-gray-500 dark:text-gray-400 block">Diagnóstico Financiero de Ronda</span>
+      <div class="flex items-center gap-2 mt-1">
+        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold border" [ngClass]="statusInfo().badgeClass">
+          <span class="w-2 h-2 rounded-full" [ngClass]="statusInfo().dotClass"></span>
+          {{ statusInfo().label }}
+        </span>
+        <span class="text-sm font-mono font-bold text-gray-900 dark:text-gray-100">
+          Bs {{ capitalInvested() | number:'1.2-2' }}
+        </span>
+      </div>
+    </div>
+
+    @if (mode() === 'edit' && roundId()) {
+      <p-button
+        label="Recalcular Break-Even"
+        icon="pi pi-refresh"
+        severity="secondary"
+        size="small"
+        [loading]="isRecalculating()"
+        (onClick)="recalculate.emit()"
+        pTooltip="Forzar recálculo matemático de ventas y lotes"
+        tooltipPosition="top" />
+    }
+  </div>
+
+  <!-- Fases del Motor Break-Even -->
+  <div class="border border-gray-200 dark:border-gray-800 rounded-lg overflow-hidden bg-white dark:bg-gray-900">
+    <div class="px-4 py-2.5 bg-gray-50 dark:bg-gray-800 border-b border-gray-200 dark:border-gray-800 flex items-center justify-between">
+      <span class="text-xs font-bold text-gray-900 dark:text-gray-100 flex items-center gap-1.5">
+        <svg lucideCoins size="14" class="text-teal-600 dark:text-teal-400"></svg>
+        Ciclo de Recuperación de Capital del Motor
+      </span>
+      <span class="text-[10px] text-gray-500 uppercase tracking-wider font-semibold">Regla Contable</span>
+    </div>
+
+    <div class="divide-y divide-gray-100 dark:divide-gray-800 text-xs">
+      <!-- Fase 1: ACTIVE -->
+      <div class="p-3 flex items-start gap-3" [ngClass]="{ 'bg-blue-50/50 dark:bg-blue-950/20': status() === 'ACTIVE' }">
+        <span class="w-2 h-2 rounded-full bg-blue-500 mt-1 shrink-0"></span>
+        <div class="flex-1">
+          <div class="font-semibold text-gray-900 dark:text-gray-100">1. Activa (Apertura)</div>
+          <div class="text-[11px] text-gray-500 dark:text-gray-400">Ronda de inversión recién registrada. Lotes adquiridos y mercadería en almacén, sin ventas iniciadas.</div>
+        </div>
+      </div>
+
+      <!-- Fase 2: IN_RECOVERY -->
+      <div class="p-3 flex items-start gap-3" [ngClass]="{ 'bg-sky-50/50 dark:bg-sky-950/20': status() === 'IN_RECOVERY' }">
+        <span class="w-2 h-2 rounded-full bg-sky-500 mt-1 shrink-0"></span>
+        <div class="flex-1">
+          <div class="font-semibold text-gray-900 dark:text-gray-100">2. En Recuperación (&lt; 80%)</div>
+          <div class="text-[11px] text-gray-500 dark:text-gray-400">Se han registrado las primeras ventas. El flujo de ingresos está cubriendo el costo del inventario inicial.</div>
+        </div>
+      </div>
+
+      <!-- Fase 3: NEAR_BREAKEVEN -->
+      <div class="p-3 flex items-start gap-3" [ngClass]="{ 'bg-amber-50/50 dark:bg-amber-950/20': status() === 'NEAR_BREAKEVEN' }">
+        <span class="w-2 h-2 rounded-full bg-amber-500 mt-1 shrink-0"></span>
+        <div class="flex-1">
+          <div class="font-semibold text-gray-900 dark:text-gray-100">3. Próximo al Punto de Equilibrio (≥ 80%)</div>
+          <div class="text-[11px] text-gray-500 dark:text-gray-400">El retorno de ventas ha superado el 80% del capital aportado. Muy cerca de recuperar el 100% de la inversión.</div>
+        </div>
+      </div>
+
+      <!-- Fase 4: RECOVERED -->
+      <div class="p-3 flex items-start gap-3" [ngClass]="{ 'bg-emerald-50/50 dark:bg-emerald-950/20': status() === 'RECOVERED' }">
+        <span class="w-2 h-2 rounded-full bg-emerald-500 mt-1 shrink-0"></span>
+        <div class="flex-1">
+          <div class="font-semibold text-gray-900 dark:text-gray-100">4. Break-Even Alcanzado (≥ 100%)</div>
+          <div class="text-[11px] text-gray-500 dark:text-gray-400">Punto de equilibrio superado. El capital de los inversionistas fue 100% recuperado. Toda venta posterior es utilidad pura.</div>
+        </div>
+      </div>
+
+      <!-- Fase 5: LIQUIDATED -->
+      <div class="p-3 flex items-start gap-3" [ngClass]="{ 'bg-emerald-50/50 dark:bg-emerald-950/20': status() === 'LIQUIDATED' }">
+        <span class="w-2 h-2 rounded-full bg-teal-500 mt-1 shrink-0"></span>
+        <div class="flex-1">
+          <div class="font-semibold text-gray-900 dark:text-gray-100">5. Liquidada (Stock Agotado)</div>
+          <div class="text-[11px] text-gray-500 dark:text-gray-400">Punto de equilibrio alcanzado y todo el inventario de los lotes asociados ha sido vendido (stock físico en 0).</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Card de Integridad Contable -->
+  <div class="p-3.5 rounded-lg border border-teal-200 dark:border-teal-800 bg-teal-50/60 dark:bg-teal-950/30 flex items-start gap-3 text-xs text-teal-900 dark:text-teal-200">
+    <svg lucideShieldCheck size="16" class="text-teal-600 dark:text-teal-400 shrink-0 mt-0.5"></svg>
+    <div>
+      <span class="font-bold block mb-0.5">Integridad Financiera Garantizada</span>
+      <span class="text-[11px] leading-relaxed block text-teal-800/90 dark:text-teal-300/90">
+        En UyuniAdmin, el capital aportado es la suma estricta de los lotes vinculados (<code class="font-mono">sum(batch.total_cost)</code>). Esto previene descuadres contables y asegura que el retorno financiero refleje con exactitud la rentabilidad real de los productos comercializados.
+      </span>
+    </div>
+  </div>
+
+</div>
