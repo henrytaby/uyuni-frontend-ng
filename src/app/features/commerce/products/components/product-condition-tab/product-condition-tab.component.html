@@ -1,0 +1,81 @@
+<div class="flex flex-col gap-3.5 text-sm">
+
+  <!-- Estado Comercial 100% Automático (Regla Dinámica 2) -->
+  <div class="p-3 rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-50/60 dark:bg-gray-800/40 flex items-center justify-between">
+    <div>
+      <span class="text-xs font-semibold text-gray-800 dark:text-gray-200 block">Estado Comercial en Almacén</span>
+      <span class="text-[11px] text-gray-500 dark:text-gray-400">Calculado automáticamente según existencias físicas y ventas</span>
+    </div>
+    <p-tag
+      [value]="calculatedProductStatus().label"
+      [severity]="calculatedProductStatus().severity"
+      [rounded]="true"
+      class="text-xs px-2.5 py-0.5">
+    </p-tag>
+  </div>
+
+  <!-- Condición Física Real -->
+  <div>
+    <label for="prod_condition" class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">
+      Condición Física Real
+    </label>
+    <p-select
+      inputId="prod_condition"
+      [options]="physicalConditions()"
+      [ngModel]="physicalCondition()"
+      (ngModelChange)="physicalCondition.set($event)"
+      optionLabel="label"
+      optionValue="value"
+      appendTo="body"
+      class="w-full">
+    </p-select>
+    @if (mermaQuantity() >= initialQuantity() && initialQuantity() > 0) {
+      <span class="block text-[11px] text-rose-600 dark:text-rose-400 mt-0.5 m-0 font-medium">
+        Cambiado automáticamente a Dañado / Merma por Merma Total de la caja.
+      </span>
+    }
+  </div>
+
+  <!-- Switch Inspeccionado y Probado en Mesa -->
+  <div class="flex items-center justify-between p-3 rounded-lg bg-gray-50/80 dark:bg-gray-800/60 border border-gray-200 dark:border-gray-700 shadow-2xs">
+    <div class="flex items-start gap-2.5">
+      @if (isReviewed()) {
+        <svg lucideCircleCheck size="18" class="text-emerald-600 dark:text-emerald-400 mt-0.5 shrink-0"></svg>
+      } @else {
+        <svg lucideCircleAlert size="18" class="text-amber-500 mt-0.5 shrink-0"></svg>
+      }
+      <div>
+        <span class="text-xs font-semibold text-gray-800 dark:text-gray-200 block">
+          {{ isReviewed() ? 'Inspeccionado y Probado en Mesa' : 'Pendiente de Inspección Técnica' }}
+        </span>
+        <span class="text-[11px] text-gray-500 dark:text-gray-400">
+          ¿Fue probado físicamente que enciende y opera correctamente?
+        </span>
+      </div>
+    </div>
+    <p-toggleswitch [ngModel]="isReviewed()" (ngModelChange)="isReviewed.set($event)"></p-toggleswitch>
+  </div>
+
+  <!-- Detalle de Falla o Merma -->
+  <div>
+    <label for="prod_defect" class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">
+      Detalle de Defectos, Accesorios Faltantes o Merma
+    </label>
+    <textarea
+      id="prod_defect"
+      pTextarea
+      [ngModel]="defectDetail()"
+      (ngModelChange)="defectDetail.set($event)"
+      rows="3"
+      placeholder="Ej: Raspón leve en parte trasera, sin cargador original, probado funcionando OK..."
+      class="w-full text-sm"
+      [class.border-amber-400]="mermaQuantity() > 0 || physicalCondition() !== 'OPERATIONAL'">
+    </textarea>
+    @if (mermaQuantity() > 0 || physicalCondition() !== 'OPERATIONAL') {
+      <span class="block text-[11px] text-amber-700 dark:text-amber-400 mt-0.5 m-0">
+        ⚠️ Se recomienda especificar el motivo de la merma o detalle del accesorio faltante.
+      </span>
+    }
+  </div>
+
+</div>

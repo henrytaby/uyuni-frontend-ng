@@ -23,7 +23,6 @@ describe('ProductDrawerComponent', () => {
   let productMasterService: jest.Mocked<ProductMasterService>;
   let batchService: jest.Mocked<BatchService>;
   let messageService: MessageService;
-  let confirmationService: ConfirmationService;
 
   beforeAll(() => {
     global.ResizeObserver = class {
@@ -169,7 +168,6 @@ describe('ProductDrawerComponent', () => {
     productMasterService = TestBed.inject(ProductMasterService) as unknown as jest.Mocked<ProductMasterService>;
     batchService = TestBed.inject(BatchService) as unknown as jest.Mocked<BatchService>;
     messageService = TestBed.inject(MessageService);
-    confirmationService = TestBed.inject(ConfirmationService);
   });
 
   it('should create the component with initial defaults', () => {
@@ -262,8 +260,8 @@ describe('ProductDrawerComponent', () => {
       component.minimumPrice.set(160);
       component.costPrice.set(80);
 
-      expect(component.estimatedMargin()).toBe(120); // 200 - 80
-      expect(component.discountMargin()).toBe(40); // 200 - 160
+      expect(component.estimatedMargin()).toBe(120);
+      expect(component.discountMargin()).toBe(40);
     });
 
     it('should return 0 discountMargin when publishedPrice equals minimumPrice', () => {
@@ -276,7 +274,7 @@ describe('ProductDrawerComponent', () => {
   describe('Validations and Auto-Scrap Rule', () => {
     it('should invalidate if publishedPrice < minimumPrice', () => {
       component.publishedPrice.set(100);
-      component.minimumPrice.set(120); // Piso mayor a venta
+      component.minimumPrice.set(120);
       expect(component.pricingValidation().isValid).toBe(false);
     });
 
@@ -325,92 +323,19 @@ describe('ProductDrawerComponent', () => {
       expect(component.visible()).toBe(false);
     });
 
-    it('should delete product on confirmDelete', () => {
-      jest.spyOn(confirmationService, 'confirm').mockImplementation(config => {
-        if (config.accept) {
-          (config.accept as () => void)();
-        }
-        return confirmationService;
-      });
+    it('should delete product on executeDelete', () => {
+      const deletedSpy = jest.fn();
+      component.productDeleted.subscribe(deletedSpy);
 
       fixture.componentRef.setInput('mode', 'edit');
       fixture.componentRef.setInput('product', sampleProduct);
       fixture.componentRef.setInput('visible', true);
       fixture.detectChanges();
 
-      component.confirmDelete();
+      component.executeDelete();
       expect(productService.deleteProduct).toHaveBeenCalledWith(sampleProduct.id);
+      expect(deletedSpy).toHaveBeenCalledWith(sampleProduct.id);
       expect(component.visible()).toBe(false);
-    });
-  });
-
-  describe('Backdrop click and Escape key dismissal', () => {
-    it('should call requestClose on document:keydown.escape when visible', () => {
-      const closeSpy = jest.spyOn(component, 'requestClose');
-      fixture.componentRef.setInput('visible', true);
-      fixture.detectChanges();
-
-      const escapeEvent = new KeyboardEvent('keydown', { key: 'Escape' });
-      component.onEscapeKey(escapeEvent);
-      expect(closeSpy).toHaveBeenCalled();
-    });
-
-    it('should call requestClose on document:click when clicking p-drawer-mask', () => {
-      const closeSpy = jest.spyOn(component, 'requestClose');
-      fixture.componentRef.setInput('visible', true);
-      fixture.detectChanges();
-
-      const mockMask = document.createElement('div');
-      mockMask.className = 'p-drawer-mask';
-      const clickEvent = { target: mockMask } as unknown as MouseEvent;
-
-      component.onDocumentClick(clickEvent);
-      expect(closeSpy).toHaveBeenCalled();
-    });
-  });
-
-  describe('parseMasterItem helper', () => {
-    it('should parse label with # prefix correctly', () => {
-      const res = component.parseMasterItem({
-        value: 'prod-186',
-        label: '#186 - Adaptador Multitoma de Pared 5 en 1'
-      });
-      expect(res.itemNumber).toBe('#186');
-      expect(res.name).toBe('Adaptador Multitoma de Pared 5 en 1');
-    });
-
-    it('should parse label without # prefix and normalize with #', () => {
-      const res = component.parseMasterItem({
-        value: 'prod-14',
-        label: '14 - Audífonos Inalámbricos Microlab'
-      });
-      expect(res.itemNumber).toBe('#14');
-      expect(res.name).toBe('Audífonos Inalámbricos Microlab');
-    });
-
-    it('should handle label without number pattern', () => {
-      const res = component.parseMasterItem({
-        value: 'prod-raw',
-        label: 'Producto Sin Número de Ítem'
-      });
-      expect(res.itemNumber).toBe('');
-      expect(res.name).toBe('Producto Sin Número de Ítem');
-    });
-
-    it('should handle string id lookup from masterProducts input', () => {
-      fixture.componentRef.setInput('masterProducts', [
-        { value: 'm-186', label: '#186 - Adaptador Multitoma' }
-      ]);
-      fixture.detectChanges();
-
-      const res = component.parseMasterItem('m-186');
-      expect(res.itemNumber).toBe('#186');
-      expect(res.name).toBe('Adaptador Multitoma');
-    });
-
-    it('should return empty values when input is null or empty', () => {
-      expect(component.parseMasterItem(null)).toEqual({ itemNumber: '', name: '' });
-      expect(component.parseMasterItem(undefined)).toEqual({ itemNumber: '', name: '' });
     });
   });
 });

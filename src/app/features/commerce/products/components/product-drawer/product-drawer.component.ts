@@ -5,48 +5,30 @@ import {
   Component,
   computed,
   effect,
-  HostListener,
   inject,
   input,
   model,
   output,
-  signal
+  signal,
+  viewChild
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 
-import { ConfirmationService, MessageService } from 'primeng/api';
-import { Button } from 'primeng/button';
-import { Drawer } from 'primeng/drawer';
-import { InputNumber } from 'primeng/inputnumber';
-import { InputText } from 'primeng/inputtext';
-import { Select } from 'primeng/select';
+import { MessageService } from 'primeng/api';
 import { Tab, TabList, TabPanel, TabPanels, Tabs } from 'primeng/tabs';
 import { Tag } from 'primeng/tag';
-import { Textarea } from 'primeng/textarea';
-import { ToggleSwitch } from 'primeng/toggleswitch';
-import { Tooltip } from 'primeng/tooltip';
 import {
-  LucideBoxes,
   LucideCamera,
-  LucideCheck,
-  LucideCircleAlert,
-  LucideCircleCheck,
-  LucideCopy,
   LucideDollarSign,
-  LucideInfo,
-  LucideMaximize2,
-  LucideMinimize2,
   LucidePackage,
-  LucideSearch,
   LucideShieldCheck,
-  LucideTag,
-  LucideTrendingUp,
-  LucideX
+  LucideTag
 } from '@lucide/angular';
 
 import { CatalogItem } from '@core/models/catalog.model';
 import { LoggerService } from '@core/services/logger.service';
 
+import { FormDrawerComponent } from '@shared/components/form-drawer/form-drawer.component';
 import { CloudinaryUrlPipe } from '@shared/pipe/cloudinary-url.pipe';
 
 import { Batch } from '@features/commerce/batches/models/batch.model';
@@ -61,6 +43,9 @@ import {
   ProductUpdatePayload
 } from '../../models/product.model';
 import { ProductService } from '../../services/product.service';
+import { ProductConditionTabComponent } from '../product-condition-tab/product-condition-tab.component';
+import { ProductMasterBatchTabComponent } from '../product-master-batch-tab/product-master-batch-tab.component';
+import { ProductPricingStockTabComponent } from '../product-pricing-stock-tab/product-pricing-stock-tab.component';
 import { ProductRealGalleryComponent } from '../product-real-gallery/product-real-gallery.component';
 
 @Component({
@@ -70,37 +55,22 @@ import { ProductRealGalleryComponent } from '../product-real-gallery/product-rea
     CommonModule,
     FormsModule,
     CdkScrollable,
-    Drawer,
+    FormDrawerComponent,
+    ProductMasterBatchTabComponent,
+    ProductPricingStockTabComponent,
+    ProductConditionTabComponent,
+    ProductRealGalleryComponent,
     Tabs,
     TabList,
     Tab,
     TabPanels,
     TabPanel,
     Tag,
-    Button,
-    InputText,
-    InputNumber,
-    Select,
-    Textarea,
-    ToggleSwitch,
-    Tooltip,
     CloudinaryUrlPipe,
-    ProductRealGalleryComponent,
     LucideTag,
     LucideDollarSign,
     LucidePackage,
-    LucideSearch,
-    LucideInfo,
-    LucideCircleAlert,
-    LucideCircleCheck,
-    LucideCopy,
     LucideShieldCheck,
-    LucideMaximize2,
-    LucideMinimize2,
-    LucideX,
-    LucideCheck,
-    LucideTrendingUp,
-    LucideBoxes,
     LucideCamera
   ],
   templateUrl: './product-drawer.component.html',
@@ -113,7 +83,8 @@ export class ProductDrawerComponent {
   private readonly batchService = inject(BatchService);
   private readonly logger = inject(LoggerService);
   private readonly messageService = inject(MessageService);
-  private readonly confirmationService = inject(ConfirmationService);
+
+  private readonly formDrawer = viewChild(FormDrawerComponent);
 
   // Two-way and inputs
   readonly visible = model<boolean>(false);
@@ -132,9 +103,9 @@ export class ProductDrawerComponent {
   readonly activeTab = signal<string>('0');
   readonly isSubmitting = signal<boolean>(false);
   readonly savingAction = signal<'save' | 'saveAndClose' | null>(null);
-  readonly isMaximized = signal<boolean>(false);
   readonly isLoadingDetails = signal<boolean>(false);
   readonly freshProduct = signal<Product | null>(null);
+  readonly isMaximized = computed<boolean>(() => this.formDrawer()?.isMaximized() ?? false);
 
   // Fotografías Reales de Almacén
   readonly realImages = signal<ProductRealImage[]>([]);
@@ -412,72 +383,6 @@ export class ProductDrawerComponent {
     }
   }
 
-  onVisibleChange(newVisible: boolean): void {
-    if (!newVisible) {
-      this.requestClose();
-    } else {
-      this.visible.set(true);
-    }
-  }
-
-  toggleMaximize(): void {
-    this.isMaximized.update(val => !val);
-  }
-
-  requestClose(): void {
-    if (!this.isDirty()) {
-      this.visible.set(false);
-      return;
-    }
-
-    this.confirmationService.confirm({
-      header: 'Cambios sin guardar',
-      message:
-        'Tienes modificaciones sin guardar en la existencia física. Si cierras ahora, se perderán los cambios realizados. ¿Deseas descartar los cambios y salir?',
-      icon: 'pi pi-exclamation-triangle',
-      acceptLabel: 'Descartar y Salir',
-      rejectLabel: 'Continuar Editando',
-      acceptButtonProps: {
-        severity: 'danger'
-      },
-      rejectButtonProps: {
-        severity: 'secondary',
-        outlined: true
-      },
-      accept: () => {
-        this.visible.set(false);
-      }
-    });
-  }
-
-  @HostListener('document:click', ['$event'])
-  onDocumentClick(event: MouseEvent): void {
-    if (!this.visible()) return;
-
-    if (document.querySelector('.p-dialog-mask, .p-confirm-dialog')) {
-      return;
-    }
-
-    const target = event.target as HTMLElement | null;
-    if (!target) return;
-
-    if (target.classList?.contains('p-drawer-mask')) {
-      this.requestClose();
-    }
-  }
-
-  @HostListener('document:keydown.escape', ['$event'])
-  onEscapeKey(event: Event): void {
-    if (!this.visible()) return;
-
-    if (document.querySelector('.p-dialog-mask, .p-confirm-dialog')) {
-      return;
-    }
-
-    event.preventDefault();
-    this.requestClose();
-  }
-
   // Dynamic Rule 3: Intelligent prefilling on Master Product change
   onMasterProductChange(id: string | null): void {
     this.masterProductId.set(id);
@@ -657,7 +562,7 @@ export class ProductDrawerComponent {
           this.messageService.add({
             severity: 'success',
             summary: 'Producto Registrado',
-            detail: `Producto físico registrado exitosamente en inventario.`
+            detail: 'Producto físico registrado exitosamente en inventario.'
           });
           this.productSaved.emit(created);
           if (closeAfterSave) {
@@ -696,7 +601,7 @@ export class ProductDrawerComponent {
           this.messageService.add({
             severity: 'success',
             summary: 'Producto Actualizado',
-            detail: `Existencia física actualizada exitosamente.`
+            detail: 'Existencia física actualizada exitosamente.'
           });
           this.productSaved.emit(updated);
           if (closeAfterSave) {
@@ -721,86 +626,32 @@ export class ProductDrawerComponent {
     }
   }
 
-  confirmDelete(): void {
+  executeDelete(): void {
     const prod = this.currentDisplayProduct();
     if (!prod) return;
 
-    this.confirmationService.confirm({
-      header: 'Confirmar Eliminación',
-      message: `¿Está seguro de eliminar esta existencia física de inventario? Esta acción no se puede deshacer.`,
-      icon: 'pi pi-exclamation-triangle',
-      acceptLabel: 'Eliminar Producto',
-      rejectLabel: 'Cancelar',
-      acceptButtonProps: {
-        severity: 'danger'
+    this.isSubmitting.set(true);
+    this.productService.deleteProduct(prod.id).subscribe({
+      next: () => {
+        this.isSubmitting.set(false);
+        this.messageService.add({
+          severity: 'success',
+          summary: 'Producto Eliminado',
+          detail: 'La unidad física fue eliminada del inventario exitosamente.'
+        });
+        this.productDeleted.emit(prod.id);
+        this.visible.set(false);
       },
-      rejectButtonProps: {
-        severity: 'secondary',
-        outlined: true
-      },
-      accept: () => {
-        this.isSubmitting.set(true);
-        this.productService.deleteProduct(prod.id).subscribe({
-          next: () => {
-            this.isSubmitting.set(false);
-            this.messageService.add({
-              severity: 'success',
-              summary: 'Producto Eliminado',
-              detail: `La unidad física fue eliminada del inventario exitosamente.`
-            });
-            this.productDeleted.emit(prod.id);
-            this.visible.set(false);
-          },
-          error: err => {
-            this.isSubmitting.set(false);
-            this.logger.error('Error deleting product', err, 'ProductDrawerComponent');
-            const detail = err?.error?.detail || 'No se pudo eliminar el producto físico.';
-            this.messageService.add({
-              severity: 'error',
-              summary: 'Error al Eliminar',
-              detail
-            });
-          }
+      error: err => {
+        this.isSubmitting.set(false);
+        this.logger.error('Error deleting product', err, 'ProductDrawerComponent');
+        const detail = err?.error?.detail || 'No se pudo eliminar el producto físico.';
+        this.messageService.add({
+          severity: 'error',
+          summary: 'Error al Eliminar',
+          detail
         });
       }
-    });
-  }
-
-  /**
-   * Helper para descomponer el label de una ficha maestra en número de catálogo (#xxx) y nombre,
-   * permitiendo renderizar un selector con diseño ERP limpio, profesional y de alta densidad.
-   */
-  parseMasterItem(optOrValue?: CatalogItem | string | null): { itemNumber: string; name: string } {
-    if (!optOrValue) return { itemNumber: '', name: '' };
-
-    let label = '';
-    if (typeof optOrValue === 'string') {
-      const found = this.masterProducts().find(m => String(m.value) === optOrValue);
-      label = found ? found.label : optOrValue;
-    } else if (optOrValue && typeof optOrValue === 'object' && 'label' in optOrValue) {
-      label = optOrValue.label || '';
-    }
-
-    if (!label) return { itemNumber: '', name: '' };
-
-    const trimmed = label.trim();
-    const match = trimmed.match(/^([#0-9A-Z\-_]+)\s*-\s*(.+)$/);
-    if (match) {
-      const rawNumber = match[1].trim();
-      const itemNumber = rawNumber.startsWith('#') ? rawNumber : `#${rawNumber}`;
-      return { itemNumber, name: match[2].trim() };
-    }
-    return { itemNumber: '', name: trimmed };
-  }
-
-  copyToClipboard(text: string, label: string): void {
-    if (!text) return;
-    navigator.clipboard.writeText(text).then(() => {
-      this.messageService.add({
-        severity: 'info',
-        summary: 'Copiado',
-        detail: `${label} copiado al portapapeles.`
-      });
     });
   }
 }
