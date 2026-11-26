@@ -50,6 +50,7 @@ describe('authInterceptor', () => {
 
     mockNetworkErrorService = {
       triggerConnectionError: jest.fn(),
+      triggerBackendError: jest.fn(),
     } as unknown as jest.Mocked<NetworkErrorService>;
 
     mockHandler = jest.fn();
@@ -407,7 +408,7 @@ describe('authInterceptor', () => {
         next: () => done.fail('Should have thrown error'),
         error: (error) => {
           expect(error.status).toBe(0);
-          expect(mockNetworkErrorService.triggerConnectionError).toHaveBeenCalled();
+          expect(mockNetworkErrorService.triggerBackendError).toHaveBeenCalled();
           expect(mockLoggerService.error).toHaveBeenCalledWith(
             'Network Error Detected (Status 0)',
             error,

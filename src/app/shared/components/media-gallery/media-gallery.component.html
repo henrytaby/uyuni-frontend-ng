@@ -41,9 +41,9 @@
           class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-brand-50 dark:bg-brand-950/60 text-brand-600 dark:text-brand-400 border border-brand-200 dark:border-brand-800 shrink-0">
           {{ items().length }} {{ items().length === 1 ? 'imagen' : 'imágenes' }}
           @if (isUploading() && uploadingCount() > 0) {
-            <span class="text-brand-700 dark:text-brand-300 font-medium ml-1">
-              (+{{ uploadingCount() }} procesando)
-            </span>
+          <span class="text-brand-700 dark:text-brand-300 font-medium ml-1">
+            (+{{ uploadingCount() }} procesando)
+          </span>
           }
         </span>
       </div>
@@ -91,8 +91,7 @@
     (click)="fileInput.click()">
 
     <input #fileInput type="file" multiple accept="image/jpeg,image/png,image/webp,image/gif,image/avif"
-      [disabled]="isUploading()"
-      (change)="onFileInputChange($event)" class="hidden" />
+      [disabled]="isUploading()" (change)="onFileInputChange($event)" class="hidden" />
 
     <div
       class="w-10 h-10 sm:w-12 sm:h-12 rounded-full bg-brand-100/70 dark:bg-brand-950/70 text-brand-700 dark:text-brand-300 flex items-center justify-center shadow-xs">
@@ -329,7 +328,8 @@
       class="group relative rounded-xl border border-dashed border-gray-300 dark:border-gray-700 overflow-hidden bg-gray-100/90 dark:bg-gray-855 shadow-xs flex flex-col select-none animate-pulse-subtle">
 
       <!-- Contenedor Cuadrado con Preview y Overlay de Carga -->
-      <div class="relative aspect-square bg-gray-200/80 dark:bg-gray-800 flex items-center justify-center overflow-hidden">
+      <div
+        class="relative aspect-square bg-gray-200/80 dark:bg-gray-800 flex items-center justify-center overflow-hidden">
         @if (temp.previewUrl) {
         <img [src]="temp.previewUrl" [alt]="temp.fileName"
           class="w-full h-full object-cover opacity-35 filter grayscale-30" />
@@ -344,19 +344,9 @@
           </div>
           <div class="flex flex-col items-center gap-0.5">
             <span class="text-[11px] font-semibold text-white tracking-wide">
-              @if (uploadProgress() < 100) {
-              Subiendo...
-              } @else {
-              Optimizando...
-              }
-            </span>
-            <span class="text-[10px] text-gray-300 font-mono">
-              @if (uploadProgress() < 100) {
-              {{ uploadProgress() }}%
-              } @else {
-              WebP Cloudinary
-              }
-            </span>
+              @if (uploadProgress() < 100) { Subiendo... } @else { Optimizando... } </span>
+                <span class="text-[10px] text-gray-300 font-mono">
+                  @if (uploadProgress() < 100) { {{ uploadProgress() }}% } @else { WebP Cloudinary } </span>
           </div>
         </div>
 
@@ -373,7 +363,7 @@
       <div
         class="p-2 border-t border-gray-200 dark:border-gray-800 flex flex-col gap-1.5 flex-1 justify-between bg-white/70 dark:bg-gray-900/70">
         <div class="flex items-center justify-between text-[10px] text-gray-500 dark:text-gray-400 font-mono">
-          <span class="truncate max-w-[100px]" [title]="temp.fileName">{{ temp.fileName }}</span>
+          <span class="truncate max-w-25" [title]="temp.fileName">{{ temp.fileName }}</span>
           <span>{{ formatBytes(temp.fileSizeBytes) }}</span>
         </div>
 
@@ -393,7 +383,8 @@
     @if (isUploading() && activePlaceholders().length === 0) {
     <div
       class="group relative rounded-xl border border-dashed border-gray-300 dark:border-gray-700 overflow-hidden bg-gray-100/90 dark:bg-gray-855 shadow-xs flex flex-col select-none animate-pulse-subtle">
-      <div class="relative aspect-square bg-gray-200/80 dark:bg-gray-800 flex items-center justify-center overflow-hidden">
+      <div
+        class="relative aspect-square bg-gray-200/80 dark:bg-gray-800 flex items-center justify-center overflow-hidden">
         <div
           class="absolute inset-0 z-20 bg-gray-900/50 dark:bg-black/65 backdrop-blur-[1px] flex flex-col items-center justify-center gap-2 p-2.5 text-center text-white">
           <div class="relative flex items-center justify-center">
@@ -402,11 +393,9 @@
           </div>
           <div class="flex flex-col items-center gap-0.5">
             <span class="text-[11px] font-semibold text-white tracking-wide">
-              @if (uploadProgress() < 100) { Subiendo... } @else { Optimizando... }
-            </span>
-            <span class="text-[10px] text-gray-300 font-mono">
-              @if (uploadProgress() < 100) { {{ uploadProgress() }}% } @else { WebP Cloudinary }
-            </span>
+              @if (uploadProgress() < 100) { Subiendo... } @else { Optimizando... } </span>
+                <span class="text-[10px] text-gray-300 font-mono">
+                  @if (uploadProgress() < 100) { {{ uploadProgress() }}% } @else { WebP Cloudinary } </span>
           </div>
         </div>
         <div class="absolute top-2 left-2 z-20">
@@ -445,7 +434,7 @@
   <div class="flex flex-col gap-3">
     <!-- Contenedor con altura mínima fija para evitar saltos de maquetación (CLS) mientras carga -->
     <div
-      class="relative w-full min-h-[320px] sm:min-h-105 max-h-[70vh] bg-gray-100/90 dark:bg-gray-900/80 rounded-xl overflow-hidden flex items-center justify-center p-2 border border-gray-200/50 dark:border-gray-800">
+      class="relative w-full min-h-80 sm:min-h-105 max-h-[70vh] bg-gray-100/90 dark:bg-gray-900/80 rounded-xl overflow-hidden flex items-center justify-center p-2 border border-gray-200/50 dark:border-gray-800">
 
       <!-- Indicador de Carga Animado -->
       @if (isModalImageLoading()) {

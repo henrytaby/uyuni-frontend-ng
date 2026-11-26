@@ -5,7 +5,6 @@
     [style]="{ height: '3px', position: 'fixed', top: '0', left: '0', 'z-index': '999999', width: '100%' }" />
   }
 
-
   <div>
     <app-sidebar></app-sidebar>
     <app-backdrop></app-backdrop>
@@ -18,6 +17,28 @@
     <!-- app header start -->
     <app-header />
     <!-- app header end -->
+
+    <!-- Network / Backend Status Banner (non-blocking) -->
+    @if (!isOnline()) {
+    <div role="status" aria-live="polite"
+      class="flex items-center justify-center gap-2 px-4 py-2 text-xs font-medium bg-amber-50 text-amber-900 border-b border-amber-200 dark:bg-amber-950/60 dark:text-amber-200 dark:border-amber-800">
+      <svg lucideWifiOff size="16" class="shrink-0"></svg>
+      <span>Sin conexión a Internet. Algunas funciones no estarán disponibles hasta que se restablezca la red.</span>
+    </div>
+    } @else if (showBackendWarning()) {
+    <div role="alert"
+      class="flex items-center justify-between gap-3 px-4 py-2 text-xs font-medium bg-red-50 text-red-900 border-b border-red-200 dark:bg-red-950/60 dark:text-red-200 dark:border-red-800">
+      <div class="flex items-center gap-2">
+        <svg lucideServerCrash size="16" class="shrink-0"></svg>
+        <span>No se pudo conectar con el servidor de datos. Es posible que el servicio esté en mantenimiento o reiniciándose.</span>
+      </div>
+      <button type="button" (click)="dismissBackendWarning()" aria-label="Cerrar aviso"
+        class="p-1 rounded hover:bg-red-100 dark:hover:bg-red-900/50 transition-colors cursor-pointer">
+        <svg lucideX size="14"></svg>
+      </button>
+    </div>
+    }
+
     <div class="p-(--main-padding) mx-auto max-w-(--breakpoint-3xl)">
       @if (isNavigating()) {
       <app-ui-skeleton-page class="block animate-in fade-in duration-300" />
@@ -27,15 +48,23 @@
         <router-outlet></router-outlet>
       </div>
 
-      <!-- Network Resilience Dialog -->
-      <p-dialog header="Conexión Interrumpida" [visible]="showConnectionError()" [modal]="true" [closable]="false"
+      <!-- Network Resilience Dialog (blocking only for failed module chunks) -->
+      <p-dialog [header]="connectionDialogTitle()" [visible]="showConnectionError()" [modal]="true" [closable]="false"
         [closeOnEscape]="false" [draggable]="false" [resizable]="false" [style]="{ width: '25rem' }">
-        <div class="flex flex-col items-center gap-4 text-center">
-          <svg lucideWifi size="48" class="text-gray-400 dark:text-gray-300"></svg>
-          <p class="m-0 text-gray-600 dark:text-gray-300">
-            No pudimos cargar recursos necesarios de la aplicación.
-            Posiblemente perdiste la conexión a Internet o el servidor se actualizó.
+        <div class="flex flex-col items-center gap-3 text-center">
+          @if (errorReason() === 'offline') {
+          <svg lucideWifiOff size="44" class="text-amber-500 dark:text-amber-400"></svg>
+          } @else {
+          <svg lucideWifi size="44" class="text-gray-400 dark:text-gray-300"></svg>
+          }
+          <p class="m-0 text-sm text-gray-600 dark:text-gray-300">
+            {{ connectionDialogMessage() }}
           </p>
+          @if (connectionCheckFailed()) {
+          <p class="m-0 text-xs font-medium text-red-600 dark:text-red-400">
+            El servidor aún no responde. Intenta nuevamente en unos segundos.
+          </p>
+          }
         </div>
         <ng-template pTemplate="footer">
           <p-button [label]="isCheckingConnection() ? 'Verificando...' : 'Recargar Página'"

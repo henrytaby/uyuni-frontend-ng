@@ -54,7 +54,9 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
       if (error instanceof HttpErrorResponse) {
         if (error.status === 0) {
           logger.error('Network Error Detected (Status 0)', error, 'AuthInterceptor');
-          networkErrorService.triggerConnectionError();
+          if (!req.url.includes('/favicon.ico')) {
+            networkErrorService.triggerBackendError();
+          }
         } else if (error.status === 401) {
           // Avoid refresh loops for auth endpoints
           if (isAuthEndpoint(req.url)) {

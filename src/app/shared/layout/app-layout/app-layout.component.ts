@@ -1,12 +1,12 @@
 import { CommonModule, ViewportScroller } from '@angular/common';
-import { ChangeDetectionStrategy,Component, effect, inject, signal } from '@angular/core';
-import { Event,NavigationEnd, Router, RouterModule } from '@angular/router';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
+import { Event, NavigationEnd, Router, RouterModule } from '@angular/router';
 
 import { ButtonModule } from 'primeng/button';
 import { DialogModule } from 'primeng/dialog';
 import { ProgressBarModule } from 'primeng/progressbar';
 import { filter } from 'rxjs';
-import { LucideWifi } from '@lucide/angular';
+import { LucideServerCrash, LucideWifi, LucideWifiOff, LucideX } from '@lucide/angular';
 
 import { LoadingService } from '@core/services/loading.service';
 import { NetworkErrorService } from '@core/services/network-error.service';
@@ -30,11 +30,13 @@ import { SidebarService } from '@shared/services/sidebar.service';
     DialogModule,
     ButtonModule,
     LucideWifi,
+    LucideWifiOff,
+    LucideServerCrash,
+    LucideX,
     UiSkeletonPageComponent
   ],
   templateUrl: './app-layout.component.html',
 })
-
 export class AppLayoutComponent {
   private sidebarService = inject(SidebarService);
   private router = inject(Router);
@@ -47,11 +49,23 @@ export class AppLayoutComponent {
   readonly isMobileOpen = this.sidebarService.isMobileOpen;
 
   readonly isNavigating = this.loadingService.isNavigating;
-  
 
-  
+  readonly isOnline = this.networkErrorService.isOnline;
   readonly showConnectionError = this.networkErrorService.showConnectionError;
+  readonly errorReason = this.networkErrorService.errorReason;
+  readonly showBackendWarning = this.networkErrorService.showBackendWarning;
   readonly isCheckingConnection = signal(false);
+  readonly connectionCheckFailed = signal(false);
+
+  readonly connectionDialogTitle = computed(() =>
+    this.errorReason() === 'offline' ? 'Sin Conexión a Internet' : 'Módulo No Disponible'
+  );
+
+  readonly connectionDialogMessage = computed(() =>
+    this.errorReason() === 'offline'
+      ? 'Perdiste la conexión a Internet y no pudimos cargar este módulo. Verifica tu red y vuelve a intentarlo.'
+      : 'No pudimos cargar los recursos de esta sección. Es posible que el servidor se haya actualizado o esté reiniciándose.'
+  );
 
   constructor() {
     this.router.events.pipe(
@@ -60,25 +74,29 @@ export class AppLayoutComponent {
       this.viewportScroller.scrollToPosition([0, 0]);
     });
 
-    // Reset checking state if dialog is closed/reset
     effect(() => {
-        if (!this.showConnectionError()) {
-            this.isCheckingConnection.set(false);
-        }
+      if (!this.showConnectionError()) {
+        this.isCheckingConnection.set(false);
+        this.connectionCheckFailed.set(false);
+      }
     });
   }
 
-  reloadPage() {
+  dismissBackendWarning(): void {
+    this.networkErrorService.dismissBackendWarning();
+  }
+
+  reloadPage(): void {
     this.isCheckingConnection.set(true);
-    
-    this.networkErrorService.checkConnection().subscribe((isOnline) => {
-        if (isOnline) {
-            window.location.reload();
-        } else {
-            // Still offline, just stop spinner. Dialog remains open.
-            // Maybe show a localized feedback if needed, but the spinner stopping implies "try again"
-            this.isCheckingConnection.set(false);
-        }
+    this.connectionCheckFailed.set(false);
+
+    this.networkErrorService.checkConnection().subscribe((isConnected) => {
+      if (isConnected) {
+        window.location.reload();
+      } else {
+        this.isCheckingConnection.set(false);
+        this.connectionCheckFailed.set(true);
+      }
     });
   }
 }

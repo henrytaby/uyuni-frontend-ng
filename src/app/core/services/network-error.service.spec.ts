@@ -109,12 +109,19 @@ describe('NetworkErrorService', () => {
       });
     });
 
-    it('should call HEAD on favicon.ico', () => {
+    it('should call HEAD on favicon.ico with cache-busting params', () => {
       httpMock.head.mockReturnValue(of(null));
 
       service.checkConnection().subscribe();
 
-      expect(httpMock.head).toHaveBeenCalledWith('/favicon.ico', { responseType: 'blob' });
+      expect(httpMock.head).toHaveBeenCalledWith('/favicon.ico', {
+        params: { t: expect.any(String) },
+        headers: {
+          'Cache-Control': 'no-cache',
+          Pragma: 'no-cache'
+        },
+        responseType: 'blob'
+      });
     });
 
     it('should log debug when starting connection check', () => {
