@@ -7,11 +7,11 @@ import { LoggerService } from '@core/services/logger.service';
 
 import { ProductRealImage } from '../../models/product.model';
 import { ProductService } from '../../services/product.service';
-import { ProductRealGalleryComponent } from './product-real-gallery.component';
+import { ProductRealGalleryTabComponent } from './product-real-gallery-tab.component';
 
-describe('ProductRealGalleryComponent', () => {
-  let component: ProductRealGalleryComponent;
-  let fixture: ComponentFixture<ProductRealGalleryComponent>;
+describe('ProductRealGalleryTabComponent', () => {
+  let component: ProductRealGalleryTabComponent;
+  let fixture: ComponentFixture<ProductRealGalleryTabComponent>;
   let productService: jest.Mocked<ProductService>;
   let messageService: jest.Mocked<MessageService>;
   let confirmationService: jest.Mocked<ConfirmationService>;
@@ -78,7 +78,7 @@ describe('ProductRealGalleryComponent', () => {
     };
 
     await TestBed.configureTestingModule({
-      imports: [ProductRealGalleryComponent],
+      imports: [ProductRealGalleryTabComponent],
       providers: [
         { provide: ProductService, useValue: productService },
         { provide: MessageService, useValue: messageService },
@@ -87,7 +87,7 @@ describe('ProductRealGalleryComponent', () => {
       ]
     }).compileComponents();
 
-    fixture = TestBed.createComponent(ProductRealGalleryComponent);
+    fixture = TestBed.createComponent(ProductRealGalleryTabComponent);
     component = fixture.componentInstance;
     fixture.componentRef.setInput('productId', 'prod-123');
     fixture.componentRef.setInput('mode', 'edit');

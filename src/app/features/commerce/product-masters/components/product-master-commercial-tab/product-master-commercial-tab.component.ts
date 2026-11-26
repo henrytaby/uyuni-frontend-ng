@@ -16,7 +16,7 @@ import { ProductMasterFormStore } from '../../services/product-master-form.store
 import { ProductMasterLinksComponent } from '../product-master-links/product-master-links.component';
 
 @Component({
-  selector: 'app-product-master-tab-commercial',
+  selector: 'app-product-master-commercial-tab',
   standalone: true,
   imports: [
     CommonModule,
@@ -29,11 +29,11 @@ import { ProductMasterLinksComponent } from '../product-master-links/product-mas
     MarkdownEditorComponent,
     ProductMasterLinksComponent
   ],
-  templateUrl: './product-master-tab-commercial.component.html',
-  styleUrls: ['./product-master-tab-commercial.component.css'],
+  templateUrl: './product-master-commercial-tab.component.html',
+  styleUrls: ['./product-master-commercial-tab.component.css'],
   changeDetection: ChangeDetectionStrategy.OnPush
 })
-export class ProductMasterTabCommercialComponent {
+export class ProductMasterCommercialTabComponent {
   readonly store = inject(ProductMasterFormStore);
 
   readonly categories = input<CatalogItem[]>([]);

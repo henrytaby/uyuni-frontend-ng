@@ -26,7 +26,7 @@ import { ImageReorderItem, ProductRealImage } from '../../models/product.model';
 import { ProductService } from '../../services/product.service';
 
 @Component({
-  selector: 'app-product-real-gallery',
+  selector: 'app-product-real-gallery-tab',
   standalone: true,
   imports: [
     CommonModule,
@@ -38,11 +38,11 @@ import { ProductService } from '../../services/product.service';
     LucideLock,
     LucideCopy
   ],
-  templateUrl: './product-real-gallery.component.html',
-  styleUrl: './product-real-gallery.component.css',
+  templateUrl: './product-real-gallery-tab.component.html',
+  styleUrl: './product-real-gallery-tab.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush
 })
-export class ProductRealGalleryComponent {
+export class ProductRealGalleryTabComponent {
   private readonly productService = inject(ProductService);
   private readonly messageService = inject(MessageService);
   private readonly logger = inject(LoggerService);
@@ -70,7 +70,7 @@ export class ProductRealGalleryComponent {
         this.isLoadingImages.set(false);
       },
       error: err => {
-        this.logger.error('Error fetching product real images', err, 'ProductRealGalleryComponent');
+        this.logger.error('Error fetching product real images', err, 'ProductRealGalleryTabComponent');
         this.isLoadingImages.set(false);
       }
     });
@@ -132,7 +132,7 @@ export class ProductRealGalleryComponent {
       error: err => {
         this.isUploadingImages.set(false);
         this.uploadProgress.set(0);
-        this.logger.error('Error uploading product real images', err, 'ProductRealGalleryComponent');
+        this.logger.error('Error uploading product real images', err, 'ProductRealGalleryTabComponent');
         const detail = err?.error?.detail || 'Ocurrió un error al subir las imágenes reales al servidor.';
         this.messageService.add({
           severity: 'error',
@@ -173,7 +173,7 @@ export class ProductRealGalleryComponent {
         this.images.update(list =>
           list.map(item => (item.id === img.id ? { ...item, is_public: previousValue } : item))
         );
-        this.logger.error('Error updating real image visibility', err, 'ProductRealGalleryComponent');
+        this.logger.error('Error updating real image visibility', err, 'ProductRealGalleryTabComponent');
         this.messageService.add({
           severity: 'error',
           summary: 'Error',
@@ -239,7 +239,7 @@ export class ProductRealGalleryComponent {
       },
       error: err => {
         this.images.set(previousImages);
-        this.logger.error('Error reordering product real images', err, 'ProductRealGalleryComponent');
+        this.logger.error('Error reordering product real images', err, 'ProductRealGalleryTabComponent');
         this.messageService.add({
           severity: 'error',
           summary: 'Error',
@@ -263,7 +263,7 @@ export class ProductRealGalleryComponent {
         this.loadGallery(prodId);
       },
       error: err => {
-        this.logger.error('Error deleting product real image', err, 'ProductRealGalleryComponent');
+        this.logger.error('Error deleting product real image', err, 'ProductRealGalleryTabComponent');
         this.messageService.add({
           severity: 'error',
           summary: 'Error',
@@ -287,7 +287,7 @@ export class ProductRealGalleryComponent {
         this.loadGallery(prodId);
       },
       error: err => {
-        this.logger.error('Error in bulk deleting product real images', err, 'ProductRealGalleryComponent');
+        this.logger.error('Error in bulk deleting product real images', err, 'ProductRealGalleryTabComponent');
         this.messageService.add({
           severity: 'error',
           summary: 'Error',

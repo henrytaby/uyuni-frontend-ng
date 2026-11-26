@@ -29,10 +29,10 @@ import { CloudinaryUrlPipe } from '@shared/pipe/cloudinary-url.pipe';
 import { ProductMaster } from '../../models/product-master.model';
 import { ProductMasterService } from '../../services/product-master.service';
 import { ProductMasterFormStore } from '../../services/product-master-form.store';
-import { ProductMasterTabCommercialComponent } from '../product-master-tab-commercial/product-master-tab-commercial.component';
-import { ProductMasterTabGalleryComponent } from '../product-master-tab-gallery/product-master-tab-gallery.component';
-import { ProductMasterTabMarketingComponent } from '../product-master-tab-marketing/product-master-tab-marketing.component';
-import { ProductMasterTabPricingComponent } from '../product-master-tab-pricing/product-master-tab-pricing.component';
+import { ProductMasterCommercialTabComponent } from '../product-master-commercial-tab/product-master-commercial-tab.component';
+import { ProductMasterGalleryTabComponent } from '../product-master-gallery-tab/product-master-gallery-tab.component';
+import { ProductMasterMarketingTabComponent } from '../product-master-marketing-tab/product-master-marketing-tab.component';
+import { ProductMasterPricingTabComponent } from '../product-master-pricing-tab/product-master-pricing-tab.component';
 
 /**
  * Orquestador principal (Shell) de la Ficha Maestra.
@@ -58,10 +58,10 @@ import { ProductMasterTabPricingComponent } from '../product-master-tab-pricing/
     LucideShare2,
     CdkScrollable,
     CloudinaryUrlPipe,
-    ProductMasterTabCommercialComponent,
-    ProductMasterTabPricingComponent,
-    ProductMasterTabGalleryComponent,
-    ProductMasterTabMarketingComponent
+    ProductMasterCommercialTabComponent,
+    ProductMasterPricingTabComponent,
+    ProductMasterGalleryTabComponent,
+    ProductMasterMarketingTabComponent
   ],
   templateUrl: './product-master-drawer.component.html',
   styleUrls: ['./product-master-drawer.component.css'],

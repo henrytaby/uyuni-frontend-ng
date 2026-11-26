@@ -134,14 +134,14 @@
 
       <!-- TAB 3: FOTOGRAFÍAS REALES DE ALMACÉN -->
       <p-tabpanel value="3" class="p-0!">
-        <app-product-real-gallery
+        <app-product-real-gallery-tab
           [productId]="currentDisplayProduct()?.id ?? null"
           [productName]="currentDisplayProduct()?.name ?? ''"
           [mode]="mode()"
           [isMaximized]="isMaximized()"
           [(images)]="realImages"
           (imagesCountChange)="realImagesCount.set($event)"
-          (requestNavigateToInfo)="activeTab.set('0')"></app-product-real-gallery>
+          (requestNavigateToInfo)="activeTab.set('0')"></app-product-real-gallery-tab>
       </p-tabpanel>
     </p-tabpanels>
   </p-tabs>

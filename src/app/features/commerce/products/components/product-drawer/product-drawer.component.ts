@@ -46,7 +46,7 @@ import { ProductService } from '../../services/product.service';
 import { ProductConditionTabComponent } from '../product-condition-tab/product-condition-tab.component';
 import { ProductMasterBatchTabComponent } from '../product-master-batch-tab/product-master-batch-tab.component';
 import { ProductPricingStockTabComponent } from '../product-pricing-stock-tab/product-pricing-stock-tab.component';
-import { ProductRealGalleryComponent } from '../product-real-gallery/product-real-gallery.component';
+import { ProductRealGalleryTabComponent } from '../product-real-gallery-tab/product-real-gallery-tab.component';
 
 @Component({
   selector: 'app-product-drawer',
@@ -59,7 +59,7 @@ import { ProductRealGalleryComponent } from '../product-real-gallery/product-rea
     ProductMasterBatchTabComponent,
     ProductPricingStockTabComponent,
     ProductConditionTabComponent,
-    ProductRealGalleryComponent,
+    ProductRealGalleryTabComponent,
     Tabs,
     TabList,
     Tab,

@@ -28,7 +28,7 @@ import {
 import { ProductMasterService } from '../../services/product-master.service';
 
 @Component({
-  selector: 'app-product-master-tab-gallery',
+  selector: 'app-product-master-gallery-tab',
   standalone: true,
   imports: [
     CommonModule,
@@ -38,11 +38,11 @@ import { ProductMasterService } from '../../services/product-master.service';
     LucideCheck,
     LucideStar
   ],
-  templateUrl: './product-master-tab-gallery.component.html',
-  styleUrl: './product-master-tab-gallery.component.css',
+  templateUrl: './product-master-gallery-tab.component.html',
+  styleUrl: './product-master-gallery-tab.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush
 })
-export class ProductMasterTabGalleryComponent {
+export class ProductMasterGalleryTabComponent {
   private readonly productMasterService = inject(ProductMasterService);
   private readonly messageService = inject(MessageService);
   private readonly logger = inject(LoggerService);
@@ -75,7 +75,7 @@ export class ProductMasterTabGalleryComponent {
         this.coverImageChanged.emit({ masterId, coverUrl: newCoverUrl });
       },
       error: err => {
-        this.logger.error('Error fetching product images gallery', err, 'ProductMasterTabGalleryComponent');
+        this.logger.error('Error fetching product images gallery', err, 'ProductMasterGalleryTabComponent');
         this.isLoadingImages.set(false);
       }
     });
@@ -145,7 +145,7 @@ export class ProductMasterTabGalleryComponent {
       error: err => {
         this.isUploadingImages.set(false);
         this.uploadProgress.set(0);
-        this.logger.error('Error uploading product images', err, 'ProductMasterTabGalleryComponent');
+        this.logger.error('Error uploading product images', err, 'ProductMasterGalleryTabComponent');
         const detail = err?.error?.detail || 'Ocurrió un error al subir las imágenes al servidor.';
         this.messageService.add({
           severity: 'error',
@@ -187,7 +187,7 @@ export class ProductMasterTabGalleryComponent {
         });
       },
       error: err => {
-        this.logger.error('Error setting cover image', err, 'ProductMasterTabGalleryComponent');
+        this.logger.error('Error setting cover image', err, 'ProductMasterGalleryTabComponent');
         this.messageService.add({
           severity: 'error',
           summary: 'Error',
@@ -222,7 +222,7 @@ export class ProductMasterTabGalleryComponent {
       },
       error: err => {
         this.images.set(previousImages);
-        this.logger.error('Error reordering images', err, 'ProductMasterTabGalleryComponent');
+        this.logger.error('Error reordering images', err, 'ProductMasterGalleryTabComponent');
         this.messageService.add({
           severity: 'error',
           summary: 'Error',
@@ -246,7 +246,7 @@ export class ProductMasterTabGalleryComponent {
         this.loadGallery(prodId);
       },
       error: err => {
-        this.logger.error('Error deleting product image', err, 'ProductMasterTabGalleryComponent');
+        this.logger.error('Error deleting product image', err, 'ProductMasterGalleryTabComponent');
         this.messageService.add({
           severity: 'error',
           summary: 'Error',
@@ -270,7 +270,7 @@ export class ProductMasterTabGalleryComponent {
         this.loadGallery(prodId);
       },
       error: err => {
-        this.logger.error('Error in bulk deleting product images', err, 'ProductMasterTabGalleryComponent');
+        this.logger.error('Error in bulk deleting product images', err, 'ProductMasterGalleryTabComponent');
         this.messageService.add({
           severity: 'error',
           summary: 'Error',

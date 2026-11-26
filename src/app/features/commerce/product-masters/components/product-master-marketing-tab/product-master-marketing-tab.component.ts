@@ -9,7 +9,7 @@ import { ProductMasterFormStore } from '../../services/product-master-form.store
 import { ProductMasterLinksComponent } from '../product-master-links/product-master-links.component';
 
 @Component({
-  selector: 'app-product-master-tab-marketing',
+  selector: 'app-product-master-marketing-tab',
   standalone: true,
   imports: [
     CommonModule,
@@ -18,10 +18,10 @@ import { ProductMasterLinksComponent } from '../product-master-links/product-mas
     ToggleSwitch,
     ProductMasterLinksComponent
   ],
-  templateUrl: './product-master-tab-marketing.component.html',
-  styleUrls: ['./product-master-tab-marketing.component.css'],
+  templateUrl: './product-master-marketing-tab.component.html',
+  styleUrls: ['./product-master-marketing-tab.component.css'],
   changeDetection: ChangeDetectionStrategy.OnPush
 })
-export class ProductMasterTabMarketingComponent {
+export class ProductMasterMarketingTabComponent {
   readonly store = inject(ProductMasterFormStore);
 }

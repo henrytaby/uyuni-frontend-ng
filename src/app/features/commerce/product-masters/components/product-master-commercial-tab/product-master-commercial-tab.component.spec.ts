@@ -6,15 +6,15 @@ import { ConfirmationService, MessageService } from 'primeng/api';
 
 import { ProductMasterService } from '../../services/product-master.service';
 import { ProductMasterFormStore } from '../../services/product-master-form.store';
-import { ProductMasterTabMarketingComponent } from './product-master-tab-marketing.component';
+import { ProductMasterCommercialTabComponent } from './product-master-commercial-tab.component';
 
-describe('ProductMasterTabMarketingComponent', () => {
-  let component: ProductMasterTabMarketingComponent;
-  let fixture: ComponentFixture<ProductMasterTabMarketingComponent>;
+describe('ProductMasterCommercialTabComponent', () => {
+  let component: ProductMasterCommercialTabComponent;
+  let fixture: ComponentFixture<ProductMasterCommercialTabComponent>;
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [ProductMasterTabMarketingComponent],
+      imports: [ProductMasterCommercialTabComponent],
       providers: [
         provideHttpClient(),
         provideHttpClientTesting(),
@@ -25,7 +25,7 @@ describe('ProductMasterTabMarketingComponent', () => {
       ]
     }).compileComponents();
 
-    fixture = TestBed.createComponent(ProductMasterTabMarketingComponent);
+    fixture = TestBed.createComponent(ProductMasterCommercialTabComponent);
     component = fixture.componentInstance;
     fixture.detectChanges();
   });
@@ -33,5 +33,7 @@ describe('ProductMasterTabMarketingComponent', () => {
   it('should create and inject ProductMasterFormStore', () => {
     expect(component).toBeTruthy();
     expect(component.store).toBeTruthy();
+    expect(component.categories()).toEqual([]);
+    expect(component.liveBaskets()).toEqual([]);
   });
 });

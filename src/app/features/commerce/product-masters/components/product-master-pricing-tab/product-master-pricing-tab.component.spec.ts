@@ -4,15 +4,15 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { ProductMasterService } from '../../services/product-master.service';
 import { ProductMasterFormStore } from '../../services/product-master-form.store';
-import { ProductMasterTabPricingComponent } from './product-master-tab-pricing.component';
+import { ProductMasterPricingTabComponent } from './product-master-pricing-tab.component';
 
-describe('ProductMasterTabPricingComponent', () => {
-  let component: ProductMasterTabPricingComponent;
-  let fixture: ComponentFixture<ProductMasterTabPricingComponent>;
+describe('ProductMasterPricingTabComponent', () => {
+  let component: ProductMasterPricingTabComponent;
+  let fixture: ComponentFixture<ProductMasterPricingTabComponent>;
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [ProductMasterTabPricingComponent],
+      imports: [ProductMasterPricingTabComponent],
       providers: [
         provideHttpClient(),
         provideHttpClientTesting(),
@@ -21,7 +21,7 @@ describe('ProductMasterTabPricingComponent', () => {
       ]
     }).compileComponents();
 
-    fixture = TestBed.createComponent(ProductMasterTabPricingComponent);
+    fixture = TestBed.createComponent(ProductMasterPricingTabComponent);
     component = fixture.componentInstance;
     fixture.detectChanges();
   });

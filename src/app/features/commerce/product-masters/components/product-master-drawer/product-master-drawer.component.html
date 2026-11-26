@@ -94,31 +94,31 @@
     <p-tabpanels cdkScrollable class="flex-1 overflow-y-auto p-3 sm:p-4!">
       <!-- TAB 0: FICHA COMERCIAL (Componente dedicado) -->
       <p-tabpanel value="0" class="p-0!">
-        <app-product-master-tab-commercial
+        <app-product-master-commercial-tab
           [categories]="categories()"
-          [liveBaskets]="liveBaskets()"></app-product-master-tab-commercial>
+          [liveBaskets]="liveBaskets()"></app-product-master-commercial-tab>
       </p-tabpanel>
 
       <!-- TAB 1: PRECIOS Y STOCK CONSOLIDADO (Componente dedicado) -->
       <p-tabpanel value="1" class="p-0!">
-        <app-product-master-tab-pricing></app-product-master-tab-pricing>
+        <app-product-master-pricing-tab></app-product-master-pricing-tab>
       </p-tabpanel>
 
       <!-- TAB 2: GALERÍA MULTIMEDIA (Componente dedicado) -->
       <p-tabpanel value="2" class="p-0!">
-        <app-product-master-tab-gallery
+        <app-product-master-gallery-tab
           [masterId]="store.currentProduct()?.id ?? null"
           [productName]="store.name()"
           [mode]="store.mode()"
           [isMaximized]="formDrawer.isMaximized()"
           [(images)]="store.images"
           (coverImageChanged)="handleCoverImageChanged($event)"
-          (requestCreateProduct)="activeTab.set('0')"></app-product-master-tab-gallery>
+          (requestCreateProduct)="activeTab.set('0')"></app-product-master-gallery-tab>
       </p-tabpanel>
 
       <!-- TAB 3: MARKETING Y REDES (Componente dedicado) -->
       <p-tabpanel value="3" class="p-0!">
-        <app-product-master-tab-marketing></app-product-master-tab-marketing>
+        <app-product-master-marketing-tab></app-product-master-marketing-tab>
       </p-tabpanel>
     </p-tabpanels>
   </p-tabs>

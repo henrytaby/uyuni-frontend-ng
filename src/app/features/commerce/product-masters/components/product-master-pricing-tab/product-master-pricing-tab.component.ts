@@ -15,7 +15,7 @@ import {
 import { ProductMasterFormStore } from '../../services/product-master-form.store';
 
 @Component({
-  selector: 'app-product-master-tab-pricing',
+  selector: 'app-product-master-pricing-tab',
   standalone: true,
   imports: [
     CommonModule,
@@ -29,10 +29,10 @@ import { ProductMasterFormStore } from '../../services/product-master-form.store
     LucideCircleAlert,
     LucideLayers
   ],
-  templateUrl: './product-master-tab-pricing.component.html',
-  styleUrls: ['./product-master-tab-pricing.component.css'],
+  templateUrl: './product-master-pricing-tab.component.html',
+  styleUrls: ['./product-master-pricing-tab.component.css'],
   changeDetection: ChangeDetectionStrategy.OnPush
 })
-export class ProductMasterTabPricingComponent {
+export class ProductMasterPricingTabComponent {
   readonly store = inject(ProductMasterFormStore);
 }

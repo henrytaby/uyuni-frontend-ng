@@ -830,6 +830,8 @@ Para evitar duplicación de código entre módulos (header, footer, cierre segur
 - **Prohibido** duplicar `<p-drawer>` con su header/footer manualmente en nuevos features.
 
 ### 2. División por Cejas (Smart Container + Domain Tab Subcomponents)
+- **Ubicación y nomenclatura estándar (Flat + Sufijo `-tab`)**:
+  - Todo subcomponente de ceja debe ubicarse **directamente en `feature/components/`** (estructura plana, sin subcarpeta `tabs/`) siguiendo el formato `<entidad>-<sección>-tab` (ej. `sale-customer-logistics-tab/`, `product-master-commercial-tab/`, `product-real-gallery-tab/`), con clase `<Entidad><Sección>TabComponent` y selector `app-<entidad>-<sección>-tab`.
 - **Regla de complejidad**: Si un drawer tiene múltiples cejas con lógica o formularios extensos (>300 líneas), **separar cada ceja en un subcomponente standalone** (referencia piloto en `src/app/features/commerce/sales/components/`):
   - **Orquestador (`SaleDrawerComponent`)**: Envuelve `<app-form-drawer>`, gestiona carga inicial (`getById`), `save` (`create`/`update`), `executeDelete`, `isDirty` y `isFormValid()`.
   - **Subcomponentes por Ceja (`SaleCustomerLogisticsTabComponent`, `SaleItemsTabComponent`)**: Encapsulan únicamente la UI y lógica de su pestaña, comunicándose con el orquestador vía signals `model()` (two-way binding), `input()` y `output()` (`dirtyChange` / `itemsChanged`).

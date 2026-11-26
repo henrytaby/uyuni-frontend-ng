@@ -8,11 +8,11 @@ import { LoggerService } from '@core/services/logger.service';
 
 import { ProductImage } from '../../models/product-master.model';
 import { ProductMasterService } from '../../services/product-master.service';
-import { ProductMasterTabGalleryComponent } from './product-master-tab-gallery.component';
+import { ProductMasterGalleryTabComponent } from './product-master-gallery-tab.component';
 
-describe('ProductMasterTabGalleryComponent', () => {
-  let component: ProductMasterTabGalleryComponent;
-  let fixture: ComponentFixture<ProductMasterTabGalleryComponent>;
+describe('ProductMasterGalleryTabComponent', () => {
+  let component: ProductMasterGalleryTabComponent;
+  let fixture: ComponentFixture<ProductMasterGalleryTabComponent>;
   let productMasterService: jest.Mocked<ProductMasterService>;
   let messageService: jest.Mocked<MessageService>;
   let confirmationService: jest.Mocked<ConfirmationService>;
@@ -78,7 +78,7 @@ describe('ProductMasterTabGalleryComponent', () => {
     };
 
     await TestBed.configureTestingModule({
-      imports: [ProductMasterTabGalleryComponent],
+      imports: [ProductMasterGalleryTabComponent],
       providers: [
         { provide: ProductMasterService, useValue: productMasterService },
         { provide: MessageService, useValue: messageService },
@@ -87,7 +87,7 @@ describe('ProductMasterTabGalleryComponent', () => {
       ]
     }).compileComponents();
 
-    fixture = TestBed.createComponent(ProductMasterTabGalleryComponent);
+    fixture = TestBed.createComponent(ProductMasterGalleryTabComponent);
     component = fixture.componentInstance;
     fixture.componentRef.setInput('masterId', 'master-123');
     fixture.componentRef.setInput('mode', 'edit');
