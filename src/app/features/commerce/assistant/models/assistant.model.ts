@@ -44,4 +44,5 @@ export interface AssistantProvidersResponse {
   default_provider: string;
   configured_providers: string[];
   all_providers: string[];
+  provider_models?: Record<string, string>;
 }

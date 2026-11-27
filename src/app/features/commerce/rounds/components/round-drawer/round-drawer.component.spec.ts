@@ -118,10 +118,11 @@ describe('RoundDrawerComponent', () => {
     expect(roundService.createRound).toHaveBeenCalledWith(
       expect.objectContaining({
         code: 'RONDA-01',
-        name: 'Ronda Apertura',
-        currency: 'BOB'
+        name: 'Ronda Apertura'
       })
     );
+    const createdPayload = roundService.createRound.mock.calls[0][0];
+    expect(createdPayload.currency).toBeUndefined();
     expect(savedSpy).toHaveBeenCalledWith(sampleRound);
     expect(component.visible()).toBe(false);
   });

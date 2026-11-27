@@ -3,7 +3,6 @@ import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 
 import { InputNumber } from 'primeng/inputnumber';
-import { Select } from 'primeng/select';
 
 import { BatchDrawerStore } from '../batch-drawer/batch-drawer.store';
 
@@ -13,8 +12,7 @@ import { BatchDrawerStore } from '../batch-drawer/batch-drawer.store';
   imports: [
     CommonModule,
     FormsModule,
-    InputNumber,
-    Select
+    InputNumber
   ],
   templateUrl: './batch-costs-tab.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush

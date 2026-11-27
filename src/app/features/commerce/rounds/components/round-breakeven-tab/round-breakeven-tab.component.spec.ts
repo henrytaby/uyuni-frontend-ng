@@ -27,13 +27,13 @@ describe('RoundBreakevenTabComponent', () => {
   });
 
   it('should hide recalculate button in create mode and show it in edit mode', () => {
-    expect(fixture.nativeElement.textContent).not.toContain('Recalcular Break-Even');
+    expect(fixture.nativeElement.textContent).not.toContain('Recalcular Punto de Equilibrio');
 
     fixture.componentRef.setInput('mode', 'edit');
     fixture.componentRef.setInput('roundId', 'round-1');
     fixture.detectChanges();
 
-    expect(fixture.nativeElement.textContent).toContain('Recalcular Break-Even');
+    expect(fixture.nativeElement.textContent).toContain('Recalcular Punto de Equilibrio');
   });
 
   it('should emit recalculate when button is clicked', () => {

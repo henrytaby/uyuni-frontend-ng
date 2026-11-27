@@ -9,7 +9,7 @@
     <app-sidebar></app-sidebar>
     <app-backdrop></app-backdrop>
   </div>
-  <div class="flex-1 transition-all duration-300 ease-in-out" [ngClass]="{
+  <div class="flex-1 min-w-0 transition-all duration-300 ease-in-out" [ngClass]="{
         'xl:ml-(--sidebar-width)': isExpanded() || isHovered(),
         'xl:ml-(--sidebar-collapsed-width)': !isExpanded() && !isHovered(),
         'ml-0': isMobileOpen()
@@ -39,12 +39,12 @@
     </div>
     }
 
-    <div class="p-(--main-padding) mx-auto max-w-(--breakpoint-3xl)">
+    <div class="p-(--main-padding) mx-auto max-w-(--breakpoint-3xl) min-w-0 w-full">
       @if (isNavigating()) {
       <app-ui-skeleton-page class="block animate-in fade-in duration-300" />
       }
 
-      <div [class.hidden]="isNavigating()">
+      <div [class.hidden]="isNavigating()" class="min-w-0 w-full">
         <router-outlet></router-outlet>
       </div>
 

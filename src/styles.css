@@ -375,11 +375,13 @@
 
 @utility dense-table {
   & .p-datatable-thead > tr > th,
-  & .p-datatable-tbody > tr > td {
+  & .p-datatable-tbody > tr > td,
+  & .p-datatable-tfoot > tr > td {
     padding: 0.1rem 0.25rem !important;
   }
 
-  & .p-datatable-tbody > tr {
+  & .p-datatable-tbody > tr,
+  & .p-datatable-tfoot > tr {
     height: 32px !important;
   }
 }

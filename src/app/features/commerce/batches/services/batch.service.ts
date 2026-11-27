@@ -12,7 +12,10 @@ import {
   Batch,
   BatchCatalogs,
   BatchCreatePayload,
+  BatchMetrics,
   BatchParams,
+  BatchPortfolioParams,
+  BatchPortfolioReport,
   BatchUpdatePayload
 } from '../models/batch.model';
 
@@ -40,6 +43,9 @@ export class BatchService {
     if (params.search) httpParams = httpParams.set('search', params.search);
     if (params.sort_by) httpParams = httpParams.set('sort_by', params.sort_by);
     if (params.sort_order) httpParams = httpParams.set('sort_order', params.sort_order);
+    if (params.investment_round_id) httpParams = httpParams.set('investment_round_id', params.investment_round_id);
+    if (params.status) httpParams = httpParams.set('status', params.status);
+    if (params.financial_status) httpParams = httpParams.set('financial_status', params.financial_status);
 
     return httpParams;
   }
@@ -59,6 +65,9 @@ export class BatchService {
   getBatchesCount(params: BatchParams): Observable<number> {
     let httpParams = new HttpParams();
     if (params.search) httpParams = httpParams.set('search', params.search);
+    if (params.investment_round_id) httpParams = httpParams.set('investment_round_id', params.investment_round_id);
+    if (params.status) httpParams = httpParams.set('status', params.status);
+    if (params.financial_status) httpParams = httpParams.set('financial_status', params.financial_status);
 
     this.logger.debug('Fetching batches count', { params }, 'BatchService');
     return this.http.get<{ total: number }>(`${this.baseUrl}/count`, { params: httpParams }).pipe(
@@ -137,6 +146,45 @@ export class BatchService {
       .set('basis', basis)
       .set('revalue_sales', revalueSales.toString());
     return this.http.post<Batch>(`${this.baseUrl}/${id}/allocate-relative-costs`, {}, { params });
+  }
+
+  /**
+   * Obtiene las métricas financieras y proyecciones detalladas de una caja específica
+   */
+  getBatchMetrics(id: string): Observable<BatchMetrics> {
+    this.logger.debug('Fetching batch metrics', { id }, 'BatchService');
+    return this.http.get<BatchMetrics>(`${this.baseUrl}/${id}/metrics`);
+  }
+
+  /**
+   * Obtiene el reporte consolidado de rentabilidad del portafolio de cajas
+   */
+  getPortfolioMetrics(params?: BatchPortfolioParams): Observable<BatchPortfolioReport> {
+    let httpParams = new HttpParams();
+
+    if (params?.investment_round_id) {
+      httpParams = httpParams.set('investment_round_id', params.investment_round_id);
+    }
+    if (params?.status) {
+      httpParams = httpParams.set('status', params.status);
+    }
+    if (params?.financial_status) {
+      httpParams = httpParams.set('financial_status', params.financial_status);
+    }
+    if (params?.search) {
+      httpParams = httpParams.set('search', params.search);
+    }
+    if (params?.sort_by) {
+      httpParams = httpParams.set('sort_by', params.sort_by);
+    }
+    if (params?.sort_order) {
+      httpParams = httpParams.set('sort_order', params.sort_order);
+    }
+
+    this.logger.debug('Fetching batch portfolio metrics', { params }, 'BatchService');
+    return this.http.get<BatchPortfolioReport>(`${this.baseUrl}/portfolio-metrics`, {
+      params: httpParams
+    });
   }
 
   /**

@@ -13,6 +13,7 @@ import {
 import { Tab, TabList, TabPanel, TabPanels, Tabs } from 'primeng/tabs';
 import {
   LucideBoxes,
+  LucideChartBar,
   LucideDollarSign,
   LucidePackage,
   LucideShieldCheck,
@@ -27,6 +28,7 @@ import { Batch } from '../../models/batch.model';
 import { BatchCostsTabComponent } from '../batch-costs-tab/batch-costs-tab.component';
 import { BatchIdentificationTabComponent } from '../batch-identification-tab/batch-identification-tab.component';
 import { BatchProductsTabComponent } from '../batch-products-tab/batch-products-tab.component';
+import { BatchProfitabilityTabComponent } from '../batch-profitability-tab/batch-profitability-tab.component';
 import { BatchStatusSyncTabComponent } from '../batch-status-sync-tab/batch-status-sync-tab.component';
 import { BatchDrawerStore } from './batch-drawer.store';
 
@@ -40,6 +42,7 @@ import { BatchDrawerStore } from './batch-drawer.store';
     BatchCostsTabComponent,
     BatchStatusSyncTabComponent,
     BatchProductsTabComponent,
+    BatchProfitabilityTabComponent,
     Tabs,
     TabList,
     Tab,
@@ -50,7 +53,8 @@ import { BatchDrawerStore } from './batch-drawer.store';
     LucideTag,
     LucideDollarSign,
     LucideShieldCheck,
-    LucidePackage
+    LucidePackage,
+    LucideChartBar
   ],
   providers: [BatchDrawerStore],
   templateUrl: './batch-drawer.component.html',

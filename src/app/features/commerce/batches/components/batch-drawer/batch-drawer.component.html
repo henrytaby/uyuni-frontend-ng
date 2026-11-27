@@ -68,6 +68,23 @@
             }
           </div>
         </p-tab>
+
+        <!-- Tab 4: Rentabilidad -->
+        <p-tab value="4">
+          <div class="flex items-center gap-1.5 py-1">
+            <svg lucideChartBar size="14"></svg>
+            <span>Rentabilidad</span>
+            @if (store.batchMetrics(); as m) {
+              <span
+                class="px-1.5 py-0.2 rounded-full text-[10px] font-bold font-mono"
+                [class]="m.recovery_progress_percent >= 100
+                  ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400'
+                  : 'bg-sky-500/10 text-sky-700 dark:text-sky-400'">
+                {{ m.recovery_progress_percent | number:'1.0-0' }}%
+              </span>
+            }
+          </div>
+        </p-tab>
       }
     </p-tablist>
 
@@ -91,6 +108,11 @@
       @if (mode() === 'edit' && store.currentDisplayBatch()?.id) {
         <p-tabpanel value="3" class="p-0!">
           <app-batch-products-tab></app-batch-products-tab>
+        </p-tabpanel>
+
+        <!-- TAB 4: RENTABILIDAD Y PAYBACK -->
+        <p-tabpanel value="4" class="p-0!">
+          <app-batch-profitability-tab></app-batch-profitability-tab>
         </p-tabpanel>
       }
     </p-tabpanels>

@@ -102,7 +102,8 @@ export class CommerceAssistantDrawerComponent implements OnInit {
   readonly providerOptions = signal<ProviderOption[]>([
     { label: '⚡ Groq (1.1s)', value: 'groq', icon: 'zap' },
     { label: '🛡️ Mistral', value: 'mistral', icon: 'shield' },
-    { label: '✨ Gemini', value: 'gemini', icon: 'sparkles' }
+    { label: '✨ Gemini', value: 'gemini', icon: 'sparkles' },
+    { label: '🐋 OrcaRouter', value: 'orcarouter', icon: 'bot' }
   ]);
 
   readonly quickPrompts = [
@@ -125,10 +126,25 @@ export class CommerceAssistantDrawerComponent implements OnInit {
         }
         if (res.configured_providers && res.configured_providers.length > 0) {
           const opts: ProviderOption[] = res.configured_providers.map(p => {
+            const rawModel = res.provider_models?.[p];
+            const shortModel = rawModel
+              ? (rawModel.includes('/') ? rawModel.split('/').pop() : rawModel)
+              : undefined;
             if (p === 'groq') return { label: '⚡ Groq (1.1s)', value: 'groq', icon: 'zap' };
             if (p === 'mistral') return { label: '🛡️ Mistral', value: 'mistral', icon: 'shield' };
             if (p === 'gemini') return { label: '✨ Gemini', value: 'gemini', icon: 'sparkles' };
-            return { label: p.toUpperCase(), value: p, icon: 'bot' };
+            if (p === 'orcarouter') {
+              return {
+                label: shortModel ? `🐋 OrcaRouter (${shortModel})` : '🐋 OrcaRouter',
+                value: 'orcarouter',
+                icon: 'bot'
+              };
+            }
+            return {
+              label: shortModel ? `${p.toUpperCase()} (${shortModel})` : p.toUpperCase(),
+              value: p,
+              icon: 'bot'
+            };
           });
           this.providerOptions.set(opts);
         }

@@ -1,0 +1,376 @@
+<div class="flex flex-col gap-4 text-xs">
+  @if (store.isLoadingMetrics() && !metrics()) {
+    <div class="flex flex-col gap-3 animate-pulse">
+      <div class="h-10 rounded-lg bg-gray-100 dark:bg-gray-800/60"></div>
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+        @for (item of [1, 2, 3, 4]; track item) {
+          <div class="h-20 rounded-lg bg-gray-100 dark:bg-gray-800/60"></div>
+        }
+      </div>
+      <div class="h-24 rounded-lg bg-gray-100 dark:bg-gray-800/60"></div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div class="h-36 rounded-lg bg-gray-100 dark:bg-gray-800/60"></div>
+        <div class="h-36 rounded-lg bg-gray-100 dark:bg-gray-800/60"></div>
+      </div>
+    </div>
+  } @else if (store.metricsError() && !metrics()) {
+    <div class="p-4 rounded-lg border border-rose-200 dark:border-rose-800 bg-rose-50/70 dark:bg-rose-950/30 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+      <div class="flex items-start gap-2.5 text-rose-800 dark:text-rose-200">
+        <svg lucideTriangleAlert size="18" class="shrink-0 mt-0.5 text-rose-600 dark:text-rose-400"></svg>
+        <div>
+          <span class="block font-bold">No se pudieron obtener las métricas financieras</span>
+          <span class="block text-[11px] opacity-90 mt-0.5">{{ store.metricsError() }}</span>
+        </div>
+      </div>
+      <p-button
+        label="Reintentar"
+        icon="pi pi-refresh"
+        severity="danger"
+        [outlined]="true"
+        size="small"
+        (onClick)="retryLoadMetrics()" />
+    </div>
+  } @else if (metrics(); as m) {
+    <!-- Barra superior de contexto financiero -->
+    <div class="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-lg border border-gray-200 dark:border-gray-800 bg-gray-50/80 dark:bg-gray-800/40">
+      <div class="flex flex-wrap items-center gap-2">
+        <p-tag
+          [value]="financialStatusInfo().label"
+          [severity]="financialStatusInfo().severity"
+          class="text-[10px]" />
+
+        @if (m.round_code || m.round_name) {
+          <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-teal-50 dark:bg-teal-950/40 border border-teal-200 dark:border-teal-800 text-teal-700 dark:text-teal-300 font-medium text-[11px]">
+            <span>{{ m.round_code }}</span>
+            @if (m.round_code && m.round_name) {
+              <span>·</span>
+            }
+            @if (m.round_name) {
+              <span class="truncate max-w-44">{{ m.round_name }}</span>
+            }
+          </span>
+        }
+
+        <span class="text-[11px] font-mono text-gray-600 dark:text-gray-300">
+          Costo unit.: <strong>{{ m.unit_cost | number:'1.2-2' }} {{ formatCurrency(m.currency) }}</strong>
+        </span>
+      </div>
+
+      <button
+        type="button"
+        class="inline-flex items-center gap-1 px-2 py-1 rounded-md border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 text-[11px] font-medium text-gray-600 dark:text-gray-300 hover:text-brand-600 dark:hover:text-brand-400 transition-colors cursor-pointer disabled:opacity-50"
+        [disabled]="store.isLoadingMetrics()"
+        (click)="retryLoadMetrics()"
+        pTooltip="Actualizar métricas financieras desde el servidor">
+        <svg lucideRefreshCw size="12" [class.animate-spin]="store.isLoadingMetrics()"></svg>
+        <span>Actualizar</span>
+      </button>
+    </div>
+
+    <!-- BLOQUE 1: FLUJO DE CAJA Y PAYBACK -->
+    <section class="flex flex-col gap-2.5">
+      <div class="flex items-center justify-between">
+        <h3 class="text-xs font-bold text-gray-900 dark:text-gray-100 m-0 flex items-center gap-1.5">
+          <svg lucideWallet size="14" class="text-emerald-600 dark:text-emerald-400"></svg>
+          <span>Flujo de Caja y Payback</span>
+        </h3>
+        <span class="text-[11px] text-gray-400 font-mono">
+          Moneda: {{ formatCurrency(m.currency) }}
+        </span>
+      </div>
+
+      <!-- 4 Tarjetas de Caja -->
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+        <div class="p-2.5 rounded-lg border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900">
+          <span class="block text-[10px] uppercase tracking-wide text-gray-500 dark:text-gray-400 font-semibold">
+            Costo Total
+          </span>
+          <span class="block text-sm font-bold font-mono text-gray-900 dark:text-gray-100 mt-0.5">
+            {{ m.total_cost | number:'1.2-2' }}
+          </span>
+          <span class="block text-[10px] text-gray-400 mt-0.5">Capital invertido</span>
+        </div>
+
+        <div class="p-2.5 rounded-lg border border-emerald-200/80 dark:border-emerald-800/50 bg-emerald-50/40 dark:bg-emerald-950/20">
+          <span class="block text-[10px] uppercase tracking-wide text-emerald-700 dark:text-emerald-300 font-semibold">
+            Cobrado Real
+          </span>
+          <span class="block text-sm font-bold font-mono text-emerald-700 dark:text-emerald-300 mt-0.5">
+            {{ m.collected_amount | number:'1.2-2' }}
+          </span>
+          <span class="block text-[10px] text-emerald-700/80 dark:text-emerald-400/80 mt-0.5">Ingreso efectivo</span>
+        </div>
+
+        <div class="p-2.5 rounded-lg border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900">
+          <span class="block text-[10px] uppercase tracking-wide text-gray-500 dark:text-gray-400 font-semibold">
+            Por Cobrar
+          </span>
+          <span class="block text-sm font-bold font-mono text-gray-900 dark:text-gray-100 mt-0.5">
+            {{ m.pending_amount | number:'1.2-2' }}
+          </span>
+          <span class="block text-[10px] text-gray-400 mt-0.5 font-mono">
+            Comprom.: {{ m.committed_sales_amount | number:'1.2-2' }}
+          </span>
+        </div>
+
+        <div
+          class="p-2.5 rounded-lg border"
+          [class]="m.cash_balance >= 0
+            ? 'border-emerald-300 dark:border-emerald-800 bg-emerald-50/60 dark:bg-emerald-950/30'
+            : 'border-rose-300 dark:border-rose-800 bg-rose-50/60 dark:bg-rose-950/30'">
+          <span
+            class="block text-[10px] uppercase tracking-wide font-semibold"
+            [class]="m.cash_balance >= 0 ? 'text-emerald-700 dark:text-emerald-300' : 'text-rose-700 dark:text-rose-300'">
+            Balance en Cuenta
+          </span>
+          <span
+            class="block text-sm font-bold font-mono mt-0.5"
+            [class]="m.cash_balance >= 0 ? 'text-emerald-700 dark:text-emerald-300' : 'text-rose-700 dark:text-rose-300'">
+            {{ m.cash_balance >= 0 ? '+' : '' }}{{ m.cash_balance | number:'1.2-2' }}
+          </span>
+          <span
+            class="block text-[10px] font-mono mt-0.5"
+            [class]="m.committed_balance >= 0 ? 'text-emerald-700/80 dark:text-emerald-400/80' : 'text-rose-700/80 dark:text-rose-400/80'">
+            Comprom.: {{ m.committed_balance >= 0 ? '+' : '' }}{{ m.committed_balance | number:'1.2-2' }}
+          </span>
+        </div>
+      </div>
+
+      <!-- Barra de Recuperación + Rentabilidad Realizada -->
+      <div class="p-3 rounded-lg border border-gray-200 dark:border-gray-800 bg-gray-50/60 dark:bg-gray-800/30 flex flex-col gap-2.5">
+        <div>
+          <div class="flex items-center justify-between gap-2 mb-1.5">
+            <span class="font-semibold text-gray-800 dark:text-gray-200">
+              Progreso de Recuperación (Payback)
+            </span>
+            <div class="flex items-center gap-2 font-mono">
+              @if (m.recovery_progress_percent > 100) {
+                <span class="font-bold text-emerald-700 dark:text-emerald-300">
+                  100% <span class="text-lime-600 dark:text-lime-400">+{{ surplusPercent() | number:'1.1-1' }}%</span>
+                </span>
+              } @else {
+                <span class="font-bold text-gray-900 dark:text-gray-100">
+                  {{ m.recovery_progress_percent | number:'1.1-1' }}%
+                </span>
+              }
+              @if (m.remaining_to_breakeven > 0) {
+                <span class="text-[11px] text-amber-700 dark:text-amber-300">
+                  (Faltan {{ m.remaining_to_breakeven | number:'1.2-2' }} {{ formatCurrency(m.currency) }})
+                </span>
+              } @else {
+                <span class="text-[11px] text-emerald-700 dark:text-emerald-300 font-semibold">
+                  (Empate cubierto)
+                </span>
+              }
+            </div>
+          </div>
+
+          <div class="w-full h-2 rounded-full bg-gray-200 dark:bg-gray-700 overflow-hidden flex">
+            @if (m.recovery_progress_percent > 100) {
+              <div
+                class="h-full bg-emerald-600 dark:bg-emerald-500 border-r border-white dark:border-gray-900 transition-all duration-300"
+                [style.width.%]="baseBarWidth()">
+              </div>
+              <div
+                class="h-full bg-lime-500 dark:bg-lime-400 transition-all duration-300"
+                [style.width.%]="surplusBarWidth()">
+              </div>
+            } @else {
+              <div
+                class="h-full rounded-full transition-all duration-300"
+                [class]="recoveryBarClass()"
+                [style.width.%]="clampedRecoveryPercent()">
+              </div>
+            }
+          </div>
+        </div>
+
+        <div class="pt-2 border-t border-gray-200/80 dark:border-gray-700/70 grid grid-cols-3 gap-2">
+          <div>
+            <span class="block text-[10px] text-gray-500 dark:text-gray-400">COGS Realizado</span>
+            <span class="font-mono font-semibold text-gray-800 dark:text-gray-200">
+              {{ m.realized_cogs | number:'1.2-2' }} {{ formatCurrency(m.currency) }}
+            </span>
+          </div>
+          <div>
+            <span class="block text-[10px] text-gray-500 dark:text-gray-400">Ganancia Bruta Realizada</span>
+            <span
+              class="font-mono font-bold"
+              [class]="m.realized_gross_profit >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'">
+              {{ m.realized_gross_profit >= 0 ? '+' : '' }}{{ m.realized_gross_profit | number:'1.2-2' }} {{ formatCurrency(m.currency) }}
+            </span>
+          </div>
+          <div class="text-right">
+            <span class="block text-[10px] text-gray-500 dark:text-gray-400">Margen Bruto Realizado</span>
+            <span
+              class="font-mono font-bold"
+              [class]="m.realized_gross_margin_percent >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'">
+              {{ m.realized_gross_margin_percent | number:'1.1-1' }}%
+            </span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- BLOQUE 2: DESGLOSE DE STOCK -->
+    <section class="flex flex-col gap-2.5">
+      <div class="flex items-center justify-between">
+        <h3 class="text-xs font-bold text-gray-900 dark:text-gray-100 m-0 flex items-center gap-1.5">
+          <svg lucidePackage size="14" class="text-amber-600 dark:text-amber-400"></svg>
+          <span>Desglose de Stock y Rotación</span>
+        </h3>
+        <span class="text-[11px] text-gray-400 font-mono">
+          Inicial: {{ m.initial_items_count }} u.
+        </span>
+      </div>
+
+      <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2">
+        <div class="p-2.5 rounded-lg border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 text-center">
+          <span class="block text-[10px] text-gray-500 dark:text-gray-400 font-medium">Vendibles</span>
+          <span class="block text-base font-bold font-mono text-gray-900 dark:text-gray-100 mt-0.5">
+            {{ m.sellable_items_count }}
+          </span>
+        </div>
+
+        <div class="p-2.5 rounded-lg border border-blue-200/80 dark:border-blue-800/50 bg-blue-50/40 dark:bg-blue-950/20 text-center">
+          <span class="block text-[10px] text-blue-700 dark:text-blue-300 font-medium">Vendidos</span>
+          <span class="block text-base font-bold font-mono text-blue-800 dark:text-blue-200 mt-0.5">
+            {{ m.sold_items }}
+          </span>
+        </div>
+
+        <div class="p-2.5 rounded-lg border border-emerald-200/80 dark:border-emerald-800/50 bg-emerald-50/40 dark:bg-emerald-950/20 text-center">
+          <span class="block text-[10px] text-emerald-700 dark:text-emerald-300 font-medium">Disponibles</span>
+          <span class="block text-base font-bold font-mono text-emerald-800 dark:text-emerald-200 mt-0.5">
+            {{ m.available_items }}
+          </span>
+        </div>
+
+        <div class="p-2.5 rounded-lg border border-rose-200/80 dark:border-rose-800/50 bg-rose-50/40 dark:bg-rose-950/20 text-center">
+          <span class="block text-[10px] text-rose-700 dark:text-rose-300 font-medium">Merma</span>
+          <span class="block text-base font-bold font-mono text-rose-700 dark:text-rose-300 mt-0.5">
+            {{ m.merma_items_count }}
+          </span>
+        </div>
+
+        <div
+          class="p-2.5 rounded-lg border border-purple-200/80 dark:border-purple-800/50 bg-purple-50/40 dark:bg-purple-950/20 text-center"
+          pTooltip="Entregados sin cobro (0 Bs de ingreso)">
+          <span class="block text-[10px] text-purple-700 dark:text-purple-300 font-medium">Cortesías</span>
+          <span class="block text-base font-bold font-mono text-purple-800 dark:text-purple-200 mt-0.5">
+            {{ m.courtesy_items }}
+          </span>
+        </div>
+
+        <div class="p-2.5 rounded-lg border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 text-center">
+          <span class="block text-[10px] text-gray-500 dark:text-gray-400 font-medium flex items-center justify-center gap-1">
+            <svg lucideClock size="11"></svg>
+            <span>Días Inv.</span>
+          </span>
+          <span class="block text-base font-bold font-mono text-gray-900 dark:text-gray-100 mt-0.5">
+            {{ m.days_in_inventory ?? '—' }}
+          </span>
+        </div>
+      </div>
+
+      <div class="px-3 py-2 rounded-lg border border-purple-200/70 dark:border-purple-800/50 bg-purple-50/40 dark:bg-purple-950/20 flex items-center justify-between gap-2 text-[11px] text-purple-900 dark:text-purple-200">
+        <div class="flex items-center gap-1.5">
+          <svg lucideGift size="13" class="text-purple-600 dark:text-purple-400 shrink-0"></svg>
+          <span>
+            Cortesías: <strong>{{ m.courtesy_items }} u.</strong> contabilizadas a <strong>0.00 {{ formatCurrency(m.currency) }}</strong> de ingreso
+          </span>
+        </div>
+        <span class="font-mono font-semibold shrink-0">
+          Costo cortesías: {{ m.courtesy_cost | number:'1.2-2' }} {{ formatCurrency(m.currency) }}
+        </span>
+      </div>
+    </section>
+
+    <!-- BLOQUE 3: PROYECCIÓN DE CIERRE -->
+    <section class="flex flex-col gap-2.5">
+      <div class="flex items-center justify-between">
+        <h3 class="text-xs font-bold text-gray-900 dark:text-gray-100 m-0 flex items-center gap-1.5">
+          <svg lucideChartBar size="14" class="text-teal-600 dark:text-teal-400"></svg>
+          <span>Proyección de Cierre al Liquidar Stock Restante</span>
+        </h3>
+        <span class="text-[11px] text-gray-400">
+          {{ m.available_items }} u. disponibles
+        </span>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <!-- Escenario Conservador (Piso) -->
+        <div class="p-3 rounded-lg border border-amber-200 dark:border-amber-800/60 bg-amber-50/40 dark:bg-amber-950/20 flex flex-col gap-2">
+          <div class="flex items-center justify-between border-b border-amber-200/70 dark:border-amber-800/50 pb-1.5">
+            <div class="flex items-center gap-1.5 font-bold text-amber-900 dark:text-amber-200">
+              <svg lucideShieldCheck size="14" class="text-amber-600 dark:text-amber-400"></svg>
+              <span>Escenario Conservador (Piso)</span>
+            </div>
+            <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-amber-100 dark:bg-amber-900/50 text-amber-800 dark:text-amber-300 font-mono">
+              ROI {{ m.projected_min_roi_percent | number:'1.1-1' }}%
+            </span>
+          </div>
+
+          <div class="flex items-center justify-between">
+            <span class="text-gray-600 dark:text-gray-400">Valor Stock Restante (Piso)</span>
+            <span class="font-mono font-semibold text-gray-900 dark:text-gray-100">
+              {{ m.remaining_stock_min_value | number:'1.2-2' }} {{ formatCurrency(m.currency) }}
+            </span>
+          </div>
+
+          <div class="flex items-center justify-between">
+            <span class="text-gray-600 dark:text-gray-400">Ingreso Total Proyectado</span>
+            <span class="font-mono font-semibold text-gray-900 dark:text-gray-100">
+              {{ m.projected_total_min_revenue | number:'1.2-2' }} {{ formatCurrency(m.currency) }}
+            </span>
+          </div>
+
+          <div class="flex items-center justify-between pt-1.5 border-t border-amber-200/70 dark:border-amber-800/50">
+            <span class="font-semibold text-gray-800 dark:text-gray-200">Ganancia Neta Proyectada</span>
+            <span
+              class="font-mono font-bold text-sm"
+              [class]="m.projected_min_net_profit >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'">
+              {{ m.projected_min_net_profit >= 0 ? '+' : '' }}{{ m.projected_min_net_profit | number:'1.2-2' }} {{ formatCurrency(m.currency) }}
+            </span>
+          </div>
+        </div>
+
+        <!-- Escenario Objetivo (Publicado) -->
+        <div class="p-3 rounded-lg border border-emerald-200 dark:border-emerald-800/60 bg-emerald-50/40 dark:bg-emerald-950/20 flex flex-col gap-2">
+          <div class="flex items-center justify-between border-b border-emerald-200/70 dark:border-emerald-800/50 pb-1.5">
+            <div class="flex items-center gap-1.5 font-bold text-emerald-900 dark:text-emerald-200">
+              <svg lucideTarget size="14" class="text-emerald-600 dark:text-emerald-400"></svg>
+              <span>Escenario Objetivo (Publicado)</span>
+            </div>
+            <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-emerald-100 dark:bg-emerald-900/50 text-emerald-800 dark:text-emerald-300 font-mono">
+              ROI {{ m.projected_published_roi_percent | number:'1.1-1' }}%
+            </span>
+          </div>
+
+          <div class="flex items-center justify-between">
+            <span class="text-gray-600 dark:text-gray-400">Valor Stock Restante (Publicado)</span>
+            <span class="font-mono font-semibold text-gray-900 dark:text-gray-100">
+              {{ m.remaining_stock_published_value | number:'1.2-2' }} {{ formatCurrency(m.currency) }}
+            </span>
+          </div>
+
+          <div class="flex items-center justify-between">
+            <span class="text-gray-600 dark:text-gray-400">Ingreso Total Proyectado</span>
+            <span class="font-mono font-semibold text-gray-900 dark:text-gray-100">
+              {{ m.projected_total_published_revenue | number:'1.2-2' }} {{ formatCurrency(m.currency) }}
+            </span>
+          </div>
+
+          <div class="flex items-center justify-between pt-1.5 border-t border-emerald-200/70 dark:border-emerald-800/50">
+            <span class="font-semibold text-gray-800 dark:text-gray-200">Ganancia Neta Proyectada</span>
+            <span
+              class="font-mono font-bold text-sm"
+              [class]="m.projected_published_net_profit >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'">
+              {{ m.projected_published_net_profit >= 0 ? '+' : '' }}{{ m.projected_published_net_profit | number:'1.2-2' }} {{ formatCurrency(m.currency) }}
+            </span>
+          </div>
+        </div>
+      </div>
+    </section>
+  }
+</div>

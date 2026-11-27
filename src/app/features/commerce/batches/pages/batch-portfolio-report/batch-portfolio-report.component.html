@@ -1,0 +1,857 @@
+<div class="p-4 border border-gray-200 dark:border-gray-700 rounded-xl bg-white dark:bg-gray-900 flex flex-col gap-3 min-w-0 w-full overflow-x-hidden">
+
+  <!-- Header del Reporte Financiero -->
+  <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+    <div class="flex items-start gap-2.5">
+      <button
+        type="button"
+        class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-xs font-semibold text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors cursor-pointer shrink-0 mt-0.5"
+        pTooltip="Volver a Lotes y Cajas"
+        tooltipPosition="bottom"
+        (click)="goBack()">
+        <svg lucideArrowLeft size="14"></svg>
+        <span>Volver</span>
+      </button>
+
+      <div>
+        <div class="flex items-center gap-2 flex-wrap">
+          <div class="w-7 h-7 rounded-lg bg-teal-50 dark:bg-teal-950/40 border border-teal-200 dark:border-teal-800 flex items-center justify-center text-teal-700 dark:text-teal-300 shrink-0">
+            <svg lucideFileSpreadsheet size="15"></svg>
+          </div>
+          <h1 class="text-lg font-bold m-0 text-gray-900 dark:text-gray-100">
+            Reporte Financiero de Portafolio
+          </h1>
+          @if (summary(); as s) {
+            <span class="text-xs font-semibold px-2 py-0.5 rounded-full bg-brand-50 dark:bg-brand-950/40 text-brand-700 dark:text-brand-300 border border-brand-200 dark:border-brand-800">
+              {{ s.total_batches }} {{ s.total_batches === 1 ? 'caja' : 'cajas' }}
+            </span>
+          }
+        </div>
+        <span class="block text-xs text-gray-500 dark:text-gray-400 mt-0.5">
+          Matriz ejecutiva de payback, flujo de caja real, cortesías, stock disponible y proyección de cierre (Piso vs Publicado)
+        </span>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-2 shrink-0 flex-wrap">
+      <p-button
+        label="Manual / Guía"
+        icon="pi pi-book"
+        severity="info"
+        [outlined]="true"
+        size="small"
+        (onClick)="openGuide()"
+        pTooltip="Manual didáctico: explicación de KPIs, columnas, ROI y cómo tomar decisiones"
+        tooltipPosition="bottom" />
+
+      <p-button
+        label="Actualizar"
+        icon="pi pi-refresh"
+        severity="secondary"
+        [outlined]="true"
+        size="small"
+        [loading]="isLoading()"
+        (onClick)="loadReport()" />
+
+      <p-button
+        label="Exportar CSV / Excel"
+        icon="pi pi-download"
+        severity="primary"
+        size="small"
+        [disabled]="items().length === 0 || isLoading()"
+        (onClick)="exportCsv()"
+        pTooltip="Descarga la vista filtrada actual con fila de totales en formato CSV compatible con Excel"
+        tooltipPosition="left" />
+    </div>
+  </div>
+
+  <!-- Barra de Resumen Consolidado Compacto -->
+  @if (summary(); as s) {
+    <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-2.5">
+      <div class="p-2.5 rounded-lg border border-gray-200 dark:border-gray-800 bg-gray-50/70 dark:bg-gray-800/30 flex items-center justify-between gap-2">
+        <div>
+          <span class="block text-[11px] text-gray-500 dark:text-gray-400 font-medium">Capital Invertido</span>
+          <span class="block text-sm font-bold font-mono text-gray-900 dark:text-gray-100 mt-0.5">
+            {{ s.total_cost | number:'1.2-2' }} {{ formatCurrency(s.currency) }}
+          </span>
+          <div class="text-[10px] text-gray-500 dark:text-gray-400 mt-0.5 flex items-center gap-1.5">
+            <span class="text-emerald-600 dark:text-emerald-400 font-semibold">{{ s.recovered_batches }} rec.</span>
+            <span>·</span>
+            <span class="text-amber-600 dark:text-amber-400 font-semibold">{{ s.near_breakeven_batches }} tablas</span>
+            <span>·</span>
+            <span class="text-sky-600 dark:text-sky-400 font-semibold">{{ s.in_recovery_batches }} en rec.</span>
+          </div>
+        </div>
+        <div class="w-8 h-8 rounded-md bg-amber-100/70 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300 flex items-center justify-center shrink-0">
+          <svg lucideWallet size="16"></svg>
+        </div>
+      </div>
+
+      <div class="p-2.5 rounded-lg border border-gray-200 dark:border-gray-800 bg-gray-50/70 dark:bg-gray-800/30 flex items-center justify-between gap-2">
+        <div class="min-w-0 flex-1">
+          <span class="block text-[11px] text-gray-500 dark:text-gray-400 font-medium">Cobrado / Recuperación</span>
+          <span class="block text-sm font-bold font-mono text-emerald-700 dark:text-emerald-400 mt-0.5">
+            {{ s.collected_amount | number:'1.2-2' }} {{ formatCurrency(s.currency) }}
+          </span>
+          <div class="flex items-center gap-2 mt-1">
+            <div class="flex-1 h-1.5 rounded-full bg-gray-200 dark:bg-gray-700 overflow-hidden flex">
+              @if (s.recovery_progress_percent > 100) {
+                <div
+                  class="h-full bg-emerald-600 dark:bg-emerald-500 border-r border-white dark:border-gray-900 transition-all duration-300"
+                  [style.width.%]="getBaseBarWidth(s.recovery_progress_percent)">
+                </div>
+                <div
+                  class="h-full bg-lime-500 dark:bg-lime-400 transition-all duration-300"
+                  [style.width.%]="getSurplusBarWidth(s.recovery_progress_percent)">
+                </div>
+              } @else {
+                <div
+                  class="h-full rounded-full transition-all duration-300"
+                  [class]="getRecoveryBarClass(s.recovery_progress_percent)"
+                  [style.width.%]="getClampedProgress(s.recovery_progress_percent)">
+                </div>
+              }
+            </div>
+            @if (s.recovery_progress_percent > 100) {
+              <span class="text-[10px] font-mono font-bold text-emerald-700 dark:text-emerald-300 shrink-0">
+                100% <span class="text-lime-600 dark:text-lime-400">+{{ getSurplusPercent(s.recovery_progress_percent) | number:'1.1-1' }}%</span>
+              </span>
+            } @else {
+              <span class="text-[10px] font-mono font-bold text-gray-700 dark:text-gray-300 shrink-0">
+                {{ s.recovery_progress_percent | number:'1.1-1' }}%
+              </span>
+            }
+          </div>
+          <div class="text-[10px] font-mono mt-0.5 truncate">
+            @if ((s.remaining_to_breakeven ?? 0) > 0) {
+              <span class="text-amber-700 dark:text-amber-300">
+                Faltan {{ (s.remaining_to_breakeven ?? 0) | number:'1.2-2' }} {{ formatCurrency(s.currency) }} para empate
+              </span>
+            } @else if ((s.cash_balance ?? 0) > 0) {
+              <span class="text-emerald-700 dark:text-emerald-300 font-semibold">
+                Empate cubierto (+{{ (s.cash_balance ?? 0) | number:'1.2-2' }} {{ formatCurrency(s.currency) }})
+              </span>
+            } @else {
+              <span class="text-emerald-700 dark:text-emerald-300 font-semibold">
+                Capital 100% recuperado
+              </span>
+            }
+          </div>
+        </div>
+        <div class="w-8 h-8 rounded-md bg-emerald-100/70 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 flex items-center justify-center shrink-0">
+          <svg lucideTrendingUp size="16"></svg>
+        </div>
+      </div>
+
+      <div class="p-2.5 rounded-lg border border-gray-200 dark:border-gray-800 bg-gray-50/70 dark:bg-gray-800/30 flex items-center justify-between gap-2">
+        <div>
+          <span class="block text-[11px] text-gray-500 dark:text-gray-400 font-medium">Balance Real en Cuenta</span>
+          <span
+            class="block text-sm font-bold font-mono mt-0.5"
+            [class]="(s.cash_balance ?? 0) >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'">
+            {{ (s.cash_balance ?? 0) >= 0 ? '+' : '' }}{{ (s.cash_balance ?? 0) | number:'1.2-2' }} {{ formatCurrency(s.currency) }}
+          </span>
+          <span class="block text-[10px] text-gray-500 dark:text-gray-400 font-mono mt-0.5">
+            Por cobrar: {{ s.pending_amount | number:'1.2-2' }} {{ formatCurrency(s.currency) }}
+          </span>
+        </div>
+        <div class="w-8 h-8 rounded-md bg-sky-100/70 dark:bg-sky-950/50 text-sky-700 dark:text-sky-300 flex items-center justify-center shrink-0">
+          <svg lucideChartBar size="16"></svg>
+        </div>
+      </div>
+
+      <div class="p-2.5 rounded-lg border border-gray-200 dark:border-gray-800 bg-gray-50/70 dark:bg-gray-800/30 flex items-center justify-between gap-2">
+        <div class="min-w-0 flex-1">
+          <span class="block text-[11px] text-gray-500 dark:text-gray-400 font-medium">Ganancia Neta Proy. (Piso / Pub.)</span>
+          <div class="flex items-baseline gap-1 font-mono text-xs font-bold mt-0.5 flex-wrap">
+            <span [class]="(s.projected_min_net_profit ?? 0) >= 0 ? 'text-amber-700 dark:text-amber-300' : 'text-rose-600 dark:text-rose-400'">
+              <span class="text-[10px] font-sans font-semibold opacity-75">Piso:</span>
+              {{ (s.projected_min_net_profit ?? 0) >= 0 ? '+' : '' }}{{ (s.projected_min_net_profit ?? 0) | number:'1.2-2' }}
+            </span>
+            <span class="text-gray-400">/</span>
+            <span [class]="(s.projected_published_net_profit ?? 0) >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'">
+              <span class="text-[10px] font-sans font-semibold opacity-75">Pub:</span>
+              {{ (s.projected_published_net_profit ?? 0) >= 0 ? '+' : '' }}{{ (s.projected_published_net_profit ?? 0) | number:'1.2-2' }}
+            </span>
+            <span class="text-[10px] font-sans font-semibold text-gray-400">{{ formatCurrency(s.currency) }}</span>
+          </div>
+          <span class="block text-[10px] text-gray-500 dark:text-gray-400 font-mono mt-0.5">
+            ROI: {{ (s.projected_min_roi_percent ?? 0) | number:'1.1-1' }}% → {{ (s.projected_published_roi_percent ?? 0) | number:'1.1-1' }}%
+          </span>
+        </div>
+        <div class="w-8 h-8 rounded-md bg-teal-100/70 dark:bg-teal-950/50 text-teal-700 dark:text-teal-300 flex items-center justify-center shrink-0">
+          <svg lucideTarget size="16"></svg>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- Barra de Filtros en Línea -->
+  <div class="p-2.5 rounded-lg border border-gray-200 dark:border-gray-800 bg-gray-50/60 dark:bg-gray-800/30 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2 items-center">
+    <p-iconfield iconPosition="left" class="w-full lg:col-span-2">
+      <p-inputicon class="pi pi-search"></p-inputicon>
+      <input
+        type="text"
+        pInputText
+        placeholder="Buscar por código, caja o ronda..."
+        class="w-full text-xs"
+        [ngModel]="searchValue()"
+        (input)="onSearchInput($event)" />
+    </p-iconfield>
+
+    <p-select
+      [options]="investmentRounds()"
+      [ngModel]="selectedRound()"
+      (ngModelChange)="onRoundFilterChange($event)"
+      optionLabel="label"
+      optionValue="value"
+      placeholder="Todas las Rondas"
+      [showClear]="true"
+      class="w-full text-xs" />
+
+    <p-select
+      [options]="financialStatuses()"
+      [ngModel]="selectedFinancialStatus()"
+      (ngModelChange)="onFinancialStatusFilterChange($event)"
+      optionLabel="label"
+      optionValue="value"
+      placeholder="Todos los Estados Fin."
+      [showClear]="true"
+      class="w-full text-xs" />
+
+    <div class="flex items-center gap-2">
+      <p-select
+        [options]="statuses()"
+        [ngModel]="selectedStatus()"
+        (ngModelChange)="onStatusFilterChange($event)"
+        optionLabel="label"
+        optionValue="value"
+        placeholder="Estado Op."
+        [showClear]="true"
+        class="w-full text-xs" />
+
+      @if (activeFilterCount() > 0) {
+        <p-button
+          icon="pi pi-filter-slash"
+          severity="secondary"
+          [outlined]="true"
+          size="small"
+          pTooltip="Limpiar filtros"
+          (onClick)="clearFilters()" />
+      }
+    </div>
+  </div>
+
+  <!-- Error banner -->
+  @if (errorMessage()) {
+    <div class="p-3 rounded-lg border border-rose-200 dark:border-rose-800 bg-rose-50 dark:bg-rose-950/30 text-xs text-rose-800 dark:text-rose-200 flex items-center justify-between gap-2">
+      <span>{{ errorMessage() }}</span>
+      <p-button label="Reintentar" severity="danger" [outlined]="true" size="small" (onClick)="loadReport()" />
+    </div>
+  }
+
+  <!-- Banda de Micro-Diagnóstico Ejecutivo -->
+  @if (!isLoading() && insights(); as info) {
+    <div
+      class="px-3 py-2 rounded-lg border flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2 text-xs"
+      [class]="info.tone === 'success'
+        ? 'border-emerald-200 dark:border-emerald-800/70 bg-emerald-50/50 dark:bg-emerald-950/25 text-emerald-900 dark:text-emerald-200'
+        : info.tone === 'info'
+          ? 'border-sky-200 dark:border-sky-800/70 bg-sky-50/50 dark:bg-sky-950/25 text-sky-900 dark:text-sky-200'
+          : 'border-amber-200 dark:border-amber-800/70 bg-amber-50/50 dark:bg-amber-950/25 text-amber-900 dark:text-amber-200'">
+      <div class="flex items-start sm:items-center gap-2 min-w-0">
+        @if (info.tone === 'warn') {
+          <svg lucideTriangleAlert size="15" class="shrink-0 mt-0.5 sm:mt-0 text-amber-600 dark:text-amber-400"></svg>
+        } @else {
+          <svg lucideCircleCheck size="15" class="shrink-0 mt-0.5 sm:mt-0" [class]="info.tone === 'success' ? 'text-emerald-600 dark:text-emerald-400' : 'text-sky-600 dark:text-sky-400'"></svg>
+        }
+        <span class="font-medium leading-snug">{{ info.headline }}</span>
+      </div>
+
+      <div class="flex items-center gap-1.5 flex-wrap shrink-0 text-[10px] font-semibold">
+        <span class="px-2 py-0.5 rounded-full bg-emerald-100/90 dark:bg-emerald-900/50 text-emerald-800 dark:text-emerald-200 border border-emerald-200/80 dark:border-emerald-800">
+          {{ info.recoveredCount }} {{ info.recoveredCount === 1 ? 'caja recuperada' : 'cajas recuperadas' }}
+        </span>
+
+        @if (info.slowBatchesCount > 0) {
+          <span
+            class="px-2 py-0.5 rounded-full bg-amber-100/90 dark:bg-amber-900/50 text-amber-800 dark:text-amber-200 border border-amber-200/80 dark:border-amber-800 cursor-help"
+            [pTooltip]="'Cajas con >= 60 días y < 80% recuperado: ' + info.slowBatchesLabel"
+            tooltipPosition="top">
+            {{ info.slowBatchesCount }} {{ info.slowBatchesCount === 1 ? 'caja lenta' : 'cajas lentas' }} (&ge;60d)
+          </span>
+        }
+
+        @if (info.mermaItems > 0 || info.courtesyItems > 0) {
+          <span class="px-2 py-0.5 rounded-full bg-purple-100/80 dark:bg-purple-900/50 text-purple-800 dark:text-purple-200 border border-purple-200/80 dark:border-purple-800">
+            {{ info.mermaItems }} merma · {{ info.courtesyItems }} cort.
+          </span>
+        }
+      </div>
+    </div>
+  }
+
+  <!-- TABLA TIPO EXCEL CON SCROLL HORIZONTAL Y FILA FIJA DE TOTALES -->
+  <div class="rounded-lg border border-gray-200 dark:border-gray-800 overflow-hidden min-w-0 w-full">
+    <p-table
+      [value]="items()"
+      [scrollable]="true"
+      scrollHeight="540px"
+      [loading]="isLoading()"
+      [rowHover]="true"
+      [sortMode]="'single'"
+      class="text-xs dense-table portfolio-excel-table">
+
+      <ng-template pTemplate="header">
+        <!-- Fila 1: Agrupación de Secciones Financieras -->
+        <tr class="text-[10px] uppercase tracking-wider font-bold text-gray-600 dark:text-gray-300 bg-gray-100 dark:bg-gray-800/90 border-b border-gray-200 dark:border-gray-700">
+          <th pFrozenColumn class="bg-gray-100 dark:bg-gray-800 border-r border-gray-200 dark:border-gray-700" style="min-width: 8.75rem;">
+            <div class="flex items-center justify-between gap-1">
+              <span>Identificación</span>
+              <button
+                type="button"
+                class="text-gray-400 hover:text-teal-600 dark:hover:text-teal-400 transition-colors cursor-pointer inline-flex items-center"
+                pTooltip="Ver explicación de Identificación en la Guía"
+                tooltipPosition="top"
+                (click)="openGuideBlock('identificacion', $event)">
+                <svg lucideCircleQuestionMark size="12"></svg>
+              </button>
+            </div>
+          </th>
+          <th
+            colspan="3"
+            class="text-center border-r border-gray-200 dark:border-gray-700"
+            pTooltip="Ronda de inversión, días en tienda y semáforo financiero"
+            tooltipPosition="top">
+            <div class="inline-flex items-center justify-center gap-1">
+              <span>Contexto</span>
+              <button
+                type="button"
+                class="text-gray-400 hover:text-teal-600 dark:hover:text-teal-400 transition-colors cursor-pointer inline-flex items-center"
+                pTooltip="Ver explicación de Contexto en la Guía"
+                tooltipPosition="top"
+                (click)="openGuideBlock('identificacion', $event)">
+                <svg lucideCircleQuestionMark size="12"></svg>
+              </button>
+            </div>
+          </th>
+          <th
+            colspan="9"
+            class="text-center border-r border-gray-200 dark:border-gray-700 bg-emerald-50/60 dark:bg-emerald-950/30"
+            pTooltip="Flujo real de efectivo: inversión total vs dinero cobrado, saldos por cobrar y recuperación"
+            tooltipPosition="top">
+            <div class="inline-flex items-center justify-center gap-1">
+              <span>Caja y Payback</span>
+              <button
+                type="button"
+                class="text-emerald-600/70 hover:text-emerald-800 dark:text-emerald-400/70 dark:hover:text-emerald-200 transition-colors cursor-pointer inline-flex items-center"
+                pTooltip="Ver explicación de Caja y Payback en la Guía"
+                tooltipPosition="top"
+                (click)="openGuideBlock('payback', $event)">
+                <svg lucideCircleQuestionMark size="12"></svg>
+              </button>
+            </div>
+          </th>
+          <th
+            colspan="3"
+            class="text-center border-r border-gray-200 dark:border-gray-700 bg-sky-50/60 dark:bg-sky-950/30"
+            pTooltip="Rentabilidad contable únicamente de las unidades ya vendidas y cobradas"
+            tooltipPosition="top">
+            <div class="inline-flex items-center justify-center gap-1">
+              <span>Realizado</span>
+              <button
+                type="button"
+                class="text-sky-600/70 hover:text-sky-800 dark:text-sky-400/70 dark:hover:text-sky-200 transition-colors cursor-pointer inline-flex items-center"
+                pTooltip="Ver explicación de Realizado (COGS y Margen) en la Guía"
+                tooltipPosition="top"
+                (click)="openGuideBlock('realizado', $event)">
+                <svg lucideCircleQuestionMark size="12"></svg>
+              </button>
+            </div>
+          </th>
+          <th
+            colspan="7"
+            class="text-center border-r border-gray-200 dark:border-gray-700 bg-purple-50/50 dark:bg-purple-950/20"
+            pTooltip="Control físico de unidades: iniciales, merma, vendibles, vendidas, disponibles y cortesías"
+            tooltipPosition="top">
+            <div class="inline-flex items-center justify-center gap-1">
+              <span>Inventario y Cortesías</span>
+              <button
+                type="button"
+                class="text-purple-600/70 hover:text-purple-800 dark:text-purple-400/70 dark:hover:text-purple-200 transition-colors cursor-pointer inline-flex items-center"
+                pTooltip="Ver explicación de Inventario y Cortesías en la Guía"
+                tooltipPosition="top"
+                (click)="openGuideBlock('inventario', $event)">
+                <svg lucideCircleQuestionMark size="12"></svg>
+              </button>
+            </div>
+          </th>
+          <th
+            colspan="4"
+            class="text-center border-r border-gray-200 dark:border-gray-700 bg-amber-50/60 dark:bg-amber-950/30"
+            pTooltip="Escenario prudente: ya vendido real + inventario disponible valorado a precio mínimo (Piso)"
+            tooltipPosition="top">
+            <div class="inline-flex items-center justify-center gap-1">
+              <span>Conservador (Piso)</span>
+              <button
+                type="button"
+                class="text-amber-600/70 hover:text-amber-800 dark:text-amber-400/70 dark:hover:text-amber-200 transition-colors cursor-pointer inline-flex items-center"
+                pTooltip="Ver explicación del escenario Piso en la Guía"
+                tooltipPosition="top"
+                (click)="openGuideBlock('piso', $event)">
+                <svg lucideCircleQuestionMark size="12"></svg>
+              </button>
+            </div>
+          </th>
+          <th
+            colspan="4"
+            class="text-center bg-teal-50/60 dark:bg-teal-950/30"
+            pTooltip="Escenario meta: ya vendido real + inventario disponible valorado al precio publicado"
+            tooltipPosition="top">
+            <div class="inline-flex items-center justify-center gap-1">
+              <span>Objetivo (Publicado)</span>
+              <button
+                type="button"
+                class="text-teal-600/70 hover:text-teal-800 dark:text-teal-400/70 dark:hover:text-teal-200 transition-colors cursor-pointer inline-flex items-center"
+                pTooltip="Ver explicación del escenario Publicado en la Guía"
+                tooltipPosition="top"
+                (click)="openGuideBlock('publicado', $event)">
+                <svg lucideCircleQuestionMark size="12"></svg>
+              </button>
+            </div>
+          </th>
+        </tr>
+
+        <!-- Fila 2: Columnas Detalladas Ordenables -->
+        <tr class="text-[11px] font-semibold text-gray-700 dark:text-gray-200 bg-gray-50 dark:bg-gray-800/70 whitespace-nowrap">
+          <th pFrozenColumn pSortableColumn="code" class="bg-gray-50 dark:bg-gray-800 border-r border-gray-200 dark:border-gray-700" style="min-width: 8.75rem;" pTooltip="Nombre y código de la caja; clic para abrir su ficha y pestaña de Rentabilidad" tooltipPosition="top">
+            <div class="flex items-center gap-1">
+              <span>Caja / Lote</span>
+              <p-sortIcon field="code" />
+            </div>
+          </th>
+          <th pSortableColumn="round_code" style="min-width: 4.75rem;" pTooltip="Ronda de inversión con la que se financió la caja" tooltipPosition="top">
+            <div class="flex items-center gap-1">
+              <span>Ronda</span>
+              <p-sortIcon field="round_code" />
+            </div>
+          </th>
+          <th
+            pSortableColumn="days_in_inventory"
+            class="text-right"
+            style="min-width: 4rem;"
+            pTooltip="Días transcurridos en inventario desde la fecha de compra de la caja"
+            tooltipPosition="top">
+            <div class="flex items-center justify-end gap-1">
+              <span>Días Inv.</span>
+              <p-sortIcon field="days_in_inventory" />
+            </div>
+          </th>
+          <th pSortableColumn="financial_status" class="text-center border-r border-gray-200 dark:border-gray-700" style="min-width: 7rem;" pTooltip="Semáforo financiero: En Recuperación (<80%), Casi Tablas o Recuperado / Ganancia (>=100%)" tooltipPosition="top">
+            <div class="flex items-center justify-center gap-1">
+              <span>Estado Fin.</span>
+              <p-sortIcon field="financial_status" />
+            </div>
+          </th>
+
+          <!-- Caja y Payback -->
+          <th pSortableColumn="total_cost" class="text-right" style="min-width: 5.5rem;" pTooltip="Inversión total de la caja (Precio de compra + flete)" tooltipPosition="top">
+            <div class="flex items-center justify-end gap-1"><span>Costo Total</span><p-sortIcon field="total_cost" /></div>
+          </th>
+          <th pSortableColumn="unit_cost" class="text-right" style="min-width: 4.5rem;" pTooltip="Costo promedio por unidad vendible = Costo Total ÷ Vendible" tooltipPosition="top">
+            <div class="flex items-center justify-end gap-1"><span>C. Unit.</span><p-sortIcon field="unit_cost" /></div>
+          </th>
+          <th pSortableColumn="collected_amount" class="text-right" style="min-width: 5.25rem;" pTooltip="Efectivo o transferencias realmente cobradas por esta caja" tooltipPosition="top">
+            <div class="flex items-center justify-end gap-1"><span>Cobrado</span><p-sortIcon field="collected_amount" /></div>
+          </th>
+          <th pSortableColumn="pending_amount" class="text-right" style="min-width: 5.25rem;" pTooltip="Saldo pendiente por cobrar de ventas ya comprometidas = Comprom. - Cobrado" tooltipPosition="top">
+            <div class="flex items-center justify-end gap-1"><span>Por Cobrar</span><p-sortIcon field="pending_amount" /></div>
+          </th>
+          <th pSortableColumn="committed_sales_amount" class="text-right" style="min-width: 5.5rem;" pTooltip="Total de ventas ya cerradas = Cobrado + Por Cobrar" tooltipPosition="top">
+            <div class="flex items-center justify-end gap-1"><span>Comprom.</span><p-sortIcon field="committed_sales_amount" /></div>
+          </th>
+          <th pSortableColumn="cash_balance" class="text-right" style="min-width: 5.25rem;" pTooltip="Balance Real en Cuenta = Cobrado - Costo Total (negativo falta recuperar; positivo es ganancia libre)" tooltipPosition="top">
+            <div class="flex items-center justify-end gap-1"><span>Bal. Real</span><p-sortIcon field="cash_balance" /></div>
+          </th>
+          <th pSortableColumn="committed_balance" class="text-right" style="min-width: 5.5rem;" pTooltip="Balance Comprometido = Comprom. - Costo Total (resultado cuando se cobre lo pendiente)" tooltipPosition="top">
+            <div class="flex items-center justify-end gap-1"><span>Bal. Comp.</span><p-sortIcon field="committed_balance" /></div>
+          </th>
+          <th pSortableColumn="recovery_progress_percent" class="text-center" style="min-width: 7.5rem;" pTooltip="% Recuperación de inversión = (Cobrado ÷ Costo Total) × 100" tooltipPosition="top">
+            <div class="flex items-center justify-center gap-1"><span>% Recup.</span><p-sortIcon field="recovery_progress_percent" /></div>
+          </th>
+          <th pSortableColumn="remaining_to_breakeven" class="text-right border-r border-gray-200 dark:border-gray-700" style="min-width: 5.5rem;" pTooltip="Efectivo faltante para empatar el Costo Total = máx(0, Costo Total - Cobrado)" tooltipPosition="top">
+            <div class="flex items-center justify-end gap-1"><span>Falta Emp.</span><p-sortIcon field="remaining_to_breakeven" /></div>
+          </th>
+
+          <!-- Realizado -->
+          <th
+            pSortableColumn="realized_cogs"
+            class="text-right"
+            style="min-width: 4.5rem;"
+            pTooltip="COGS (Costo de Mercadería Vendida): costo atribuido a las unidades ya vendidas de esta caja"
+            tooltipPosition="top">
+            <div class="flex items-center justify-end gap-1"><span>COGS</span><p-sortIcon field="realized_cogs" /></div>
+          </th>
+          <th
+            pSortableColumn="realized_gross_profit"
+            class="text-right"
+            style="min-width: 5.25rem;"
+            pTooltip="Ganancia Bruta Realizada = Cobrado - COGS de lo vendido (utilidad sobre la mercadería que ya salió)"
+            tooltipPosition="top">
+            <div class="flex items-center justify-end gap-1"><span>Gan. Bruta</span><p-sortIcon field="realized_gross_profit" /></div>
+          </th>
+          <th
+            pSortableColumn="realized_gross_margin_percent"
+            class="text-right border-r border-gray-200 dark:border-gray-700"
+            style="min-width: 4.75rem;"
+            pTooltip="Margen Bruto Realizado (%) = (Ganancia Bruta / Cobrado) × 100"
+            tooltipPosition="top">
+            <div class="flex items-center justify-end gap-1"><span>Margen %</span><p-sortIcon field="realized_gross_margin_percent" /></div>
+          </th>
+
+          <!-- Inventario -->
+          <th pSortableColumn="initial_items_count" class="text-right" style="min-width: 3rem;" pTooltip="Stock inicial total ingresado en la caja (incluye merma)" tooltipPosition="top">
+            <div class="flex items-center justify-end gap-0.5"><span>Inic.</span><p-sortIcon field="initial_items_count" /></div>
+          </th>
+          <th pSortableColumn="merma_items_count" class="text-right" style="min-width: 3.5rem;" pTooltip="Unidades dadas de baja por daño o falla (no vendibles)" tooltipPosition="top">
+            <div class="flex items-center justify-end gap-0.5"><span>Merma</span><p-sortIcon field="merma_items_count" /></div>
+          </th>
+          <th pSortableColumn="sellable_items_count" class="text-right" style="min-width: 4.1rem;" pTooltip="Unidades aptas para venta (Inicial - Merma)" tooltipPosition="top">
+            <div class="flex items-center justify-end gap-0.5"><span>Vendible</span><p-sortIcon field="sellable_items_count" /></div>
+          </th>
+          <th pSortableColumn="sold_items" class="text-right" style="min-width: 3.2rem;" pTooltip="Unidades vendidas con cobro (excluye cortesías)" tooltipPosition="top">
+            <div class="flex items-center justify-end gap-0.5"><span>Vend.</span><p-sortIcon field="sold_items" /></div>
+          </th>
+          <th pSortableColumn="available_items" class="text-right" style="min-width: 3rem;" pTooltip="Unidades disponibles actualmente en inventario" tooltipPosition="top">
+            <div class="flex items-center justify-end gap-0.5"><span>Disp.</span><p-sortIcon field="available_items" /></div>
+          </th>
+          <th pSortableColumn="courtesy_items" class="text-right" style="min-width: 3rem;" pTooltip="Unidades entregadas como cortesía (ingreso 0 Bs.)" tooltipPosition="top">
+            <div class="flex items-center justify-end gap-0.5"><span>Cort.</span><p-sortIcon field="courtesy_items" /></div>
+          </th>
+          <th pSortableColumn="courtesy_cost" class="text-right border-r border-gray-200 dark:border-gray-700" style="min-width: 4.85rem;" pTooltip="Costo de adquisición asumido por cortesías entregadas" tooltipPosition="top">
+            <div class="flex items-center justify-end gap-0.5"><span>Costo Cort.</span><p-sortIcon field="courtesy_cost" /></div>
+          </th>
+
+          <!-- Piso -->
+          <th pSortableColumn="remaining_stock_min_value" class="text-right" style="min-width: 4.75rem;" pTooltip="Valor del stock disponible (Disp.) calculado a precio mínimo (Piso)" tooltipPosition="top">
+            <div class="flex items-center justify-end gap-0.5"><span>Stock Piso</span><p-sortIcon field="remaining_stock_min_value" /></div>
+          </th>
+          <th pSortableColumn="projected_total_min_revenue" class="text-right" style="min-width: 4.75rem;" pTooltip="Ingreso total al liquidar el lote (Piso) = Comprom. + Stock Piso" tooltipPosition="top">
+            <div class="flex items-center justify-end gap-0.5"><span>Ingr. Piso</span><p-sortIcon field="projected_total_min_revenue" /></div>
+          </th>
+          <th pSortableColumn="projected_min_net_profit" class="text-right" style="min-width: 4.75rem;" pTooltip="Ganancia neta mínima proyectada = Ingr. Piso - Costo Total" tooltipPosition="top">
+            <div class="flex items-center justify-end gap-0.5"><span>Gan. Piso</span><p-sortIcon field="projected_min_net_profit" /></div>
+          </th>
+          <th pSortableColumn="projected_min_roi_percent" class="text-right border-r border-gray-200 dark:border-gray-700" style="min-width: 4.1rem;" pTooltip="ROI mínimo sobre capital invertido (%) = (Gan. Piso ÷ Costo Total) × 100" tooltipPosition="top">
+            <div class="flex items-center justify-end gap-0.5"><span>ROI Piso</span><p-sortIcon field="projected_min_roi_percent" /></div>
+          </th>
+
+          <!-- Publicado -->
+          <th pSortableColumn="remaining_stock_published_value" class="text-right" style="min-width: 4.75rem;" pTooltip="Valor del stock disponible (Disp.) calculado al precio publicado" tooltipPosition="top">
+            <div class="flex items-center justify-end gap-0.5"><span>Stock Pub.</span><p-sortIcon field="remaining_stock_published_value" /></div>
+          </th>
+          <th pSortableColumn="projected_total_published_revenue" class="text-right" style="min-width: 4.75rem;" pTooltip="Ingreso total al liquidar el lote (Publicado) = Comprom. + Stock Pub." tooltipPosition="top">
+            <div class="flex items-center justify-end gap-0.5"><span>Ingr. Pub.</span><p-sortIcon field="projected_total_published_revenue" /></div>
+          </th>
+          <th pSortableColumn="projected_published_net_profit" class="text-right" style="min-width: 4.75rem;" pTooltip="Ganancia neta objetivo proyectada = Ingr. Pub. - Costo Total" tooltipPosition="top">
+            <div class="flex items-center justify-end gap-0.5"><span>Gan. Pub.</span><p-sortIcon field="projected_published_net_profit" /></div>
+          </th>
+          <th pSortableColumn="projected_published_roi_percent" class="text-right" style="min-width: 4.1rem;" pTooltip="ROI objetivo sobre capital invertido (%) = (Gan. Pub. ÷ Costo Total) × 100" tooltipPosition="top">
+            <div class="flex items-center justify-end gap-0.5"><span>ROI Pub.</span><p-sortIcon field="projected_published_roi_percent" /></div>
+          </th>
+        </tr>
+      </ng-template>
+
+      <ng-template pTemplate="body" let-item>
+        <tr class="hover:bg-gray-50/80 dark:hover:bg-gray-800/40 whitespace-nowrap">
+          <!-- Caja / Lote (Frozen: Nombre arriba + Código etiqueta abajo) -->
+          <td pFrozenColumn class="bg-white dark:bg-gray-900 border-r border-gray-200 dark:border-gray-800">
+            @if (canOpenBatch(item)) {
+              <button
+                type="button"
+                class="flex flex-col items-start gap-0.5 text-left bg-transparent border-none p-0 cursor-pointer group w-full"
+                (click)="openBatchDrawer(item)"
+                pTooltip="Abrir ficha y rentabilidad de la caja">
+                <span class="font-semibold text-xs text-gray-900 dark:text-gray-100 group-hover:text-brand-600 dark:group-hover:text-brand-400 truncate max-w-36 leading-tight">
+                  {{ item.name }}
+                </span>
+                <span class="font-mono font-bold text-amber-700 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 px-1.5 py-0.2 rounded text-[10px] leading-tight w-fit">
+                  {{ item.code }}
+                </span>
+              </button>
+            } @else {
+              <div class="flex flex-col items-start gap-0.5">
+                <span class="font-semibold text-xs text-gray-900 dark:text-gray-100 truncate max-w-36 leading-tight">
+                  {{ item.name }}
+                </span>
+                <span class="font-mono font-bold text-amber-700 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 px-1.5 py-0.2 rounded text-[10px] leading-tight w-fit">
+                  {{ item.code }}
+                </span>
+              </div>
+            }
+          </td>
+
+          <!-- Ronda -->
+          <td>
+            @if (item.round_code || item.round_name) {
+              <span class="text-[11px] text-teal-700 dark:text-teal-300 font-medium" [pTooltip]="item.round_name || ''">
+                {{ item.round_code || item.round_name }}
+              </span>
+            } @else {
+              <span class="text-gray-400">—</span>
+            }
+          </td>
+
+          <!-- Días en inventario -->
+          <td
+            class="text-right font-mono text-gray-600 dark:text-gray-300"
+            [pTooltip]="item.days_in_inventory !== null && item.days_in_inventory !== undefined ? (item.days_in_inventory + ' días en inventario desde la compra' + (item.purchase_date ? ' (' + item.purchase_date + ')' : '')) : 'Sin fecha de compra registrada'"
+            tooltipPosition="top">
+            {{ item.days_in_inventory !== null && item.days_in_inventory !== undefined ? item.days_in_inventory + ' d' : '—' }}
+          </td>
+
+          <!-- Estado Financiero -->
+          <td class="text-center border-r border-gray-200 dark:border-gray-800">
+            <p-tag
+              [value]="getFinancialStatusLabel(item.financial_status)"
+              [severity]="getFinancialStatusSeverity(item.financial_status)"
+              class="text-[10px]" />
+          </td>
+
+          <!-- Caja y Payback -->
+          <td class="text-right font-mono font-semibold text-gray-900 dark:text-gray-100">{{ item.total_cost | number:'1.2-2' }}</td>
+          <td class="text-right font-mono text-gray-600 dark:text-gray-300">{{ item.unit_cost | number:'1.2-2' }}</td>
+          <td class="text-right font-mono font-semibold text-emerald-700 dark:text-emerald-400">{{ item.collected_amount | number:'1.2-2' }}</td>
+          <td class="text-right font-mono text-gray-700 dark:text-gray-300">{{ item.pending_amount | number:'1.2-2' }}</td>
+          <td class="text-right font-mono text-gray-700 dark:text-gray-300">{{ item.committed_sales_amount | number:'1.2-2' }}</td>
+          <td
+            class="text-right font-mono font-bold"
+            [class]="item.cash_balance >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'">
+            {{ item.cash_balance >= 0 ? '+' : '' }}{{ item.cash_balance | number:'1.2-2' }}
+          </td>
+          <td
+            class="text-right font-mono font-semibold"
+            [class]="item.committed_balance >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'">
+            {{ item.committed_balance >= 0 ? '+' : '' }}{{ item.committed_balance | number:'1.2-2' }}
+          </td>
+          <td
+            class="text-center"
+            [pTooltip]="item.recovery_progress_percent > 100
+              ? 'Capital 100% recuperado (+' + (getSurplusPercent(item.recovery_progress_percent) | number:'1.1-1') + '% ganancia)'
+              : 'Recuperación de capital: ' + (item.recovery_progress_percent | number:'1.1-1') + '%'"
+            tooltipPosition="top">
+            <div class="flex flex-col items-center gap-0.5 w-28 mx-auto">
+              <div class="w-full h-1.5 rounded-full bg-gray-200 dark:bg-gray-700 overflow-hidden flex">
+                @if (item.recovery_progress_percent > 100) {
+                  <div
+                    class="h-full bg-emerald-600 dark:bg-emerald-500 border-r border-white dark:border-gray-900 transition-all duration-300"
+                    [style.width.%]="getBaseBarWidth(item.recovery_progress_percent)">
+                  </div>
+                  <div
+                    class="h-full bg-lime-500 dark:bg-lime-400 transition-all duration-300"
+                    [style.width.%]="getSurplusBarWidth(item.recovery_progress_percent)">
+                  </div>
+                } @else {
+                  <div
+                    class="h-full rounded-full transition-all duration-300"
+                    [class]="getRecoveryBarClass(item.recovery_progress_percent)"
+                    [style.width.%]="getClampedProgress(item.recovery_progress_percent)">
+                  </div>
+                }
+              </div>
+              @if (item.recovery_progress_percent > 100) {
+                <div class="text-[10px] font-mono font-bold text-emerald-700 dark:text-emerald-300 leading-none">
+                  100% <span class="text-lime-600 dark:text-lime-400">+{{ getSurplusPercent(item.recovery_progress_percent) | number:'1.1-1' }}%</span>
+                </div>
+              } @else {
+                <div class="text-[10px] font-mono font-semibold text-gray-600 dark:text-gray-300 leading-none">
+                  {{ item.recovery_progress_percent | number:'1.1-1' }}%
+                </div>
+              }
+            </div>
+          </td>
+          <td class="text-right font-mono text-gray-600 dark:text-gray-300 border-r border-gray-200 dark:border-gray-800">
+            {{ item.remaining_to_breakeven | number:'1.2-2' }}
+          </td>
+
+          <!-- Realizado -->
+          <td class="text-right font-mono text-gray-700 dark:text-gray-300">{{ item.realized_cogs | number:'1.2-2' }}</td>
+          <td
+            class="text-right font-mono font-semibold"
+            [class]="item.realized_gross_profit >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'">
+            {{ item.realized_gross_profit >= 0 ? '+' : '' }}{{ item.realized_gross_profit | number:'1.2-2' }}
+          </td>
+          <td class="text-right font-mono border-r border-gray-200 dark:border-gray-800">
+            {{ item.realized_gross_margin_percent | number:'1.1-1' }}%
+          </td>
+
+          <!-- Inventario -->
+          <td class="text-right font-mono">{{ item.initial_items_count }}</td>
+          <td class="text-right font-mono text-rose-600 dark:text-rose-400">{{ item.merma_items_count }}</td>
+          <td class="text-right font-mono">{{ item.sellable_items_count }}</td>
+          <td class="text-right font-mono text-blue-600 dark:text-blue-400 font-semibold">{{ item.sold_items }}</td>
+          <td class="text-right font-mono text-emerald-600 dark:text-emerald-400 font-semibold">{{ item.available_items }}</td>
+          <td class="text-right font-mono text-purple-600 dark:text-purple-400">{{ item.courtesy_items }}</td>
+          <td class="text-right font-mono text-purple-600 dark:text-purple-400 border-r border-gray-200 dark:border-gray-800">
+            {{ item.courtesy_cost | number:'1.2-2' }}
+          </td>
+
+          <!-- Conservador (Piso) -->
+          <td class="text-right font-mono">{{ item.remaining_stock_min_value | number:'1.2-2' }}</td>
+          <td class="text-right font-mono">{{ item.projected_total_min_revenue | number:'1.2-2' }}</td>
+          <td
+            class="text-right font-mono font-bold"
+            [class]="item.projected_min_net_profit >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'">
+            {{ item.projected_min_net_profit >= 0 ? '+' : '' }}{{ item.projected_min_net_profit | number:'1.2-2' }}
+          </td>
+          <td class="text-right font-mono font-semibold border-r border-gray-200 dark:border-gray-800">
+            {{ item.projected_min_roi_percent | number:'1.1-1' }}%
+          </td>
+
+          <!-- Objetivo (Publicado) -->
+          <td class="text-right font-mono">{{ item.remaining_stock_published_value | number:'1.2-2' }}</td>
+          <td class="text-right font-mono">{{ item.projected_total_published_revenue | number:'1.2-2' }}</td>
+          <td
+            class="text-right font-mono font-bold"
+            [class]="item.projected_published_net_profit >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'">
+            {{ item.projected_published_net_profit >= 0 ? '+' : '' }}{{ item.projected_published_net_profit | number:'1.2-2' }}
+          </td>
+          <td class="text-right font-mono font-semibold">
+            {{ item.projected_published_roi_percent | number:'1.1-1' }}%
+          </td>
+        </tr>
+      </ng-template>
+
+      <!-- FILA FIJA DE TOTALES / PORTAFOLIO -->
+      <ng-template pTemplate="footer">
+        @if (summary(); as s) {
+          <tr class="font-bold bg-gray-100 dark:bg-gray-800/90 text-gray-900 dark:text-gray-100 border-t-2 border-gray-300 dark:border-gray-600 whitespace-nowrap">
+            <td pFrozenColumn class="bg-gray-100 dark:bg-gray-800 border-r border-gray-200 dark:border-gray-700">
+              <span>TOTALES / PORTAFOLIO ({{ s.total_batches }})</span>
+            </td>
+            <td colspan="3" class="text-right text-[10px] tracking-wide text-gray-500 dark:text-gray-400 border-r border-gray-200 dark:border-gray-700">
+              <span class="uppercase">Consolidado (</span><span>{{ formatCurrency(s.currency) }}</span><span class="uppercase">)</span>
+            </td>
+
+            <!-- Caja y Payback -->
+            <td class="text-right font-mono">{{ s.total_cost | number:'1.2-2' }}</td>
+            <td class="text-right font-mono text-gray-400">—</td>
+            <td class="text-right font-mono text-emerald-700 dark:text-emerald-400">{{ s.collected_amount | number:'1.2-2' }}</td>
+            <td class="text-right font-mono">{{ s.pending_amount | number:'1.2-2' }}</td>
+            <td class="text-right font-mono">{{ (s.committed_sales_amount ?? 0) | number:'1.2-2' }}</td>
+            <td
+              class="text-right font-mono"
+              [class]="(s.cash_balance ?? 0) >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'">
+              {{ (s.cash_balance ?? 0) >= 0 ? '+' : '' }}{{ (s.cash_balance ?? 0) | number:'1.2-2' }}
+            </td>
+            <td
+              class="text-right font-mono"
+              [class]="(s.committed_balance ?? 0) >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'">
+              {{ (s.committed_balance ?? 0) >= 0 ? '+' : '' }}{{ (s.committed_balance ?? 0) | number:'1.2-2' }}
+            </td>
+            <td class="text-center">
+              <div class="flex flex-col items-center gap-0.5 w-28 mx-auto">
+                <div class="w-full h-1.5 rounded-full bg-gray-200 dark:bg-gray-700 overflow-hidden flex">
+                  @if (s.recovery_progress_percent > 100) {
+                    <div
+                      class="h-full bg-emerald-600 dark:bg-emerald-500 border-r border-white dark:border-gray-900 transition-all duration-300"
+                      [style.width.%]="getBaseBarWidth(s.recovery_progress_percent)">
+                    </div>
+                    <div
+                      class="h-full bg-lime-500 dark:bg-lime-400 transition-all duration-300"
+                      [style.width.%]="getSurplusBarWidth(s.recovery_progress_percent)">
+                    </div>
+                  } @else {
+                    <div
+                      class="h-full rounded-full transition-all duration-300"
+                      [class]="getRecoveryBarClass(s.recovery_progress_percent)"
+                      [style.width.%]="getClampedProgress(s.recovery_progress_percent)">
+                    </div>
+                  }
+                </div>
+                @if (s.recovery_progress_percent > 100) {
+                  <div class="text-[10px] font-mono font-bold text-emerald-700 dark:text-emerald-300 leading-none">
+                    100% <span class="text-lime-600 dark:text-lime-400">+{{ getSurplusPercent(s.recovery_progress_percent) | number:'1.1-1' }}%</span>
+                  </div>
+                } @else {
+                  <div class="text-[10px] font-mono font-semibold text-gray-700 dark:text-gray-300 leading-none">
+                    {{ s.recovery_progress_percent | number:'1.1-1' }}%
+                  </div>
+                }
+              </div>
+            </td>
+            <td class="text-right font-mono border-r border-gray-200 dark:border-gray-700">{{ (s.remaining_to_breakeven ?? 0) | number:'1.2-2' }}</td>
+
+            <!-- Realizado -->
+            <td class="text-right font-mono">{{ (s.realized_cogs ?? 0) | number:'1.2-2' }}</td>
+            <td
+              class="text-right font-mono"
+              [class]="(s.realized_gross_profit ?? 0) >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'">
+              {{ (s.realized_gross_profit ?? 0) >= 0 ? '+' : '' }}{{ (s.realized_gross_profit ?? 0) | number:'1.2-2' }}
+            </td>
+            <td class="text-right font-mono border-r border-gray-200 dark:border-gray-700">{{ (s.realized_gross_margin_percent ?? 0) | number:'1.1-1' }}%</td>
+
+            <!-- Inventario -->
+            <td class="text-right font-mono">{{ s.initial_items_count ?? 0 }}</td>
+            <td class="text-right font-mono text-rose-600 dark:text-rose-400">{{ s.merma_items_count ?? 0 }}</td>
+            <td class="text-right font-mono">{{ s.sellable_items_count ?? 0 }}</td>
+            <td class="text-right font-mono text-blue-600 dark:text-blue-400">{{ s.sold_items ?? 0 }}</td>
+            <td class="text-right font-mono text-emerald-600 dark:text-emerald-400">{{ s.available_items }}</td>
+            <td class="text-right font-mono text-purple-600 dark:text-purple-400">{{ s.courtesy_items ?? 0 }}</td>
+            <td class="text-right font-mono text-purple-600 dark:text-purple-400 border-r border-gray-200 dark:border-gray-700">
+              {{ (s.courtesy_cost ?? 0) | number:'1.2-2' }}
+            </td>
+
+            <!-- Piso -->
+            <td class="text-right font-mono">{{ s.remaining_stock_min_value | number:'1.2-2' }}</td>
+            <td class="text-right font-mono">{{ (s.projected_total_min_revenue ?? 0) | number:'1.2-2' }}</td>
+            <td
+              class="text-right font-mono"
+              [class]="(s.projected_min_net_profit ?? 0) >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'">
+              {{ (s.projected_min_net_profit ?? 0) >= 0 ? '+' : '' }}{{ (s.projected_min_net_profit ?? 0) | number:'1.2-2' }}
+            </td>
+            <td class="text-right font-mono border-r border-gray-200 dark:border-gray-700">{{ (s.projected_min_roi_percent ?? 0) | number:'1.1-1' }}%</td>
+
+            <!-- Publicado -->
+            <td class="text-right font-mono">{{ s.remaining_stock_published_value | number:'1.2-2' }}</td>
+            <td class="text-right font-mono">{{ (s.projected_total_published_revenue ?? 0) | number:'1.2-2' }}</td>
+            <td
+              class="text-right font-mono"
+              [class]="(s.projected_published_net_profit ?? 0) >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'">
+              {{ (s.projected_published_net_profit ?? 0) >= 0 ? '+' : '' }}{{ (s.projected_published_net_profit ?? 0) | number:'1.2-2' }}
+            </td>
+            <td class="text-right font-mono">{{ (s.projected_published_roi_percent ?? 0) | number:'1.1-1' }}%</td>
+          </tr>
+        }
+      </ng-template>
+
+      <ng-template pTemplate="emptymessage">
+        <tr>
+          <td colspan="31" class="text-center py-8 text-gray-500 dark:text-gray-400 text-xs">
+            No se encontraron cajas para los filtros seleccionados en el reporte de portafolio.
+          </td>
+        </tr>
+      </ng-template>
+    </p-table>
+  </div>
+
+  <!-- Drawer para inspeccionar / editar una caja directo desde el reporte -->
+  <app-batch-drawer
+    [(visible)]="drawerVisible"
+    [batch]="selectedBatch()"
+    mode="edit"
+    [investmentRounds]="investmentRounds()"
+    [statuses]="statuses()"
+    [financialStatuses]="financialStatuses()"
+    (batchSaved)="onDrawerChanged()"
+    (batchDeleted)="onDrawerChanged()"
+    (batchRecalculated)="onDrawerChanged()" />
+
+  <!-- Manual / Guía Didáctica del Reporte Financiero -->
+  <app-batch-portfolio-guide-drawer
+    [(visible)]="guideVisible"
+    [(activeSection)]="guideSection"
+    [(selectedBlockId)]="guideBlockId"
+    [summary]="summary()" />
+
+</div>

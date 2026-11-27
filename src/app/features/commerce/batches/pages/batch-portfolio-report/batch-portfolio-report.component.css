@@ -1,0 +1,42 @@
+:host {
+  display: block;
+  min-width: 0;
+  max-width: 100%;
+}
+
+:host ::ng-deep .portfolio-excel-table {
+  display: block;
+  max-width: 100%;
+}
+
+:host ::ng-deep .portfolio-excel-table .p-datatable-table-container {
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+:host ::ng-deep .portfolio-excel-table .p-datatable-tbody > tr > td,
+:host ::ng-deep .portfolio-excel-table .p-datatable-tfoot > tr > td {
+  font-variant-numeric: tabular-nums;
+}
+
+:host ::ng-deep .portfolio-excel-table .p-datatable-tbody > tr > td.text-right,
+:host ::ng-deep .portfolio-excel-table .p-datatable-tfoot > tr > td.text-right {
+  text-align: right;
+}
+
+:host ::ng-deep .portfolio-excel-table .p-datatable-tbody > tr > td.text-center,
+:host ::ng-deep .portfolio-excel-table .p-datatable-tfoot > tr > td.text-center {
+  text-align: center;
+}
+
+:host ::ng-deep .portfolio-excel-table .p-datatable-sort-icon {
+  width: 0.7rem;
+  height: 0.7rem;
+  opacity: 0.38;
+  transition: opacity 0.15s ease, color 0.15s ease;
+}
+
+:host ::ng-deep .portfolio-excel-table .p-datatable-thead > tr > th:hover .p-datatable-sort-icon,
+:host ::ng-deep .portfolio-excel-table .p-datatable-thead > tr > th.p-datatable-column-sorted .p-datatable-sort-icon {
+  opacity: 1;
+}

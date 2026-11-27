@@ -9,6 +9,7 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
+import { Router } from '@angular/router';
 
 import { Button } from 'primeng/button';
 import { IconField } from 'primeng/iconfield';
@@ -21,7 +22,13 @@ import { Subject } from 'rxjs';
 import { debounceTime, distinctUntilChanged } from 'rxjs/operators';
 import {
   LucideBoxes,
+  LucideCircleQuestionMark,
+  LucideClock,
   LucideListFilter,
+  LucidePackage,
+  LucidePencil,
+  LucideTrendingUp,
+  LucideWallet,
   LucideX
 } from '@lucide/angular';
 
@@ -30,9 +37,23 @@ import { LoggerService } from '@core/services/logger.service';
 
 import { BatchDrawerComponent } from '../../components/batch-drawer/batch-drawer.component';
 import { BatchFilterDrawerComponent } from '../../components/batch-filter-drawer/batch-filter-drawer.component';
-import { Batch } from '../../models/batch.model';
+import { BatchPortfolioGuideDrawerComponent } from '../../components/batch-portfolio-guide-drawer/batch-portfolio-guide-drawer.component';
+import {
+  Batch,
+  BatchMetrics,
+  BatchPortfolioParams,
+  BatchPortfolioReport,
+  formatBatchCurrency,
+  getBatchFinancialStatusInfo,
+  getClampedRecoveryProgress,
+  getRecoveryBaseBarWidth,
+  getRecoveryProgressBarClass,
+  getRecoverySurplusBarWidth,
+  getRecoverySurplusPercent
+} from '../../models/batch.model';
 import { BatchService } from '../../services/batch.service';
 import { BatchFilterService, BatchFilterState } from '../../services/batch-filter.service';
+import { resolvePortfolioSummary } from '../batch-portfolio-report/batch-portfolio-report.utils';
 
 @Component({
   selector: 'app-batch-list',
@@ -48,10 +69,17 @@ import { BatchFilterService, BatchFilterState } from '../../services/batch-filte
     InputIcon,
     Tooltip,
     LucideBoxes,
+    LucideCircleQuestionMark,
+    LucideWallet,
+    LucideTrendingUp,
+    LucideClock,
+    LucidePackage,
+    LucidePencil,
     LucideListFilter,
     LucideX,
     BatchDrawerComponent,
-    BatchFilterDrawerComponent
+    BatchFilterDrawerComponent,
+    BatchPortfolioGuideDrawerComponent
   ],
   templateUrl: './batch-list.component.html',
   styleUrls: ['./batch-list.component.css'],
@@ -61,6 +89,7 @@ export class BatchListComponent implements OnInit {
   private readonly batchService = inject(BatchService);
   private readonly filterService = inject(BatchFilterService);
   private readonly logger = inject(LoggerService);
+  private readonly router = inject(Router);
 
   // State Signals
   readonly batchList = signal<Batch[]>([]);
@@ -68,6 +97,21 @@ export class BatchListComponent implements OnInit {
   readonly isLoading = signal<boolean>(false);
   readonly first = signal<number>(0);
   readonly rows = signal<number>(15);
+
+  // Portfolio Global KPIs
+  readonly portfolioReport = signal<BatchPortfolioReport | null>(null);
+  readonly isLoadingPortfolio = signal<boolean>(false);
+  readonly portfolioSummary = computed(() => resolvePortfolioSummary(this.portfolioReport()));
+  readonly batchMetricsByKey = computed<Map<string, BatchMetrics>>(() => {
+    const map = new Map<string, BatchMetrics>();
+    const items = this.portfolioReport()?.items ?? [];
+    for (const item of items) {
+      if (item.id) map.set(item.id, item);
+      if (item.batch_id) map.set(item.batch_id, item);
+      if (item.code) map.set(item.code, item);
+    }
+    return map;
+  });
 
   // Search Debouncing
   private readonly searchSubject = new Subject<string>();
@@ -103,6 +147,7 @@ export class BatchListComponent implements OnInit {
   readonly drawerVisible = signal<boolean>(false);
   readonly selectedBatch = signal<Batch | null>(null);
   readonly drawerMode = signal<'create' | 'edit'>('create');
+  readonly guideVisible = signal<boolean>(false);
 
   // Mappings
   readonly statusesMap = computed(() => {
@@ -117,9 +162,9 @@ export class BatchListComponent implements OnInit {
     return new Map(this.investmentRounds().map(r => [String(r.value), r.label]));
   });
 
-  // Track current sort
-  private currentSortField: string | undefined = undefined;
-  private currentSortOrder: number | undefined = undefined;
+  // Track current sort (default: más reciente primero)
+  private currentSortField: string | undefined = 'purchase_date';
+  private currentSortOrder: number | undefined = -1;
 
   constructor() {
     this.searchSubject
@@ -131,11 +176,95 @@ export class BatchListComponent implements OnInit {
       .subscribe(term => {
         this.first.set(0);
         this.fetchData(term);
+        this.loadPortfolioMetrics(term);
       });
   }
 
   ngOnInit(): void {
     this.loadCatalogs();
+    this.loadPortfolioMetrics();
+  }
+
+  private buildPortfolioParams(search = this.searchValue()): BatchPortfolioParams {
+    const params: BatchPortfolioParams = {};
+    const trimmedSearch = search.trim();
+    if (trimmedSearch) params.search = trimmedSearch;
+    if (this.selectedRound()) params.investment_round_id = this.selectedRound()!;
+    if (this.selectedStatus()) params.status = this.selectedStatus()!;
+    if (this.selectedFinancialStatus()) params.financial_status = this.selectedFinancialStatus()!;
+    return params;
+  }
+
+  loadPortfolioMetrics(search = this.searchValue()): void {
+    this.isLoadingPortfolio.set(true);
+    const params = this.buildPortfolioParams(search);
+    this.batchService.getPortfolioMetrics(params).subscribe({
+      next: report => {
+        this.portfolioReport.set(report);
+        this.isLoadingPortfolio.set(false);
+      },
+      error: err => {
+        this.logger.error('Error loading portfolio metrics', err, 'BatchListComponent');
+        this.isLoadingPortfolio.set(false);
+      }
+    });
+  }
+
+  openPortfolioReport(): void {
+    this.router.navigate(['/commerce/batches/portfolio-report']);
+  }
+
+  openGuide(): void {
+    this.guideVisible.set(true);
+  }
+
+  getRowMetrics(batch: Batch): BatchMetrics | undefined {
+    const map = this.batchMetricsByKey();
+    return map.get(batch.id) || map.get(batch.code);
+  }
+
+  getClampedProgress(percent?: number | null): number {
+    return getClampedRecoveryProgress(percent);
+  }
+
+  getBaseBarWidth(percent?: number | null): number {
+    return getRecoveryBaseBarWidth(percent);
+  }
+
+  getSurplusBarWidth(percent?: number | null): number {
+    return getRecoverySurplusBarWidth(percent);
+  }
+
+  getSurplusPercent(percent?: number | null): number {
+    return getRecoverySurplusPercent(percent);
+  }
+
+  getRecoveryBarClass(percent?: number | null): string {
+    return getRecoveryProgressBarClass(percent);
+  }
+
+  getExistenciasTooltip(batch: Batch, metrics?: BatchMetrics): string {
+    if (!metrics) {
+      return `Vendibles: ${batch.sellable_items_count} | Iniciales: ${batch.initial_items_count} | Merma: ${batch.merma_items_count}`;
+    }
+    const courtesyNote = metrics.courtesy_items > 0 ? ` (incl. ${metrics.courtesy_items} cortesías)` : '';
+    return `Inicial: ${metrics.initial_items_count} | Merma: ${metrics.merma_items_count} | Vendibles: ${metrics.sellable_items_count} | Disponibles: ${metrics.available_items} | Salidas: ${metrics.sold_items}${courtesyNote}`;
+  }
+
+  formatCurrency(currency?: string | null): string {
+    return formatBatchCurrency(currency);
+  }
+
+  getFinancialStatusTooltip(batch: Batch): string {
+    const m = this.getRowMetrics(batch);
+    if (!m) return '';
+    const currency = formatBatchCurrency(m.currency || batch.currency);
+    const sign = m.cash_balance >= 0 ? '+' : '';
+    if (m.recovery_progress_percent > 100) {
+      const surplus = (m.recovery_progress_percent - 100).toFixed(1);
+      return `Capital 100% recuperado (+${surplus}% excedente) | Cobrado: ${m.collected_amount.toFixed(2)} ${currency} | Balance real: ${sign}${m.cash_balance.toFixed(2)} ${currency}`;
+    }
+    return `Recuperado: ${m.recovery_progress_percent.toFixed(1)}% | Cobrado: ${m.collected_amount.toFixed(2)} ${currency} | Balance real: ${sign}${m.cash_balance.toFixed(2)} ${currency}`;
   }
 
   private loadCatalogs(): void {
@@ -181,6 +310,7 @@ export class BatchListComponent implements OnInit {
     this.selectedRound.set(state.selectedRound);
     this.first.set(0);
     this.fetchData(this.searchValue());
+    this.loadPortfolioMetrics(this.searchValue());
   }
 
   onFilterCleared(): void {
@@ -191,18 +321,21 @@ export class BatchListComponent implements OnInit {
     this.selectedStatus.set(null);
     this.first.set(0);
     this.fetchData(this.searchValue());
+    this.loadPortfolioMetrics(this.searchValue());
   }
 
   clearFinancialStatusFilter(): void {
     this.selectedFinancialStatus.set(null);
     this.first.set(0);
     this.fetchData(this.searchValue());
+    this.loadPortfolioMetrics(this.searchValue());
   }
 
   clearRoundFilter(): void {
     this.selectedRound.set(null);
     this.first.set(0);
     this.fetchData(this.searchValue());
+    this.loadPortfolioMetrics(this.searchValue());
   }
 
   clearFilters(): void {
@@ -212,6 +345,7 @@ export class BatchListComponent implements OnInit {
     this.selectedRound.set(null);
     this.first.set(0);
     this.fetchData('');
+    this.loadPortfolioMetrics('');
   }
 
   getStatusLabel(status: string): string {
@@ -272,16 +406,19 @@ export class BatchListComponent implements OnInit {
   onBatchSaved(batch: Batch): void {
     this.logger.info('Batch saved successfully', { id: batch.id, code: batch.code }, 'BatchListComponent');
     this.fetchData(this.searchValue());
+    this.loadPortfolioMetrics();
   }
 
   onBatchDeleted(id: string): void {
     this.logger.info('Batch deleted successfully', { id }, 'BatchListComponent');
     this.fetchData(this.searchValue());
+    this.loadPortfolioMetrics();
   }
 
   onBatchRecalculated(batch: Batch): void {
     this.logger.info('Batch recalculated successfully', { id: batch.id, code: batch.code }, 'BatchListComponent');
     this.fetchData(this.searchValue());
+    this.loadPortfolioMetrics();
   }
 
   getStatusSeverity(status: string): 'success' | 'info' | 'warn' | 'danger' | 'secondary' | 'contrast' {
@@ -298,15 +435,6 @@ export class BatchListComponent implements OnInit {
   }
 
   getFinancialStatusSeverity(status: string): 'success' | 'warn' | 'info' | 'danger' | 'secondary' {
-    switch (status) {
-      case 'RECUPERADO':
-        return 'success';
-      case 'CASI_TABLAS':
-        return 'warn';
-      case 'EN_RECUPERACION':
-        return 'info';
-      default:
-        return 'secondary';
-    }
+    return getBatchFinancialStatusInfo(status).severity;
   }
 }

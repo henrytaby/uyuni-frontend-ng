@@ -33,22 +33,15 @@ export class BatchFilterService {
       'BatchFilterService'
     );
 
-    // Si hay un filtro rápido de estado seleccionado y no hay búsqueda explícita, podemos aprovechar el search
-    let effectiveSearch = search ? search.trim() : '';
-    if (!effectiveSearch) {
-      if (filterState.selectedFinancialStatus) {
-        effectiveSearch = filterState.selectedFinancialStatus;
-      } else if (filterState.selectedStatus) {
-        effectiveSearch = filterState.selectedStatus;
-      }
-    }
-
     return {
       offset,
       limit,
-      search: effectiveSearch || undefined,
+      search: search ? search.trim() : undefined,
       sort_by: sortField ? sortField.toString() : undefined,
-      sort_order: sortField ? (sortOrder === 1 ? 'asc' : 'desc') : undefined
+      sort_order: sortField ? (sortOrder === 1 ? 'asc' : 'desc') : undefined,
+      investment_round_id: filterState.selectedRound || undefined,
+      status: filterState.selectedStatus || undefined,
+      financial_status: filterState.selectedFinancialStatus || undefined
     };
   }
 }

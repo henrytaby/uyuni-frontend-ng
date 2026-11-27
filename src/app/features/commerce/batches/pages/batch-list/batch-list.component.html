@@ -22,7 +22,7 @@
         <input
           type="text"
           pInputText
-          placeholder="Buscar por código, nombre o proveedor..."
+          placeholder="Buscar caja, código o proveedor..."
           class="w-full text-xs"
           [ngModel]="searchValue()"
           (input)="onSearchInput($event)" />
@@ -39,6 +39,29 @@
         class="shrink-0"
         pTooltip="Filtros avanzados de lotes y cajas">
       </p-button>
+
+      <!-- Botón Reporte Portafolio -->
+      <p-button
+        label="Reporte Portafolio"
+        icon="pi pi-chart-bar"
+        size="small"
+        severity="secondary"
+        [outlined]="true"
+        class="shrink-0"
+        (onClick)="openPortfolioReport()"
+        pTooltip="Abrir reporte financiero completo, proyecciones Piso/Pub. y ROI">
+      </p-button>
+
+      <!-- Botón Discreto de Guía Financiera -->
+      <button
+        type="button"
+        class="w-8 h-8 inline-flex items-center justify-center rounded-md border border-sky-200 dark:border-sky-800 bg-sky-50/70 dark:bg-sky-950/30 text-sky-700 dark:text-sky-300 hover:bg-sky-100 dark:hover:bg-sky-900/50 transition-colors cursor-pointer shrink-0"
+        aria-label="Abrir guía financiera"
+        pTooltip="Abrir guía didáctica: explicación de KPIs, balance, existencias y ROI"
+        tooltipPosition="bottom"
+        (click)="openGuide()">
+        <svg lucideCircleQuestionMark size="15"></svg>
+      </button>
 
       <!-- Botón Nueva Caja -->
       <p-button
@@ -106,11 +129,169 @@
     </div>
   }
 
+  <!-- 4 Tarjetas KPI Globales Compactas (Enterprise Summary) -->
+  @if (portfolioSummary(); as summary) {
+    <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-2.5 mb-3">
+      <!-- KPI 1: Capital Invertido -->
+      <div class="p-3 rounded-lg border border-gray-200 dark:border-gray-800 bg-gray-50/70 dark:bg-gray-800/30 flex items-start justify-between gap-2">
+        <div class="min-w-0 flex-1">
+          <span class="block text-[11px] font-medium text-gray-500 dark:text-gray-400">
+            Capital Invertido
+          </span>
+          <div class="text-base font-bold font-mono text-gray-900 dark:text-gray-100 mt-0.5 truncate">
+            {{ summary.total_cost | number:'1.2-2' }}
+            <span class="text-[11px] font-sans font-semibold text-gray-400">{{ formatCurrency(summary.currency) }}</span>
+          </div>
+          <div class="text-[11px] text-gray-500 dark:text-gray-400 mt-1 flex items-center gap-1.5 flex-wrap">
+            <span class="font-semibold text-gray-700 dark:text-gray-300">
+              {{ summary.total_batches }} {{ summary.total_batches === 1 ? 'caja' : 'cajas' }}
+            </span>
+            <span class="text-gray-300 dark:text-gray-600">·</span>
+            <span class="text-emerald-600 dark:text-emerald-400">{{ summary.recovered_batches }} rec.</span>
+            <span class="text-sky-600 dark:text-sky-400">{{ summary.in_recovery_batches }} en rec.</span>
+          </div>
+        </div>
+        <div class="w-8 h-8 rounded-md bg-amber-100/70 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300 flex items-center justify-center shrink-0">
+          <svg lucideWallet size="16"></svg>
+        </div>
+      </div>
+
+      <!-- KPI 2: Cobrado en Cuenta + Ganancia/Balance + Progreso apilado -->
+      <div class="p-3 rounded-lg border border-gray-200 dark:border-gray-800 bg-gray-50/70 dark:bg-gray-800/30 flex items-start justify-between gap-2">
+        <div class="min-w-0 flex-1">
+          <div class="flex items-center justify-between gap-1.5">
+            <span class="text-[11px] font-medium text-gray-500 dark:text-gray-400 truncate">
+              Cobrado en Cuenta
+            </span>
+            @if (summary.cash_balance !== undefined && summary.cash_balance !== null) {
+              <span
+                class="text-[10px] font-mono font-bold px-1.5 py-0.2 rounded border shrink-0"
+                [class]="summary.cash_balance >= 0
+                  ? 'bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800'
+                  : 'bg-rose-50 dark:bg-rose-950/50 text-rose-700 dark:text-rose-300 border-rose-200 dark:border-rose-800'"
+                pTooltip="Balance real en cuenta (Cobrado - Capital Invertido)">
+                {{ summary.cash_balance >= 0 ? 'Gan: +' : 'Bal: ' }}{{ summary.cash_balance | number:'1.2-2' }}
+              </span>
+            }
+          </div>
+          <div class="text-base font-bold font-mono text-emerald-700 dark:text-emerald-400 mt-0.5 truncate">
+            {{ summary.collected_amount | number:'1.2-2' }}
+            <span class="text-[11px] font-sans font-semibold opacity-75">{{ formatCurrency(summary.currency) }}</span>
+          </div>
+          <div class="mt-1.5 flex items-center gap-2">
+            <div class="flex-1 h-1.5 rounded-full bg-gray-200 dark:bg-gray-700 overflow-hidden flex">
+              @if (summary.recovery_progress_percent > 100) {
+                <div
+                  class="h-full bg-emerald-600 dark:bg-emerald-500 border-r border-white dark:border-gray-900 transition-all duration-300"
+                  [style.width.%]="getBaseBarWidth(summary.recovery_progress_percent)">
+                </div>
+                <div
+                  class="h-full bg-lime-500 dark:bg-lime-400 transition-all duration-300"
+                  [style.width.%]="getSurplusBarWidth(summary.recovery_progress_percent)">
+                </div>
+              } @else {
+                <div
+                  class="h-full rounded-full transition-all duration-300"
+                  [class]="getRecoveryBarClass(summary.recovery_progress_percent)"
+                  [style.width.%]="getClampedProgress(summary.recovery_progress_percent)">
+                </div>
+              }
+            </div>
+            @if (summary.recovery_progress_percent > 100) {
+              <span class="text-[11px] font-mono font-bold text-emerald-700 dark:text-emerald-300 shrink-0">
+                100% <span class="text-lime-600 dark:text-lime-400">+{{ getSurplusPercent(summary.recovery_progress_percent) | number:'1.1-1' }}%</span>
+              </span>
+            } @else {
+              <span class="text-[11px] font-mono font-bold text-gray-700 dark:text-gray-300 shrink-0">
+                {{ summary.recovery_progress_percent | number:'1.1-1' }}%
+              </span>
+            }
+          </div>
+        </div>
+        <div class="w-8 h-8 rounded-md bg-emerald-100/70 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 flex items-center justify-center shrink-0">
+          <svg lucideTrendingUp size="16"></svg>
+        </div>
+      </div>
+
+      <!-- KPI 3: Por Cobrar -->
+      <div class="p-3 rounded-lg border border-gray-200 dark:border-gray-800 bg-gray-50/70 dark:bg-gray-800/30 flex items-start justify-between gap-2">
+        <div class="min-w-0 flex-1">
+          <span class="block text-[11px] font-medium text-gray-500 dark:text-gray-400">
+            Por Cobrar (Pendiente)
+          </span>
+          <div class="text-base font-bold font-mono text-gray-900 dark:text-gray-100 mt-0.5 truncate">
+            {{ summary.pending_amount | number:'1.2-2' }}
+            <span class="text-[11px] font-sans font-semibold text-gray-400">{{ formatCurrency(summary.currency) }}</span>
+          </div>
+          <div class="text-[11px] mt-1 truncate">
+            @if (summary.committed_balance !== undefined && summary.committed_balance !== null) {
+              <span class="text-gray-500 dark:text-gray-400">Bal. comprom.: </span>
+              <span
+                class="font-mono font-semibold"
+                [class]="summary.committed_balance >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'">
+                {{ summary.committed_balance >= 0 ? '+' : '' }}{{ summary.committed_balance | number:'1.2-2' }}
+              </span>
+            } @else {
+              <span class="text-gray-500 dark:text-gray-400">Saldo comprometido por liquidar</span>
+            }
+          </div>
+        </div>
+        <div class="w-8 h-8 rounded-md bg-sky-100/70 dark:bg-sky-950/50 text-sky-700 dark:text-sky-300 flex items-center justify-center shrink-0">
+          <svg lucideClock size="16"></svg>
+        </div>
+      </div>
+
+      <!-- KPI 4: Stock Restante (Piso / Publicado) -->
+      <div
+        class="p-3 rounded-lg border border-gray-200 dark:border-gray-800 bg-gray-50/70 dark:bg-gray-800/30 flex items-start justify-between gap-2"
+        [pTooltip]="'Valoración de las ' + summary.available_items + ' unidad(es) aún disponibles en inventario: Piso mínimo vs Precio publicado'"
+        tooltipPosition="top">
+        <div class="min-w-0 flex-1">
+          <span class="block text-[11px] font-medium text-gray-500 dark:text-gray-400 truncate">
+            Stock Restante (Piso / Pub.)
+          </span>
+          <div class="flex items-baseline gap-1 mt-0.5 font-mono flex-wrap">
+            <span class="text-sm font-bold text-amber-700 dark:text-amber-300">
+              <span class="text-[10px] font-sans font-semibold opacity-75">Piso:</span>
+              {{ summary.remaining_stock_min_value | number:'1.2-2' }}
+            </span>
+            <span class="text-xs text-gray-400">/</span>
+            <span class="text-sm font-bold text-teal-700 dark:text-teal-300">
+              <span class="text-[10px] font-sans font-semibold opacity-75">Pub:</span>
+              {{ summary.remaining_stock_published_value | number:'1.2-2' }}
+            </span>
+            <span class="text-[11px] font-sans font-semibold text-gray-400">{{ formatCurrency(summary.currency) }}</span>
+          </div>
+          <div class="text-[11px] text-gray-500 dark:text-gray-400 mt-1 flex items-center gap-1.5">
+            <span class="px-1.5 py-0.2 rounded bg-teal-50 dark:bg-teal-950/50 text-teal-700 dark:text-teal-300 font-semibold border border-teal-200 dark:border-teal-800">
+              {{ summary.available_items }} {{ summary.available_items === 1 ? 'u. disponible' : 'u. disponibles' }}
+            </span>
+          </div>
+        </div>
+        <div class="w-8 h-8 rounded-md bg-teal-100/70 dark:bg-teal-950/50 text-teal-700 dark:text-teal-300 flex items-center justify-center shrink-0">
+          <svg lucidePackage size="16"></svg>
+        </div>
+      </div>
+    </div>
+  } @else if (isLoadingPortfolio()) {
+    <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-2.5 mb-3">
+      @for (skeleton of [1, 2, 3, 4]; track skeleton) {
+        <div class="p-3 rounded-lg border border-gray-200 dark:border-gray-800 bg-gray-50/50 dark:bg-gray-800/20 h-20 animate-pulse flex flex-col justify-between">
+          <div class="h-3 w-24 bg-gray-200 dark:bg-gray-700 rounded"></div>
+          <div class="h-5 w-32 bg-gray-200 dark:bg-gray-700 rounded"></div>
+          <div class="h-2.5 w-28 bg-gray-200 dark:bg-gray-700 rounded"></div>
+        </div>
+      }
+    </div>
+  }
+
   <!-- TABLA ADMINISTRATIVA DE ALTA DENSIDAD (ERP) -->
   <p-table
     [value]="batchList()"
     [lazy]="true"
     (onLazyLoad)="onLazyLoad($event)"
+    sortField="purchase_date"
+    [sortOrder]="-1"
     [paginator]="true"
     [rows]="rows()"
     [first]="first()"
@@ -124,13 +305,13 @@
 
     <ng-template pTemplate="header">
       <tr>
-        <th pSortableColumn="code" style="min-width: 14rem">
+        <th pSortableColumn="code" style="min-width: 13rem">
           <div class="flex items-center gap-1.5 whitespace-nowrap">
             <span>Caja / Lote</span>
             <p-sortIcon field="code"></p-sortIcon>
           </div>
         </th>
-        <th style="min-width: 11rem">
+        <th style="min-width: 10.5rem">
           <div class="flex items-center gap-1.5 whitespace-nowrap">
             <span>Proveedor & Tipo</span>
           </div>
@@ -141,51 +322,74 @@
             <p-sortIcon field="purchase_date"></p-sortIcon>
           </div>
         </th>
-        <th pSortableColumn="total_cost" style="width: 9.5rem" class="text-right">
+        <th pSortableColumn="total_cost" style="width: 8.5rem" class="text-right">
           <div class="flex items-center justify-end gap-1.5 whitespace-nowrap">
             <span>Costo Total</span>
             <p-sortIcon field="total_cost"></p-sortIcon>
           </div>
         </th>
-        <th style="width: 8rem" class="text-center">
+        <th
+          style="width: 8rem"
+          class="text-right"
+          pTooltip="Balance real en cuenta = Cobrado - Costo Total de la caja (abajo muestra lo cobrado)"
+          tooltipPosition="top">
+          <div class="flex items-center justify-end gap-1.5 whitespace-nowrap">
+            <span>Balance / Gan.</span>
+          </div>
+        </th>
+        <th
+          style="width: 9.5rem"
+          class="text-center"
+          pTooltip="Disponibles / Vendibles (Vendible = Inicial - Merma = Vendidos + Disponibles + Cortesías)"
+          tooltipPosition="top">
           <div class="flex items-center justify-center gap-1.5 whitespace-nowrap">
             <span>Existencias</span>
           </div>
         </th>
-        <th pSortableColumn="unit_cost" style="width: 8.5rem" class="text-right">
+        <th
+          pSortableColumn="unit_cost"
+          style="width: 8rem"
+          class="text-right"
+          pTooltip="Costo promedio por unidad vendible = Costo Total ÷ Vendible"
+          tooltipPosition="top">
           <div class="flex items-center justify-end gap-1.5 whitespace-nowrap">
             <span>Costo Prom.</span>
             <p-sortIcon field="unit_cost"></p-sortIcon>
           </div>
         </th>
-        <th style="width: 9rem" class="text-center">
+        <th
+          style="width: 9rem"
+          class="text-center"
+          pTooltip="Avance de recuperación del capital: 100% en verde + excedente de ganancia en lima"
+          tooltipPosition="top">
           <div class="flex items-center justify-center gap-1.5 whitespace-nowrap">
             <span>Financiero</span>
           </div>
         </th>
-        <th pSortableColumn="status" style="width: 6.5rem" class="text-center">
+        <th pSortableColumn="status" style="width: 6rem" class="text-center">
           <div class="flex items-center justify-center gap-1.5 whitespace-nowrap">
             <span>Estado</span>
             <p-sortIcon field="status"></p-sortIcon>
           </div>
         </th>
-        <th style="width: 3.5rem" class="text-center"></th>
+        <th style="width: 3rem" class="text-center"></th>
       </tr>
     </ng-template>
 
     <ng-template pTemplate="body" let-batch>
+      @let rowMetrics = getRowMetrics(batch);
       <tr>
-        <!-- Caja / Lote -->
+        <!-- Caja / Lote (Nombre arriba + Código etiqueta abajo) -->
         <td class="vertical-align-middle">
           <button
             type="button"
-            class="flex items-center gap-2 cursor-pointer group text-left bg-transparent border-none p-0 w-full"
+            class="flex flex-col items-start gap-0.5 cursor-pointer group text-left bg-transparent border-none p-0 w-full"
             (click)="openEdit(batch)">
-            <span class="font-mono font-bold text-amber-700 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 px-1.5 py-0.5 rounded text-[11px] shrink-0">
-              {{ batch.code }}
-            </span>
-            <span class="font-semibold text-gray-900 dark:text-gray-100 group-hover:text-brand-600 dark:group-hover:text-brand-400 transition-colors truncate max-w-xs xl:max-w-md">
+            <span class="font-semibold text-xs text-gray-900 dark:text-gray-100 group-hover:text-brand-600 dark:group-hover:text-brand-400 transition-colors truncate max-w-xs xl:max-w-md leading-tight">
               {{ batch.name }}
+            </span>
+            <span class="font-mono font-bold text-amber-700 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 px-1.5 py-0.2 rounded text-[10px] leading-tight w-fit">
+              {{ batch.code }}
             </span>
           </button>
         </td>
@@ -213,7 +417,7 @@
         <td class="vertical-align-middle text-right">
           <div class="flex flex-col items-end">
             <span class="font-mono font-bold text-gray-900 dark:text-gray-100 text-xs">
-              {{ batch.total_cost | number:'1.2-2' }} <span class="text-[10px] text-gray-400 font-sans">{{ batch.currency }}</span>
+              {{ batch.total_cost | number:'1.2-2' }} <span class="text-[10px] text-gray-400 font-sans">{{ formatCurrency(batch.currency) }}</span>
             </span>
             @if (batch.freight_cost > 0) {
               <span class="text-[10px] text-gray-400 font-mono">
@@ -223,16 +427,67 @@
           </div>
         </td>
 
-        <!-- Existencias (Unidades) -->
-        <td class="vertical-align-middle text-center">
-          <div class="flex flex-col items-center">
-            <span class="font-bold text-gray-900 dark:text-gray-100 text-xs">
-              {{ batch.sellable_items_count }} / {{ batch.initial_items_count }}
-            </span>
-            @if (batch.merma_items_count > 0) {
-              <span class="text-[10px] text-red-500 font-medium">
-                -{{ batch.merma_items_count }} merma
+        <!-- Balance / Ganancia (Referencial) -->
+        <td class="vertical-align-middle text-right">
+          @if (rowMetrics) {
+            <div
+              class="flex flex-col items-end"
+              [pTooltip]="'Balance Real en Cuenta = Cobrado (' + (rowMetrics.collected_amount | number:'1.2-2') + ') - Costo Total (' + (rowMetrics.total_cost | number:'1.2-2') + ')'"
+              tooltipPosition="top">
+              <span
+                class="font-mono font-bold text-xs"
+                [class]="rowMetrics.cash_balance >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'">
+                {{ rowMetrics.cash_balance >= 0 ? '+' : '' }}{{ rowMetrics.cash_balance | number:'1.2-2' }}
+                <span class="text-[10px] font-sans opacity-75">{{ formatCurrency(rowMetrics.currency || batch.currency) }}</span>
               </span>
+              <span class="text-[10px] text-gray-400 font-mono">
+                Cob: {{ rowMetrics.collected_amount | number:'1.2-2' }}
+              </span>
+            </div>
+          } @else {
+            <span class="text-xs text-gray-400">—</span>
+          }
+        </td>
+
+        <!-- Existencias (Disponibles / Vendibles + Salidas, Cortesías y Merma en 2 líneas limpias) -->
+        <td class="vertical-align-middle text-center">
+          <div
+            class="flex flex-col items-center gap-0.5"
+            [pTooltip]="getExistenciasTooltip(batch, rowMetrics)"
+            tooltipPosition="top">
+            @if (rowMetrics) {
+              <div class="font-mono text-xs flex items-baseline gap-1 whitespace-nowrap">
+                <span
+                  class="font-bold"
+                  [class]="rowMetrics.available_items > 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'">
+                  {{ rowMetrics.available_items }} disp.
+                </span>
+                <span class="text-[11px] text-gray-400">/ {{ rowMetrics.sellable_items_count }}</span>
+              </div>
+              <div class="flex items-center justify-center gap-1 text-[10px] whitespace-nowrap">
+                <span class="px-1.5 py-0.2 rounded bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300 font-medium">
+                  {{ rowMetrics.sold_items }} vend.
+                </span>
+                @if (rowMetrics.courtesy_items > 0) {
+                  <span class="px-1.5 py-0.2 rounded bg-purple-50 dark:bg-purple-950/40 text-purple-700 dark:text-purple-300 font-medium">
+                    {{ rowMetrics.courtesy_items }} cort.
+                  </span>
+                }
+                @if (rowMetrics.merma_items_count > 0) {
+                  <span class="px-1.5 py-0.2 rounded bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400 font-medium">
+                    -{{ rowMetrics.merma_items_count }} merma
+                  </span>
+                }
+              </div>
+            } @else {
+              <span class="font-bold text-gray-900 dark:text-gray-100 text-xs">
+                {{ batch.sellable_items_count }} / {{ batch.initial_items_count }}
+              </span>
+              @if (batch.merma_items_count > 0) {
+                <span class="text-[10px] text-red-500 font-medium">
+                  -{{ batch.merma_items_count }} merma
+                </span>
+              }
             }
           </div>
         </td>
@@ -242,15 +497,51 @@
           <span class="font-mono font-bold text-gray-900 dark:text-gray-100 text-xs">
             {{ batch.unit_cost | number:'1.2-2' }}
           </span>
-          <span class="text-[10px] text-gray-400 ml-1">{{ batch.currency }}</span>
+          <span class="text-[10px] text-gray-400 ml-1">{{ formatCurrency(batch.currency) }}</span>
         </td>
 
         <!-- Estado Financiero -->
         <td class="vertical-align-middle text-center">
-          <p-tag
-            [value]="financialStatusesMap().get(batch.financial_status) || batch.financial_status"
-            [severity]="getFinancialStatusSeverity(batch.financial_status)"
-            class="text-[10px]" />
+          <div
+            class="flex flex-col items-center gap-1"
+            [pTooltip]="getFinancialStatusTooltip(batch)"
+            tooltipPosition="top">
+            <p-tag
+              [value]="financialStatusesMap().get(batch.financial_status) || batch.financial_status"
+              [severity]="getFinancialStatusSeverity(batch.financial_status)"
+              class="text-[10px]" />
+            @if (rowMetrics) {
+              <div class="flex flex-col items-center gap-0.5 w-28">
+                <div class="w-full h-1.5 rounded-full bg-gray-200 dark:bg-gray-700 overflow-hidden flex">
+                  @if (rowMetrics.recovery_progress_percent > 100) {
+                    <div
+                      class="h-full bg-emerald-600 dark:bg-emerald-500 border-r border-white dark:border-gray-900 transition-all duration-300"
+                      [style.width.%]="getBaseBarWidth(rowMetrics.recovery_progress_percent)">
+                    </div>
+                    <div
+                      class="h-full bg-lime-500 dark:bg-lime-400 transition-all duration-300"
+                      [style.width.%]="getSurplusBarWidth(rowMetrics.recovery_progress_percent)">
+                    </div>
+                  } @else {
+                    <div
+                      class="h-full rounded-full transition-all duration-300"
+                      [class]="getRecoveryBarClass(rowMetrics.recovery_progress_percent)"
+                      [style.width.%]="getClampedProgress(rowMetrics.recovery_progress_percent)">
+                    </div>
+                  }
+                </div>
+                @if (rowMetrics.recovery_progress_percent > 100) {
+                  <div class="text-[10px] font-mono font-bold text-emerald-700 dark:text-emerald-300 leading-none">
+                    100% <span class="text-lime-600 dark:text-lime-400">+{{ getSurplusPercent(rowMetrics.recovery_progress_percent) | number:'1.1-1' }}%</span>
+                  </div>
+                } @else {
+                  <div class="text-[10px] font-mono font-semibold text-gray-600 dark:text-gray-300 leading-none">
+                    {{ rowMetrics.recovery_progress_percent | number:'1.1-1' }}%
+                  </div>
+                }
+              </div>
+            }
+          </div>
         </td>
 
         <!-- Estado Operativo -->
@@ -266,10 +557,10 @@
           <button
             type="button"
             class="w-7 h-7 inline-flex items-center justify-center rounded-md text-gray-400 hover:text-brand-600 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors cursor-pointer"
-            pTooltip="Editar caja"
+            pTooltip="Editar caja y ver rentabilidad"
             tooltipPosition="left"
             (click)="openEdit(batch)">
-            <i class="pi pi-pencil text-xs"></i>
+            <svg lucidePencil size="14"></svg>
           </button>
         </td>
       </tr>
@@ -277,7 +568,7 @@
 
     <ng-template pTemplate="emptymessage">
       <tr>
-        <td colspan="9" class="text-center py-8 text-gray-500 dark:text-gray-400 text-xs">
+        <td colspan="10" class="text-center py-8 text-gray-500 dark:text-gray-400 text-xs">
           <div class="flex flex-col items-center justify-center gap-2">
             <div class="w-10 h-10 rounded-full bg-gray-100 dark:bg-gray-800 flex items-center justify-center text-gray-400">
               <svg lucideBoxes size="20"></svg>
@@ -314,5 +605,10 @@
     [filterState]="currentFilterState()"
     (filterApplied)="onFilterApplied($event)"
     (filterCleared)="onFilterCleared()" />
+
+  <!-- Manual / Guía Didáctica Financiera -->
+  <app-batch-portfolio-guide-drawer
+    [(visible)]="guideVisible"
+    [summary]="portfolioSummary()" />
 
 </div>

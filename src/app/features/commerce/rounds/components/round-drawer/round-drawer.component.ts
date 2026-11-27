@@ -204,7 +204,6 @@ export class RoundDrawerComponent {
         code: codeTrimmed ? codeTrimmed : null,
         name: this.name().trim(),
         disbursement_date: dateIso,
-        currency: this.currency() || 'BOB',
         observations: this.observations().trim() || null
       };
 
@@ -257,7 +256,6 @@ export class RoundDrawerComponent {
         code: codeTrimmed ? codeTrimmed : null,
         name: this.name().trim(),
         disbursement_date: dateIso,
-        currency: this.currency() || 'BOB',
         observations: this.observations().trim() || null
       };
 

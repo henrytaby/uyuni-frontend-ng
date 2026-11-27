@@ -10,7 +10,7 @@ import { LoggerService } from '@core/services/logger.service';
 import { Product } from '@features/commerce/products/models/product.model';
 import { ProductService } from '@features/commerce/products/services/product.service';
 
-import { Batch } from '../../models/batch.model';
+import { Batch, BatchMetrics } from '../../models/batch.model';
 import { BatchService } from '../../services/batch.service';
 import { BatchDrawerComponent } from './batch-drawer.component';
 
@@ -27,6 +27,16 @@ describe('BatchDrawerComponent', () => {
     warn: jest.fn(),
     error: jest.fn()
   };
+
+  beforeAll(() => {
+    if (typeof globalThis.ResizeObserver === 'undefined') {
+      globalThis.ResizeObserver = class ResizeObserver {
+        observe = jest.fn();
+        unobserve = jest.fn();
+        disconnect = jest.fn();
+      };
+    }
+  });
 
   const sampleBatch: Batch = {
     id: '01a1b8dc-ddb0-71f4-bbec-6966db6633ef',
@@ -50,6 +60,44 @@ describe('BatchDrawerComponent', () => {
     observations: 'Precinto intacto'
   };
 
+  const sampleBatchMetrics: BatchMetrics = {
+    id: '01a1b8dc-ddb0-71f4-bbec-6966db6633ef',
+    code: 'CAJA-01',
+    name: 'Caja Amazon Electrónicos',
+    round_code: 'RONDA-01',
+    round_name: 'Ronda Inicial',
+    days_in_inventory: 18,
+    total_cost: 1800,
+    unit_cost: 40,
+    financial_status: 'EN_RECUPERACION',
+    currency: 'BOB',
+    collected_amount: 1200,
+    pending_amount: 200,
+    committed_sales_amount: 1400,
+    cash_balance: -600,
+    committed_balance: -400,
+    recovery_progress_percent: 66.67,
+    remaining_to_breakeven: 600,
+    realized_cogs: 720,
+    realized_gross_profit: 480,
+    realized_gross_margin_percent: 40,
+    initial_items_count: 50,
+    merma_items_count: 5,
+    sellable_items_count: 45,
+    available_items: 25,
+    sold_items: 18,
+    courtesy_items: 2,
+    courtesy_cost: 80,
+    remaining_stock_min_value: 1500,
+    projected_total_min_revenue: 2900,
+    projected_min_net_profit: 1100,
+    projected_min_roi_percent: 61.1,
+    remaining_stock_published_value: 1950,
+    projected_total_published_revenue: 3350,
+    projected_published_net_profit: 1550,
+    projected_published_roi_percent: 86.1
+  };
+
   beforeEach(async () => {
     const batchServiceMock = {
       getBatchById: jest.fn().mockReturnValue(of(sampleBatch)),
@@ -57,7 +105,8 @@ describe('BatchDrawerComponent', () => {
       updateBatch: jest.fn().mockReturnValue(of(sampleBatch)),
       deleteBatch: jest.fn().mockReturnValue(of({ message: 'Deleted' })),
       recalculateBatch: jest.fn().mockReturnValue(of(sampleBatch)),
-      allocateRelativeCosts: jest.fn().mockReturnValue(of(sampleBatch))
+      allocateRelativeCosts: jest.fn().mockReturnValue(of(sampleBatch)),
+      getBatchMetrics: jest.fn().mockReturnValue(of(sampleBatchMetrics))
     };
 
     const productServiceMock = {
@@ -182,14 +231,15 @@ describe('BatchDrawerComponent', () => {
       expect(component.store.calculatedUnitCost()).toBe(50); // 1200 / 24
     });
 
-    it('should support currency options and default to BOB', () => {
-      expect(component.store.currencyOptions).toHaveLength(2);
-      expect(component.store.currencyOptions[0].value).toBe('BOB');
-      expect(component.store.currencyOptions[1].value).toBe('USD');
+    it('should default currency to BOB and omit currency selector from form payload', () => {
       expect(component.store.currency()).toBe('BOB');
 
-      component.store.currency.set('USD');
-      expect(component.store.currency()).toBe('USD');
+      component.store.name.set('Caja Sin Selector Moneda');
+      component.store.purchasePrice.set(500);
+      component.store.saveBatch(true);
+
+      const sentPayload = batchService.createBatch.mock.calls[0][0];
+      expect(sentPayload.currency).toBeUndefined();
     });
 
     it('should sum unpacked product costs when switching to SPECIFIC_ITEM', () => {
@@ -212,19 +262,53 @@ describe('BatchDrawerComponent', () => {
     });
 
     it('should map financial status labels correctly', () => {
-      expect(component.store.getFinancialStatusLabel('RECUPERADO')).toBe('RECUPERADO');
-      expect(component.store.getFinancialStatusLabel('CASI_TABLAS')).toBe('CASI TABLAS');
-      expect(component.store.getFinancialStatusLabel('EN_RECUPERACION')).toBe('EN RECUPERACIÓN');
+      expect(component.store.getFinancialStatusLabel('RECUPERADO')).toBe('Recuperado');
+      expect(component.store.getFinancialStatusLabel('CASI_TABLAS')).toBe('Casi Tablas');
+      expect(component.store.getFinancialStatusLabel('EN_RECUPERACION')).toBe('En Recuperación');
+      expect(component.store.getFinancialStatusLabel('RECOVERED')).toBe('Recuperado');
+      expect(component.store.getFinancialStatusLabel('NEAR_BREAKEVEN')).toBe('Casi Tablas');
+      expect(component.store.getFinancialStatusLabel('IN_RECOVERY')).toBe('En Recuperación');
     });
 
-    it('should recalculate from products and emit batchRecalculated', () => {
+    it('should recalculate from products, refresh metrics and emit batchRecalculated', () => {
       const recalcSpy = jest.spyOn(component.batchRecalculated, 'emit');
       component.store.freshBatch.set(sampleBatch);
 
       component.store.recalculateFromProducts();
 
       expect(batchService.recalculateBatch).toHaveBeenCalledWith(sampleBatch.id, true, false);
+      expect(batchService.getBatchMetrics).toHaveBeenCalledWith(sampleBatch.id);
       expect(recalcSpy).toHaveBeenCalledWith(sampleBatch);
+    });
+  });
+
+  describe('Pestaña 4: Rentabilidad', () => {
+    it('should load batch metrics automatically when opened in edit mode', () => {
+      fixture.componentRef.setInput('mode', 'edit');
+      fixture.componentRef.setInput('batch', sampleBatch);
+      component.visible.set(true);
+      fixture.detectChanges();
+
+      expect(batchService.getBatchMetrics).toHaveBeenCalledWith(sampleBatch.id);
+      expect(component.store.batchMetrics()).toEqual(sampleBatchMetrics);
+      expect(fixture.nativeElement.textContent).toContain('Rentabilidad');
+    });
+
+    it('should refresh metrics after allocateRelativeCosts confirms', () => {
+      jest.spyOn(confirmationService, 'confirm').mockImplementation(config => {
+        if (config.accept) {
+          (config.accept as () => void)();
+        }
+        return confirmationService;
+      });
+
+      component.store.freshBatch.set(sampleBatch);
+      component.store.batchProducts.set([
+        { id: 'p1', name: 'Prod 1', cost_price: 35, initial_quantity: 2 } as unknown as Product
+      ]);
+
+      component.store.confirmAllocateRelativeCosts();
+      expect(batchService.getBatchMetrics).toHaveBeenCalledWith(sampleBatch.id);
     });
   });
 

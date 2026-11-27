@@ -11,7 +11,9 @@ import { ProductService } from '@features/commerce/products/services/product.ser
 import {
   Batch,
   BatchCreatePayload,
-  BatchUpdatePayload
+  BatchMetrics,
+  BatchUpdatePayload,
+  getBatchFinancialStatusInfo
 } from '../../models/batch.model';
 import { BatchService } from '../../services/batch.service';
 
@@ -77,6 +79,11 @@ export class BatchDrawerStore {
   readonly batchProducts = signal<Product[]>([]);
   readonly isLoadingProducts = signal<boolean>(false);
 
+  // Profitability & payback metrics (edit mode)
+  readonly batchMetrics = signal<BatchMetrics | null>(null);
+  readonly isLoadingMetrics = signal<boolean>(false);
+  readonly metricsError = signal<string | null>(null);
+
   readonly currentDisplayBatch = computed<Batch | null>(() => {
     return this.freshBatch() || this.batchInput();
   });
@@ -86,11 +93,6 @@ export class BatchDrawerStore {
     { label: 'Caja Sorpresa / Prorrateo Comercial (Amazon)', value: 'WEIGHTED_RETAIL' },
     { label: 'Bazar / Reventa / Costeo por Ítem (Específico)', value: 'SPECIFIC_ITEM' },
     { label: 'Lote Mayorista Homogéneo (Partes Iguales)', value: 'FLAT_AVERAGE' }
-  ];
-
-  readonly currencyOptions = [
-    { label: 'BOB (Bs)', value: 'BOB' },
-    { label: 'USD ($)', value: 'USD' }
   ];
 
   readonly defaultStatusOptions = [
@@ -202,7 +204,6 @@ export class BatchDrawerStore {
       provider: this.provider().trim(),
       batchType: this.batchType().trim(),
       purchaseDate: formatDateToIsoString(this.purchaseDate()),
-      currency: this.currency().trim().toUpperCase(),
       purchasePrice: this.purchasePrice(),
       freightCost: this.freightCost(),
       status: this.status(),
@@ -238,6 +239,9 @@ export class BatchDrawerStore {
 
   resetClosedState(): void {
     this.initialSnapshot.set('');
+    this.batchMetrics.set(null);
+    this.metricsError.set(null);
+    this.isLoadingMetrics.set(false);
   }
 
   onDiscardChanges(): void {
@@ -252,6 +256,7 @@ export class BatchDrawerStore {
       this.freshBatch.set(null);
       this.initForm(currentBatch);
       this.loadBatchProducts(bId);
+      this.loadBatchMetrics(bId);
 
       this.isLoadingDetails.set(true);
       this.batchService.getBatchById(bId).subscribe({
@@ -268,6 +273,8 @@ export class BatchDrawerStore {
     } else {
       this.freshBatch.set(null);
       this.batchProducts.set([]);
+      this.batchMetrics.set(null);
+      this.metricsError.set(null);
       this.initForm(null);
     }
   }
@@ -325,27 +332,13 @@ export class BatchDrawerStore {
   }
 
   getFinancialStatusSeverity(status: string): 'success' | 'warn' | 'info' | 'secondary' {
-    switch (status) {
-      case 'RECUPERADO':
-        return 'success';
-      case 'CASI_TABLAS':
-        return 'warn';
-      case 'EN_RECUPERACION':
-        return 'info';
-      default:
-        return 'secondary';
-    }
+    return getBatchFinancialStatusInfo(status).severity;
   }
 
   getFinancialStatusLabel(status: string): string {
     const found = this.financialStatuses().find(f => String(f.value) === status);
     if (found) return found.label;
-    const fallbackMap: Record<string, string> = {
-      RECUPERADO: 'RECUPERADO',
-      CASI_TABLAS: 'CASI TABLAS',
-      EN_RECUPERACION: 'EN RECUPERACIÓN'
-    };
-    return fallbackMap[status] || status || 'EN RECUPERACIÓN';
+    return getBatchFinancialStatusInfo(status).label;
   }
 
   saveBatch(closeAfterSave = true): void {
@@ -374,7 +367,6 @@ export class BatchDrawerStore {
         provider: this.provider().trim() || null,
         batch_type: this.batchType().trim() || null,
         purchase_date: dateIso,
-        currency: this.currency() || 'BOB',
         purchase_price: this.isPurchasePriceDisabled() ? 0 : (this.purchasePrice() || 0),
         freight_cost: this.freightCost() || 0,
         total_cost: this.calculatedTotalCost(),
@@ -431,7 +423,6 @@ export class BatchDrawerStore {
         provider: this.provider().trim() || null,
         batch_type: this.batchType().trim() || null,
         purchase_date: dateIso,
-        currency: this.currency() || 'BOB',
         purchase_price: this.isPurchasePriceDisabled() ? undefined : (this.purchasePrice() || 0),
         freight_cost: this.freightCost() || 0,
         total_cost: this.calculatedTotalCost(),
@@ -456,6 +447,7 @@ export class BatchDrawerStore {
           if (!closeAfterSave) {
             this.freshBatch.set(updated);
             this.initForm(updated);
+            this.loadBatchMetrics(updated.id);
           }
           this.callbacks.onSaved?.(updated, closeAfterSave);
         },
@@ -514,6 +506,7 @@ export class BatchDrawerStore {
         this.freshBatch.set(updated);
         this.initForm(updated);
         this.loadBatchProducts(current.id);
+        this.loadBatchMetrics(current.id);
         this.messageService.add({
           severity: 'success',
           summary: 'Caja Recalculada',
@@ -561,6 +554,7 @@ export class BatchDrawerStore {
             this.freshBatch.set(updated);
             this.initForm(updated);
             this.loadBatchProducts(current.id);
+            this.loadBatchMetrics(current.id);
             this.messageService.add({
               severity: 'success',
               summary: 'Costos Prorrateados',
@@ -593,6 +587,22 @@ export class BatchDrawerStore {
       error: err => {
         this.logger.error('Error fetching batch products', err, 'BatchDrawerStore');
         this.isLoadingProducts.set(false);
+      }
+    });
+  }
+
+  loadBatchMetrics(bId: string): void {
+    this.isLoadingMetrics.set(true);
+    this.metricsError.set(null);
+    this.batchService.getBatchMetrics(bId).subscribe({
+      next: metrics => {
+        this.batchMetrics.set(metrics);
+        this.isLoadingMetrics.set(false);
+      },
+      error: err => {
+        this.logger.error('Error fetching batch metrics', err, 'BatchDrawerStore');
+        this.metricsError.set(err?.error?.detail || 'No se pudieron cargar las métricas financieras de esta caja.');
+        this.isLoadingMetrics.set(false);
       }
     });
   }

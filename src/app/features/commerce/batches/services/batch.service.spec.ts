@@ -11,6 +11,8 @@ import { LoggerService } from '@core/services/logger.service';
 import {
   Batch,
   BatchCreatePayload,
+  BatchMetrics,
+  BatchPortfolioReport,
   BatchUpdatePayload
 } from '../models/batch.model';
 import { BatchService } from './batch.service';
@@ -79,26 +81,44 @@ describe('BatchService', () => {
     expect(service).toBeTruthy();
   });
 
-  it('should fetch batches with query params', () => {
+  it('should fetch batches with query params including round and status filters', () => {
     service
-      .getBatches({ offset: 0, limit: 15, search: 'ATAUD', sort_by: 'code', sort_order: 'asc' })
+      .getBatches({
+        offset: 0,
+        limit: 15,
+        search: 'ATAUD',
+        sort_by: 'code',
+        sort_order: 'asc',
+        investment_round_id: 'rnd-2',
+        status: 'active',
+        financial_status: 'EN_RECUPERACION'
+      })
       .subscribe(res => {
         expect(res).toEqual([sampleBatch]);
       });
 
     const req = httpMock.expectOne(
-      'http://localhost:8000/api/commerce/batches/?offset=0&limit=15&search=ATAUD&sort_by=code&sort_order=asc'
+      'http://localhost:8000/api/commerce/batches/?offset=0&limit=15&search=ATAUD&sort_by=code&sort_order=asc&investment_round_id=rnd-2&status=active&financial_status=EN_RECUPERACION'
     );
     expect(req.request.method).toBe('GET');
     req.flush([sampleBatch]);
   });
 
-  it('should fetch batches count without pagination parameters', () => {
-    service.getBatchesCount({ search: 'ATAUD' }).subscribe(total => {
-      expect(total).toBe(10);
-    });
+  it('should fetch batches count with search and filter parameters without pagination parameters', () => {
+    service
+      .getBatchesCount({
+        search: 'ATAUD',
+        investment_round_id: 'rnd-2',
+        status: 'active',
+        financial_status: 'EN_RECUPERACION'
+      })
+      .subscribe(total => {
+        expect(total).toBe(10);
+      });
 
-    const req = httpMock.expectOne('http://localhost:8000/api/commerce/batches/count?search=ATAUD');
+    const req = httpMock.expectOne(
+      'http://localhost:8000/api/commerce/batches/count?search=ATAUD&investment_round_id=rnd-2&status=active&financial_status=EN_RECUPERACION'
+    );
     expect(req.request.method).toBe('GET');
     req.flush({ total: 10 });
   });
@@ -205,12 +225,100 @@ describe('BatchService', () => {
     service.getBatchCatalogs().subscribe(catalogs => {
       expect(catalogs.investmentRounds.length).toBe(1);
       expect(catalogs.statuses.length).toBe(3);
-      expect(catalogs.financialStatuses.length).toBe(2);
+      expect(catalogs.financialStatuses.length).toBe(3);
     });
 
     expect(mockCatalogService.getBulkCatalogs).toHaveBeenCalledWith({
       commerce_investment_rounds: {}
     });
+  });
+
+  it('should fetch batch metrics by ID', () => {
+    const mockMetrics: BatchMetrics = {
+      id: '01a1b8dc-ddb0-71f4-bbec-6966db6633ef',
+      code: 'ATAUD-02',
+      name: 'Caja Ataúd 2 - Mixto',
+      round_code: 'RONDA-01',
+      round_name: 'Ronda Inicial',
+      days_in_inventory: 24,
+      total_cost: 3800,
+      unit_cost: 84.44,
+      financial_status: 'EN_RECUPERACION',
+      currency: 'BOB',
+      collected_amount: 2100,
+      pending_amount: 300,
+      committed_sales_amount: 2400,
+      cash_balance: -1700,
+      committed_balance: -1400,
+      recovery_progress_percent: 55.26,
+      remaining_to_breakeven: 1700,
+      realized_cogs: 1200,
+      realized_gross_profit: 900,
+      realized_gross_margin_percent: 42.86,
+      initial_items_count: 50,
+      merma_items_count: 5,
+      sellable_items_count: 45,
+      available_items: 28,
+      sold_items: 15,
+      courtesy_items: 2,
+      courtesy_cost: 168.88,
+      remaining_stock_min_value: 2800,
+      projected_total_min_revenue: 5200,
+      projected_min_net_profit: 1400,
+      projected_min_roi_percent: 36.84,
+      remaining_stock_published_value: 3500,
+      projected_total_published_revenue: 5900,
+      projected_published_net_profit: 2100,
+      projected_published_roi_percent: 55.26
+    };
+
+    service.getBatchMetrics('01a1b8dc-ddb0-71f4-bbec-6966db6633ef').subscribe(res => {
+      expect(res).toEqual(mockMetrics);
+    });
+
+    const req = httpMock.expectOne(
+      'http://localhost:8000/api/commerce/batches/01a1b8dc-ddb0-71f4-bbec-6966db6633ef/metrics'
+    );
+    expect(req.request.method).toBe('GET');
+    req.flush(mockMetrics);
+  });
+
+  it('should fetch portfolio metrics with optional filters', () => {
+    const mockReport: BatchPortfolioReport = {
+      summary: {
+        total_batches: 1,
+        recovered_batches: 0,
+        near_breakeven_batches: 0,
+        in_recovery_batches: 1,
+        total_cost: 3800,
+        collected_amount: 2100,
+        pending_amount: 300,
+        recovery_progress_percent: 55.26,
+        available_items: 28,
+        remaining_stock_min_value: 2800,
+        remaining_stock_published_value: 3500
+      },
+      items: []
+    };
+
+    service
+      .getPortfolioMetrics({
+        investment_round_id: 'rnd-1',
+        status: 'active',
+        financial_status: 'EN_RECUPERACION',
+        search: 'ATAUD',
+        sort_by: 'code',
+        sort_order: 'asc'
+      })
+      .subscribe(res => {
+        expect(res).toEqual(mockReport);
+      });
+
+    const req = httpMock.expectOne(
+      'http://localhost:8000/api/commerce/batches/portfolio-metrics?investment_round_id=rnd-1&status=active&financial_status=EN_RECUPERACION&search=ATAUD&sort_by=code&sort_order=asc'
+    );
+    expect(req.request.method).toBe('GET');
+    req.flush(mockReport);
   });
 });
 

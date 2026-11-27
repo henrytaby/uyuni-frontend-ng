@@ -74,7 +74,7 @@ export function getRoundStatusInfo(status: string): RoundStatusInfo {
       };
     case 'NEAR_BREAKEVEN':
       return {
-        label: 'Próximo a Break-Even (≥80%)',
+        label: 'Próximo a Recuperar (≥80%)',
         badgeClass: 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800',
         dotClass: 'bg-amber-500',
         icon: 'pi pi-exclamation-circle',
@@ -82,7 +82,7 @@ export function getRoundStatusInfo(status: string): RoundStatusInfo {
       };
     case 'RECOVERED':
       return {
-        label: 'Break-Even (≥100%)',
+        label: 'Recuperado (≥100%)',
         badgeClass: 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800',
         dotClass: 'bg-emerald-500',
         icon: 'pi pi-check-circle',
@@ -94,7 +94,7 @@ export function getRoundStatusInfo(status: string): RoundStatusInfo {
         badgeClass: 'bg-purple-50 text-purple-700 border-purple-200 dark:bg-purple-950/40 dark:text-purple-300 dark:border-purple-800',
         dotClass: 'bg-purple-500',
         icon: 'pi pi-lock',
-        description: 'Break-even alcanzado y todo el inventario de lotes vendido.'
+        description: 'Capital recuperado y todo el inventario de lotes vendido.'
       };
     case 'CLOSED':
       return {

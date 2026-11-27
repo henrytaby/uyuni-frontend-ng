@@ -42,7 +42,10 @@ describe('BatchFilterService', () => {
       limit: 15,
       search: undefined,
       sort_by: 'code',
-      sort_order: 'asc'
+      sort_order: 'asc',
+      investment_round_id: undefined,
+      status: undefined,
+      financial_status: undefined
     });
   });
 
@@ -60,20 +63,32 @@ describe('BatchFilterService', () => {
       limit: 15,
       search: 'ATAUD-01',
       sort_by: 'name',
-      sort_order: 'desc'
+      sort_order: 'desc',
+      investment_round_id: undefined,
+      status: undefined,
+      financial_status: undefined
     });
   });
 
-  it('should fallback search to financial_status or status when explicit search is empty', () => {
+  it('should include investment_round_id, status and financial_status explicitly', () => {
     const filterState: BatchFilterState = {
-      selectedStatus: null,
+      selectedStatus: 'active',
       selectedFinancialStatus: 'EN_RECUPERACION',
-      selectedRound: null
+      selectedRound: 'rnd-02'
     };
 
-    const params = service.buildParams(filterState, '', 0, 10);
+    const params = service.buildParams(filterState, '  ATAUD  ', 0, 10);
 
-    expect(params.search).toBe('EN_RECUPERACION');
+    expect(params).toEqual({
+      offset: 0,
+      limit: 10,
+      search: 'ATAUD',
+      sort_by: undefined,
+      sort_order: undefined,
+      investment_round_id: 'rnd-02',
+      status: 'active',
+      financial_status: 'EN_RECUPERACION'
+    });
   });
 });
 

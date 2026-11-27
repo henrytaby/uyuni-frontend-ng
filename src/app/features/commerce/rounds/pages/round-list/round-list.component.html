@@ -46,7 +46,7 @@
       <div>
         <span class="text-[11px] font-medium text-gray-500 dark:text-gray-400 block">Salud Financiera</span>
         <div class="flex items-center gap-2 mt-0.5 text-xs font-semibold">
-          <span class="text-emerald-600 dark:text-emerald-400">{{ roundsRecovered() }} Break-Even</span>
+          <span class="text-emerald-600 dark:text-emerald-400">{{ roundsRecovered() }} Recuperadas</span>
           <span class="text-gray-300 dark:text-gray-600">|</span>
           <span class="text-sky-600 dark:text-sky-400">{{ roundsInRecovery() }} En Recuperación</span>
         </div>
@@ -162,7 +162,7 @@
                 variant="text"
                 size="small"
                 (onClick)="recalculateRound(rnd)"
-                pTooltip="Recalcular Break-Even" />
+                pTooltip="Recalcular Punto de Equilibrio" />
               <p-button
                 icon="pi pi-pencil"
                 severity="secondary"
