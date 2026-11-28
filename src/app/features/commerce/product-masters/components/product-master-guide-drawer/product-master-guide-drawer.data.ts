@@ -105,9 +105,9 @@ export const PRODUCT_GUIDE_STOCK_CARDS: ProductGuideCard[] = [
 export const PRODUCT_GUIDE_MARKETING_ITEMS: ProductGuideChecklistItem[] = [
   {
     key: 'has_video',
-    name: '1. Video Comercial',
-    whereConfigured: 'Pestaña Marketing y Redes (en ficha)',
-    whyItMatters: 'Indica si el producto ya cuenta con video corto listo para TikTok, Reels o demostración por WhatsApp.'
+    name: '1. Video Comercial (Automático)',
+    whereConfigured: 'Videos del Producto en Marketing y Redes',
+    whyItMatters: 'Se sincroniza automáticamente al agregar o eliminar enlaces en Videos del Producto (YouTube, Shorts, TikTok, Instagram, Facebook o MP4) y habilita el filtro Video Comercial.'
   },
   {
     key: 'is_published_marketplace',

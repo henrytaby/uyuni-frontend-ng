@@ -117,7 +117,6 @@ describe('ProductDrawerComponent', () => {
     merma_quantity: 1,
     available_quantity: 5,
     status: 'AVAILABLE',
-    physical_condition: 'OPERATIONAL',
     defect_detail: null,
     is_reviewed: true,
     master_product_id: 'master-001',
@@ -283,14 +282,6 @@ describe('ProductDrawerComponent', () => {
       component.soldQuantity.set(6);
       component.initialQuantity.set(4);
       expect(component.quantityValidation().isValid).toBe(false);
-    });
-
-    it('should auto-switch physicalCondition to DAMAGED_SCRAP when merma equals initial', () => {
-      component.initialQuantity.set(5);
-      component.physicalCondition.set('OPERATIONAL');
-
-      component.onMermaQuantityChange(5);
-      expect(component.physicalCondition()).toBe('DAMAGED_SCRAP');
     });
   });
 

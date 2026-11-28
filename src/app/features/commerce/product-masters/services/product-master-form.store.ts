@@ -1,5 +1,7 @@
 import { computed, inject, Injectable, signal } from '@angular/core';
 
+import { ProductWhatsAppShareData } from '@shared/utils/video-embed.utils';
+
 import {
   ProductImage,
   ProductMaster,
@@ -65,6 +67,28 @@ export class ProductMasterFormStore {
   // Enlaces externos (sincronizados con app-product-master-links)
   readonly referenceLinks = signal<ProductMasterExternalLink[]>([]);
   readonly marketplaceLinks = signal<ProductMasterExternalLink[]>([]);
+  readonly videoLinks = signal<ProductMasterExternalLink[]>([]);
+
+  readonly primaryVideoLink = computed<ProductMasterExternalLink | null>(() => {
+    const videos = this.videoLinks();
+    if (videos.length === 0) return null;
+    return (
+      videos.find(v => v.is_primary && v.is_public) ??
+      videos.find(v => v.is_primary) ??
+      videos.find(v => v.is_public) ??
+      videos[0]
+    );
+  });
+
+  readonly shareSummary = computed<ProductWhatsAppShareData>(() => {
+    const current = this.currentProduct();
+    return {
+      name: this.name().trim() || current?.name || 'Producto',
+      published_price: this.publishedPrice() || current?.published_price || 0,
+      currency: this.currency() || current?.currency || 'BOB',
+      description: this.description().trim() || current?.description || null
+    };
+  });
 
   // Snapshot para detección de modificaciones sin guardar
   readonly initialFormSnapshot = signal<string>('');
@@ -201,7 +225,7 @@ export class ProductMasterFormStore {
       this.marketingDetails.set(prod.marketing_details || '');
       this.isReviewed.set(prod.is_reviewed ?? false);
       this.isFbVerified.set(prod.is_fb_verified ?? false);
-      this.hasVideo.set(prod.has_video ?? false);
+      this.hasVideo.set(Boolean(prod.has_video) || (prod.video_links?.length ?? 0) > 0);
       this.isPublishedMarketplace.set(prod.is_published_marketplace ?? false);
       this.isWhatsappPublished.set(prod.is_whatsapp_published ?? false);
       this.isActive.set(prod.is_active ?? true);
@@ -214,6 +238,7 @@ export class ProductMasterFormStore {
       this.images.set(catalogImages);
       this.referenceLinks.set(prod.reference_links || []);
       this.marketplaceLinks.set(prod.marketplace_links || []);
+      this.videoLinks.set(prod.video_links || []);
     } else {
       this.itemNumber.set(null);
       this.code.set('');
@@ -242,6 +267,7 @@ export class ProductMasterFormStore {
       this.images.set([]);
       this.referenceLinks.set([]);
       this.marketplaceLinks.set([]);
+      this.videoLinks.set([]);
     }
 
     this.initialFormSnapshot.set(this.getFormSnapshotString());
@@ -276,7 +302,6 @@ export class ProductMasterFormStore {
       marketing_details: this.marketingDetails().trim() || null,
       is_reviewed: this.isReviewed(),
       is_fb_verified: this.isFbVerified(),
-      has_video: this.hasVideo(),
       is_published_marketplace: this.isPublishedMarketplace(),
       is_whatsapp_published: this.isWhatsappPublished(),
       is_active: this.isActive()
@@ -305,7 +330,6 @@ export class ProductMasterFormStore {
       marketing_details: this.marketingDetails().trim() || null,
       is_reviewed: this.isReviewed(),
       is_fb_verified: this.isFbVerified(),
-      has_video: this.hasVideo(),
       is_published_marketplace: this.isPublishedMarketplace(),
       is_whatsapp_published: this.isWhatsappPublished(),
       is_active: this.isActive()
@@ -316,6 +340,22 @@ export class ProductMasterFormStore {
     this.coverImageUrl.set(coverUrl || '');
     if (this.freshProduct()) {
       this.freshProduct.update(p => (p ? { ...p, cover_image_url: coverUrl } : null));
+    }
+  }
+
+  onVideoLinksChanged(links: ProductMasterExternalLink[]): void {
+    this.videoLinks.set(links);
+    const hasVid = links.length > 0;
+    this.hasVideo.set(hasVid);
+    if (this.freshProduct()) {
+      this.freshProduct.update(p =>
+        p ? { ...p, video_links: links, video_links_count: links.length, has_video: hasVid } : null
+      );
+    }
+    if (this.rawProduct()) {
+      this.rawProduct.update(p =>
+        p ? { ...p, video_links: links, video_links_count: links.length, has_video: hasVid } : null
+      );
     }
   }
 

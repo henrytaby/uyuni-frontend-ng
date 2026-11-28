@@ -61,16 +61,8 @@
         </div>
       </p-tab>
 
-      <!-- Tab 2: Condición e Inspección -->
+      <!-- Tab 2: Fotos Reales de Almacén -->
       <p-tab value="2">
-        <div class="flex items-center gap-1.5 py-1">
-          <svg lucideShieldCheck size="14"></svg>
-          <span>Condición e Inspección</span>
-        </div>
-      </p-tab>
-
-      <!-- Tab 3: Fotos Reales de Almacén -->
-      <p-tab value="3">
         <div class="flex items-center gap-1.5 py-1">
           <svg lucideCamera size="14"></svg>
           <span>Fotos Reales</span>
@@ -114,26 +106,16 @@
           [(publishedPrice)]="publishedPrice"
           [(minimumPrice)]="minimumPrice"
           [(costPrice)]="costPrice"
+          [(isReviewed)]="isReviewed"
+          [(defectDetail)]="defectDetail"
           [initialQuantity]="initialQuantity()"
           [mermaQuantity]="mermaQuantity()"
           (initialQuantityChange)="onInitialQuantityChange($event)"
           (mermaQuantityChange)="onMermaQuantityChange($event)"></app-product-pricing-stock-tab>
       </p-tabpanel>
 
-      <!-- TAB 2: CONDICIÓN E INSPECCIÓN -->
+      <!-- TAB 2: FOTOGRAFÍAS REALES DE ALMACÉN -->
       <p-tabpanel value="2" class="p-0!">
-        <app-product-condition-tab
-          [physicalConditions]="physicalConditions()"
-          [calculatedProductStatus]="calculatedProductStatus()"
-          [initialQuantity]="initialQuantity()"
-          [mermaQuantity]="mermaQuantity()"
-          [(physicalCondition)]="physicalCondition"
-          [(isReviewed)]="isReviewed"
-          [(defectDetail)]="defectDetail"></app-product-condition-tab>
-      </p-tabpanel>
-
-      <!-- TAB 3: FOTOGRAFÍAS REALES DE ALMACÉN -->
-      <p-tabpanel value="3" class="p-0!">
         <app-product-real-gallery-tab
           [productId]="currentDisplayProduct()?.id ?? null"
           [productName]="currentDisplayProduct()?.name ?? ''"

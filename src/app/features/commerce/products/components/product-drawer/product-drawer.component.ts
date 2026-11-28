@@ -21,7 +21,6 @@ import {
   LucideCamera,
   LucideDollarSign,
   LucidePackage,
-  LucideShieldCheck,
   LucideTag
 } from '@lucide/angular';
 
@@ -43,7 +42,6 @@ import {
   ProductUpdatePayload
 } from '../../models/product.model';
 import { ProductService } from '../../services/product.service';
-import { ProductConditionTabComponent } from '../product-condition-tab/product-condition-tab.component';
 import { ProductMasterBatchTabComponent } from '../product-master-batch-tab/product-master-batch-tab.component';
 import { ProductPricingStockTabComponent } from '../product-pricing-stock-tab/product-pricing-stock-tab.component';
 import { ProductRealGalleryTabComponent } from '../product-real-gallery-tab/product-real-gallery-tab.component';
@@ -58,7 +56,6 @@ import { ProductRealGalleryTabComponent } from '../product-real-gallery-tab/prod
     FormDrawerComponent,
     ProductMasterBatchTabComponent,
     ProductPricingStockTabComponent,
-    ProductConditionTabComponent,
     ProductRealGalleryTabComponent,
     Tabs,
     TabList,
@@ -70,7 +67,6 @@ import { ProductRealGalleryTabComponent } from '../product-real-gallery-tab/prod
     LucideTag,
     LucideDollarSign,
     LucidePackage,
-    LucideShieldCheck,
     LucideCamera
   ],
   templateUrl: './product-drawer.component.html',
@@ -93,7 +89,6 @@ export class ProductDrawerComponent {
   readonly masterProducts = input<CatalogItem[]>([]);
   readonly batches = input<CatalogItem[]>([]);
   readonly statuses = input<CatalogItem[]>([]);
-  readonly physicalConditions = input<CatalogItem[]>([]);
 
   // Outputs
   readonly productSaved = output<Product>();
@@ -131,7 +126,6 @@ export class ProductDrawerComponent {
   readonly initialQuantity = signal<number>(1);
   readonly soldQuantity = signal<number>(0); // Read-only
   readonly mermaQuantity = signal<number>(0);
-  readonly physicalCondition = signal<string>('OPERATIONAL');
   readonly defectDetail = signal<string>('');
   readonly isReviewed = signal<boolean>(false);
 
@@ -148,7 +142,6 @@ export class ProductDrawerComponent {
       minimumPrice: this.minimumPrice(),
       initialQuantity: this.initialQuantity(),
       mermaQuantity: this.mermaQuantity(),
-      physicalCondition: this.physicalCondition(),
       defectDetail: this.defectDetail().trim(),
       isReviewed: this.isReviewed()
     });
@@ -441,23 +434,14 @@ export class ProductDrawerComponent {
     }
   }
 
-  // Dynamic Rule 5: Auto switch to DAMAGED_SCRAP if merma total
   onInitialQuantityChange(qty: number | null): void {
     const val = qty ?? 1;
     this.initialQuantity.set(val);
-    const merma = this.mermaQuantity();
-    if (merma >= val && val > 0) {
-      this.physicalCondition.set('DAMAGED_SCRAP');
-    }
   }
 
   onMermaQuantityChange(qty: number | null): void {
     const val = qty ?? 0;
     this.mermaQuantity.set(val);
-    const init = this.initialQuantity();
-    if (val >= init && init > 0) {
-      this.physicalCondition.set('DAMAGED_SCRAP');
-    }
   }
 
   private initForm(prod: Product | null): void {
@@ -471,7 +455,6 @@ export class ProductDrawerComponent {
       this.initialQuantity.set(prod.initial_quantity ?? 1);
       this.soldQuantity.set(prod.sold_quantity ?? 0);
       this.mermaQuantity.set(prod.merma_quantity ?? 0);
-      this.physicalCondition.set(prod.physical_condition || 'OPERATIONAL');
       this.defectDetail.set(prod.defect_detail || '');
       this.isReviewed.set(prod.is_reviewed ?? false);
 
@@ -506,7 +489,6 @@ export class ProductDrawerComponent {
       this.initialQuantity.set(1);
       this.soldQuantity.set(0);
       this.mermaQuantity.set(0);
-      this.physicalCondition.set('OPERATIONAL');
       this.defectDetail.set('');
       this.isReviewed.set(false);
       this.selectedBatch.set(null);
@@ -547,7 +529,6 @@ export class ProductDrawerComponent {
       merma_quantity: this.mermaQuantity(),
       available_quantity: this.calculatedAvailableQuantity(),
       status: this.calculatedProductStatus().value,
-      physical_condition: this.physicalCondition(),
       defect_detail: this.defectDetail().trim() || null,
       is_reviewed: this.isReviewed()
     };

@@ -38,6 +38,7 @@ describe('ProductMasterFilterService', () => {
       selectedStorageLocation: 'loc-uuid-2',
       selectedActivo: true,
       selectedStockStatus: 'out_of_stock',
+      selectedHasVideo: true,
       selectedWhatsappPublished: false,
       selectedReviewed: true
     };
@@ -54,6 +55,7 @@ describe('ProductMasterFilterService', () => {
       storage_location_id: 'loc-uuid-2',
       is_active: true,
       stock_status: 'out_of_stock',
+      has_video: true,
       is_whatsapp_published: false,
       is_reviewed: true
     });
@@ -78,6 +80,7 @@ describe('ProductMasterFilterService', () => {
       storage_location_id: undefined,
       is_active: undefined,
       stock_status: undefined,
+      has_video: undefined,
       is_whatsapp_published: undefined,
       is_reviewed: undefined
     });

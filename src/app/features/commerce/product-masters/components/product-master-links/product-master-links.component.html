@@ -1,69 +1,192 @@
-<div class="border border-gray-200 dark:border-gray-700/80 rounded-xl p-3 bg-white dark:bg-gray-900 shadow-2xs">
-  
+<div class="border border-gray-200 dark:border-gray-700/80 rounded-xl p-2.5 sm:p-3 bg-white dark:bg-gray-900 shadow-2xs">
+
   <!-- Header de la Sección -->
-  <div class="flex items-center justify-between pb-2 mb-3 border-b border-gray-100 dark:border-gray-800">
-    <div class="flex items-center gap-2">
+  <div class="flex items-center justify-between gap-2 pb-2 mb-2.5 border-b border-gray-100 dark:border-gray-800">
+    <div class="flex items-center gap-2 min-w-0">
       <div class="w-7 h-7 rounded-lg flex items-center justify-center shrink-0"
-           [ngClass]="isMarketplace() 
-             ? 'bg-blue-500/10 text-blue-600 dark:text-blue-400' 
-             : 'bg-brand-500/10 text-brand-600 dark:text-brand-400'">
-        @if (isMarketplace()) {
+           [ngClass]="isVideo()
+             ? 'bg-indigo-500/10 text-indigo-600 dark:text-indigo-400'
+             : isMarketplace()
+               ? 'bg-blue-500/10 text-blue-600 dark:text-blue-400'
+               : 'bg-brand-500/10 text-brand-600 dark:text-brand-400'">
+        @if (isVideo()) {
+          <svg lucideVideo size="15"></svg>
+        } @else if (isMarketplace()) {
           <svg lucideStore size="15"></svg>
         } @else {
           <svg lucideGlobe size="15"></svg>
         }
       </div>
-      <div>
-        <div class="flex items-center gap-2">
+      <div class="min-w-0">
+        <div class="flex items-center gap-2 flex-wrap">
           <span class="text-xs font-bold text-gray-900 dark:text-gray-100">
             {{ title() }}
           </span>
           <span class="px-1.5 py-0.2 rounded-full text-[10px] font-bold"
-                [ngClass]="isMarketplace()
-                  ? 'bg-blue-500/10 text-blue-600 dark:text-blue-400'
-                  : 'bg-brand-500/10 text-brand-600 dark:text-brand-400'">
+                [ngClass]="isVideo()
+                  ? 'bg-indigo-500/10 text-indigo-600 dark:text-indigo-400'
+                  : isMarketplace()
+                    ? 'bg-blue-500/10 text-blue-600 dark:text-blue-400'
+                    : 'bg-brand-500/10 text-brand-600 dark:text-brand-400'">
             {{ links().length }}
           </span>
+          @if (isVideo() && mode() === 'edit') {
+            <span class="px-1.5 py-0.2 rounded-full text-[10px] font-semibold border"
+                  [ngClass]="links().length > 0
+                    ? 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-400 dark:border-emerald-800'
+                    : 'bg-gray-100 text-gray-500 border-gray-200 dark:bg-gray-800 dark:text-gray-400 dark:border-gray-700'"
+                  pTooltip="Sincronizado automáticamente por el servidor al agregar o eliminar videos"
+                  tooltipPosition="top">
+              {{ links().length > 0 ? 'Con video (Auto)' : 'Sin video' }}
+            </span>
+          }
         </div>
         <p class="text-[11px] text-gray-400 dark:text-gray-500 line-clamp-1">
           {{ subtitle() }}
         </p>
       </div>
     </div>
+
+    @if (isVideo()) {
+      <button
+        type="button"
+        (click)="toggleVideoGuide()"
+        [attr.aria-expanded]="showVideoGuide()"
+        class="inline-flex items-center gap-1 px-2 py-1 rounded-md border text-[11px] font-semibold transition-colors cursor-pointer shrink-0"
+        [ngClass]="showVideoGuide()
+          ? 'bg-indigo-600 text-white border-indigo-600 dark:bg-indigo-500 dark:border-indigo-500'
+          : 'bg-gray-50 hover:bg-indigo-50 text-gray-600 hover:text-indigo-700 border-gray-200 hover:border-indigo-200 dark:bg-gray-800 dark:hover:bg-indigo-950/50 dark:text-gray-300 dark:hover:text-indigo-300 dark:border-gray-700'"
+        pTooltip="Ver prioridad recomendada, ejemplos de links y cómo copiarlos"
+        tooltipPosition="top">
+        <svg lucideCircleQuestionMark size="13"></svg>
+        <span>Guía de links</span>
+      </button>
+    }
   </div>
+
+  <!-- Mini-Guía Desplegable para Videos (oculta por defecto para mantener alta densidad) -->
+  @if (isVideo() && showVideoGuide()) {
+    <div class="mb-2.5 p-2.5 rounded-lg border border-indigo-200 dark:border-indigo-800/70 bg-indigo-50/40 dark:bg-indigo-950/20 text-xs space-y-2">
+      <div class="flex items-center justify-between gap-2 pb-1.5 border-b border-indigo-200/60 dark:border-indigo-800/50">
+        <span class="font-bold text-indigo-900 dark:text-indigo-200 flex items-center gap-1.5">
+          <svg lucideInfo size="13" class="text-indigo-600 dark:text-indigo-400 shrink-0"></svg>
+          <span>Guía rápida: cómo y dónde subir videos (por prioridad)</span>
+        </span>
+        <button
+          type="button"
+          (click)="showVideoGuide.set(false)"
+          class="p-0.5 rounded text-indigo-600/70 hover:text-indigo-900 dark:text-indigo-300 dark:hover:text-indigo-100 cursor-pointer"
+          aria-label="Cerrar guía de links"
+          pTooltip="Ocultar guía">
+          <svg lucideX size="13"></svg>
+        </button>
+      </div>
+
+      <!-- Prioridad de plataformas -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-[11px]">
+        <div class="p-2 rounded-md bg-white/90 dark:bg-gray-900/80 border border-emerald-200 dark:border-emerald-800/60">
+          <div class="flex items-center justify-between gap-1 mb-0.5">
+            <span class="font-bold text-emerald-800 dark:text-emerald-300">1° YouTube / Shorts (Recomendado)</span>
+            <span class="px-1 py-0.2 rounded text-[9px] font-bold bg-emerald-100 text-emerald-800 dark:bg-emerald-900/50 dark:text-emerald-300">Gratis · Rápido</span>
+          </div>
+          <p class="m-0 text-gray-600 dark:text-gray-300 leading-snug">
+            Súbelo como <strong>Público</strong> o <strong>No listado</strong>. Usa <em>Compartir → Copiar vínculo</em>.
+          </p>
+          <span class="block mt-1 font-mono text-[10px] text-gray-500 dark:text-gray-400 truncate">
+            Ej: https://youtu.be/abc123 o /shorts/abc123
+          </span>
+        </div>
+
+        <div class="p-2 rounded-md bg-white/90 dark:bg-gray-900/80 border border-indigo-200 dark:border-indigo-800/60">
+          <div class="flex items-center justify-between gap-1 mb-0.5">
+            <span class="font-bold text-indigo-800 dark:text-indigo-300">2° MP4 directo en CDN (Sin logos)</span>
+            <span class="px-1 py-0.2 rounded text-[9px] font-bold bg-indigo-100 text-indigo-800 dark:bg-indigo-900/50 dark:text-indigo-300">Reproductor limpio</span>
+          </div>
+          <p class="m-0 text-gray-600 dark:text-gray-300 leading-snug">
+            Ideal desde Cloudflare R2 o Cloudinary (720p, 15–30s). Enlace público directo terminado en <code class="font-mono">.mp4</code>.
+          </p>
+          <span class="block mt-1 font-mono text-[10px] text-gray-500 dark:text-gray-400 truncate">
+            Ej: https://cdn.tu-dominio.com/demo.mp4
+          </span>
+        </div>
+
+        <div class="p-2 rounded-md bg-white/90 dark:bg-gray-900/80 border border-gray-200 dark:border-gray-700">
+          <div class="flex items-center justify-between gap-1 mb-0.5">
+            <span class="font-bold text-gray-800 dark:text-gray-200">3° TikTok / Vimeo (Embebido)</span>
+            <span class="px-1 py-0.2 rounded text-[9px] font-semibold bg-gray-100 text-gray-600 dark:bg-gray-800 dark:text-gray-300">Opcional</span>
+          </div>
+          <p class="m-0 text-gray-600 dark:text-gray-300 leading-snug">
+            En TikTok usa <em>Compartir → Copiar enlace</em> (mejor URL completa del video, no links acortados si es posible).
+          </p>
+          <span class="block mt-1 font-mono text-[10px] text-gray-500 dark:text-gray-400 truncate">
+            Ej: https://www.tiktok.com/@usuario/video/123...
+          </span>
+        </div>
+
+        <div class="p-2 rounded-md bg-white/90 dark:bg-gray-900/80 border border-amber-200 dark:border-amber-800/60">
+          <div class="flex items-center justify-between gap-1 mb-0.5">
+            <span class="font-bold text-amber-800 dark:text-amber-300">4° Instagram Reel / Facebook</span>
+            <span class="px-1 py-0.2 rounded text-[9px] font-semibold bg-amber-100 text-amber-800 dark:bg-amber-900/50 dark:text-amber-300">Respaldo</span>
+          </div>
+          <p class="m-0 text-gray-600 dark:text-gray-300 leading-snug">
+            Meta puede pedir inicio de sesión o abrir fuera (<code class="font-mono">fb.watch</code>). Usa el botón <em>Compartir → Copiar enlace</em>.
+          </p>
+          <span class="block mt-1 font-mono text-[10px] text-gray-500 dark:text-gray-400 truncate">
+            Ej: https://www.instagram.com/reel/CxYz.../
+          </span>
+        </div>
+      </div>
+
+      <!-- Flujo de 3 pasos -->
+      <div class="flex flex-wrap items-center gap-x-3 gap-y-1 pt-1 text-[11px] text-indigo-900/80 dark:text-indigo-200/80">
+        <span><strong>1.</strong> Pega el link normal (no busques código <code class="font-mono">embed</code>, se convierte solo).</span>
+        <span><strong>2.</strong> Agrega etiqueta (ej. <em>Demo Uso</em>) y elige <em>Público</em> o <em>Privado</em>.</span>
+        <span><strong>3.</strong> Marca con <strong>★</strong> el video principal y usa <strong>↑ ↓</strong> o arrastra para ordenar.</span>
+      </div>
+    </div>
+  }
 
   <!-- MODO CREACIÓN (Ficha aún no guardada en base de datos) -->
   @if (mode() === 'create') {
-    <div class="p-3 rounded-lg bg-gray-50 dark:bg-gray-800/50 border border-gray-200 dark:border-gray-700 text-xs">
-      <div class="flex items-start gap-2 mb-2 text-gray-600 dark:text-gray-300">
-        <svg lucideInfo size="14" class="text-brand-600 dark:text-brand-400 shrink-0 mt-0.5"></svg>
+    @if (isVideo()) {
+      <div class="p-3 rounded-lg bg-gray-50 dark:bg-gray-800/50 border border-gray-200 dark:border-gray-700 text-xs flex items-start gap-2 text-gray-600 dark:text-gray-300">
+        <svg lucideInfo size="14" class="text-indigo-600 dark:text-indigo-400 shrink-0 mt-0.5"></svg>
         <span>
-          Al guardar la ficha maestra, este enlace se registrará automáticamente como la 
-          <strong>{{ isMarketplace() ? 'publicación activa principal' : 'fuente de referencia principal' }}</strong>. 
-          Posteriormente podrá añadir múltiples publicaciones o enlaces adicionales.
+          Guarde primero la ficha maestra para habilitar el registro de videos (YouTube, Shorts, TikTok, Instagram Reel, Facebook o MP4) y su visor embebido. El indicador <strong class="font-semibold">Con Video</strong> se sincroniza automáticamente.
         </span>
       </div>
-      <div>
-        <label [for]="isMarketplace() ? 'init_mkt_url' : 'init_ref_url'" class="block font-semibold text-gray-700 dark:text-gray-300 mb-1">
-          {{ isMarketplace() ? 'URL de Publicación en Marketplace' : 'URL de Referencia Externa' }}
-        </label>
-        <div class="flex items-center gap-2">
-          <input
-            [id]="isMarketplace() ? 'init_mkt_url' : 'init_ref_url'"
-            pInputText
-            [ngModel]="initialUrl()"
-            (ngModelChange)="initialUrl.set($event)"
-            [placeholder]="isMarketplace() ? 'https://www.facebook.com/marketplace/item/...' : 'https://www.amazon.es/... o https://es.aliexpress.com/...'"
-            class="w-full text-xs" />
+    } @else {
+      <div class="p-3 rounded-lg bg-gray-50 dark:bg-gray-800/50 border border-gray-200 dark:border-gray-700 text-xs">
+        <div class="flex items-start gap-2 mb-2 text-gray-600 dark:text-gray-300">
+          <svg lucideInfo size="14" class="text-brand-600 dark:text-brand-400 shrink-0 mt-0.5"></svg>
+          <span>
+            Al guardar la ficha maestra, este enlace se registrará automáticamente como la
+            <strong>{{ isMarketplace() ? 'publicación activa principal' : 'fuente de referencia principal' }}</strong>.
+            Posteriormente podrá añadir múltiples publicaciones o enlaces adicionales.
+          </span>
+        </div>
+        <div>
+          <label [for]="isMarketplace() ? 'init_mkt_url' : 'init_ref_url'" class="block font-semibold text-gray-700 dark:text-gray-300 mb-1">
+            {{ isMarketplace() ? 'URL de Publicación en Marketplace' : 'URL de Referencia Externa' }}
+          </label>
+          <div class="flex items-center gap-2">
+            <input
+              [id]="isMarketplace() ? 'init_mkt_url' : 'init_ref_url'"
+              pInputText
+              [ngModel]="initialUrl()"
+              (ngModelChange)="initialUrl.set($event)"
+              [placeholder]="isMarketplace() ? 'https://www.facebook.com/marketplace/item/...' : 'https://www.amazon.es/... o https://es.aliexpress.com/...'"
+              class="w-full text-xs" />
+          </div>
         </div>
       </div>
-    </div>
+    }
   } @else {
     <!-- MODO EDICIÓN: Gestión Completa Multi-Link -->
 
     <!-- Formulario Rápido de Adición -->
-    <div class="p-3 rounded-lg bg-gray-50/80 dark:bg-gray-800/40 border border-gray-200/80 dark:border-gray-700/80 mb-3 text-xs space-y-2.5">
-      
+    <div class="p-2.5 rounded-lg bg-gray-50/80 dark:bg-gray-800/40 border border-gray-200/80 dark:border-gray-700/80 mb-2 text-xs space-y-2">
+
       <!-- Fila 1: Inputs con espacio óptimo (URL y Etiqueta) -->
       <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
         <!-- Input URL -->
@@ -73,9 +196,11 @@
             [ngModel]="newUrl()"
             (ngModelChange)="newUrl.set($event)"
             (keydown.enter)="addLink()"
-            [placeholder]="isMarketplace() 
-              ? 'Pegar URL de publicación (ej. Facebook Marketplace, MercadoLibre)...' 
-              : 'Pegar enlace (Amazon, AliExpress, Alibaba, fabricante)...'"
+            [placeholder]="isVideo()
+              ? 'YouTube, Shorts, TikTok, Instagram Reel, Facebook o MP4'
+              : isMarketplace()
+                ? 'Pegar URL de publicación (ej. Facebook Marketplace, MercadoLibre)...'
+                : 'Pegar enlace (Amazon, AliExpress, Alibaba, fabricante)...'"
             class="w-full text-xs font-mono" />
         </div>
 
@@ -86,44 +211,48 @@
             [ngModel]="newLabel()"
             (ngModelChange)="newLabel.set($event)"
             (keydown.enter)="addLink()"
-            [placeholder]="isMarketplace() ? 'Etiqueta opcional (ej. Liz - La Paz)' : 'Etiqueta opcional (ej. Proveedor Shenzhen)'"
+            [placeholder]="isVideo()
+              ? 'Etiqueta opcional (ej. Demo Uso, Unboxing)'
+              : isMarketplace()
+                ? 'Etiqueta opcional (ej. Liz - La Paz)'
+                : 'Etiqueta opcional (ej. Proveedor Shenzhen)'"
             class="w-full text-xs" />
         </div>
       </div>
 
       <!-- Fila 2: Selector de Visibilidad y Botón de Acción -->
       <div class="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-gray-200/60 dark:border-gray-700/60">
-        
-        <!-- Izquierda: Toggle Público / Privado (o nota informativa) -->
+
+        <!-- Izquierda: Toggle Público / Privado (REFERENCE y VIDEO) -->
         <div class="flex items-center gap-2">
-          @if (isReference()) {
+          @if (supportsPublicToggle()) {
             <button
               type="button"
               (click)="newIsPublic.set(!newIsPublic())"
               class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-md border text-xs font-medium transition-colors cursor-pointer"
-              [ngClass]="newIsPublic() 
-                ? 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-900/30 dark:text-emerald-400 dark:border-emerald-800' 
+              [ngClass]="newIsPublic()
+                ? 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-900/30 dark:text-emerald-400 dark:border-emerald-800'
                 : 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-900/30 dark:text-amber-400 dark:border-amber-800'"
-              [pTooltip]="newIsPublic() ? 'Visible en catálogo para clientes. Clic para cambiar a privado.' : 'Confidencial (solo uso interno). Clic para cambiar a público.'"
+              [pTooltip]="newIsPublic() ? 'Visible en catálogo para clientes. Clic para cambiar a privado.' : 'Oculto en catálogo público (solo uso interno). Clic para cambiar a público.'"
               tooltipPosition="top">
               @if (newIsPublic()) {
                 <svg lucideEye size="13"></svg>
-                <span>Visible en catálogo (Público)</span>
+                <span>{{ isVideo() ? 'Público en catálogo' : 'Visible en catálogo (Público)' }}</span>
               } @else {
                 <svg lucideLock size="13"></svg>
-                <span>Confidencial (Privado)</span>
+                <span>{{ isVideo() ? 'Solo interno (Privado)' : 'Confidencial (Privado)' }}</span>
               }
             </button>
           }
           <span class="text-[10px] text-gray-400 dark:text-gray-500 hidden sm:inline">
-            El portal se detecta automáticamente
+            {{ isVideo() ? 'Detecta reproductor y portal automáticamente' : 'El portal se detecta automáticamente' }}
           </span>
         </div>
 
         <!-- Derecha: Botón Agregar / Publicar -->
         <div class="w-full sm:w-auto">
           <p-button
-            [label]="isMarketplace() ? 'Publicar Enlace' : 'Agregar Enlace'"
+            [label]="isVideo() ? 'Agregar Video' : isMarketplace() ? 'Publicar Enlace' : 'Agregar Enlace'"
             icon="pi pi-plus"
             size="small"
             severity="primary"
@@ -138,33 +267,39 @@
 
     </div>
 
-    <!-- Lista de Enlaces Registrados -->
+    <!-- Lista de Enlaces / Videos Registrados -->
     @if (sortedLinks().length === 0) {
-      <div class="text-center py-4 px-3 border border-dashed border-gray-200 dark:border-gray-700 rounded-lg bg-gray-50/30 dark:bg-gray-800/20">
-        <div class="w-8 h-8 rounded-full bg-gray-100 dark:bg-gray-800 flex items-center justify-center mx-auto mb-1.5 text-gray-400">
-          <svg lucideLink size="16"></svg>
-        </div>
-        <p class="text-xs font-medium text-gray-600 dark:text-gray-300">
-          {{ isMarketplace() ? 'No hay publicaciones registradas aún' : 'No hay enlaces de referencia registrados aún' }}
-        </p>
-        <p class="text-[11px] text-gray-400 mt-0.5">
-          {{ isMarketplace() 
-            ? 'Pegue la URL de la publicación de Facebook Marketplace arriba para llevar el control del equipo.' 
-            : 'Pegue enlaces de Amazon, AliExpress o Alibaba para consultar especificaciones o proveedores.' }}
-        </p>
+      <div class="flex items-center justify-center gap-2 py-2 px-3 border border-dashed border-gray-200 dark:border-gray-700 rounded-lg bg-gray-50/40 dark:bg-gray-800/20 text-xs text-gray-500 dark:text-gray-400">
+        @if (isVideo()) {
+          <svg lucideVideo size="13" class="shrink-0 text-gray-400"></svg>
+        } @else {
+          <svg lucideLink size="13" class="shrink-0 text-gray-400"></svg>
+        }
+        <span>
+          {{ isVideo()
+            ? 'No hay videos registrados aún.'
+            : isMarketplace()
+              ? 'No hay publicaciones registradas aún.'
+              : 'No hay enlaces de referencia registrados aún.' }}
+        </span>
       </div>
     } @else {
-      <div class="flex flex-col gap-1.5">
-        @for (link of sortedLinks(); track link.id) {
+      <div
+        cdkDropList
+        [cdkDropListData]="sortedLinks()"
+        [cdkDropListDisabled]="!canReorder() || isReordering()"
+        (cdkDropListDropped)="onLinkDrop($event)"
+        class="flex flex-col gap-1.5">
+        @for (link of sortedLinks(); track link.id; let idx = $index; let last = $last) {
           @if (editingLinkId() === link.id) {
-            <!-- MODO EDICIÓN EN LÍNEA (Estructura en 2 niveles para máxima ergonomía visual) -->
+            <!-- MODO EDICIÓN EN LÍNEA -->
             <div class="p-3 rounded-lg border border-brand-300 dark:border-brand-700/80 bg-brand-50/25 dark:bg-brand-950/20 shadow-xs text-xs space-y-2.5">
-              
+
               <!-- Cabecera de Edición -->
               <div class="flex items-center justify-between pb-1 border-b border-brand-200/50 dark:border-brand-800/40">
                 <span class="text-xs font-semibold text-brand-700 dark:text-brand-300 flex items-center gap-1.5">
                   <svg lucidePencil size="12"></svg>
-                  {{ isMarketplace() ? 'Editar Publicación' : 'Editar Enlace de Referencia' }}
+                  {{ isVideo() ? 'Editar Video' : isMarketplace() ? 'Editar Publicación' : 'Editar Enlace de Referencia' }}
                 </span>
                 <span class="text-[10px] text-gray-400 font-mono hidden sm:inline">
                   Enter para guardar • Esc para cancelar
@@ -176,7 +311,7 @@
                 <!-- Input URL (7 cols) -->
                 <div class="sm:col-span-7">
                   <label [for]="'edit_url_' + link.id" class="block text-[10px] font-semibold text-gray-600 dark:text-gray-300 mb-1">
-                    {{ isMarketplace() ? 'URL de Publicación' : 'URL de Referencia' }}
+                    {{ isVideo() ? 'URL del Video' : isMarketplace() ? 'URL de Publicación' : 'URL de Referencia' }}
                   </label>
                   <input
                     [id]="'edit_url_' + link.id"
@@ -185,9 +320,11 @@
                     (ngModelChange)="editUrl.set($event)"
                     (keydown.enter)="saveEdit(link)"
                     (keydown.escape)="cancelEdit()"
-                    [placeholder]="isMarketplace() 
-                      ? 'https://www.facebook.com/marketplace/item/...' 
-                      : 'https://www.amazon.es/... o AliExpress...'"
+                    [placeholder]="isVideo()
+                      ? 'YouTube, Shorts, TikTok, Instagram Reel, Facebook o MP4'
+                      : isMarketplace()
+                        ? 'https://www.facebook.com/marketplace/item/...'
+                        : 'https://www.amazon.es/... o AliExpress...'"
                     class="w-full text-xs font-mono" />
                 </div>
 
@@ -203,17 +340,21 @@
                     (ngModelChange)="editLabel.set($event)"
                     (keydown.enter)="saveEdit(link)"
                     (keydown.escape)="cancelEdit()"
-                    [placeholder]="isMarketplace() ? 'ej. Liz - La Paz' : 'ej. Proveedor Shenzhen'"
+                    [placeholder]="isVideo()
+                      ? 'ej. Demo Uso, Unboxing'
+                      : isMarketplace()
+                        ? 'ej. Liz - La Paz'
+                        : 'ej. Proveedor Shenzhen'"
                     class="w-full text-xs" />
                 </div>
               </div>
 
-              <!-- Fila 2: Barra Inferior de Opciones y Botones (Sin solapamientos) -->
+              <!-- Fila 2: Barra Inferior de Opciones y Botones -->
               <div class="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-brand-200/50 dark:border-brand-800/40">
-                
-                <!-- Lado Izquierdo: Toggle Público / Privado (solo en Fuentes de Referencia) -->
+
+                <!-- Lado Izquierdo: Toggle Público / Privado (REFERENCE y VIDEO) -->
                 <div>
-                  @if (isReference()) {
+                  @if (supportsPublicToggle()) {
                     <button
                       type="button"
                       (click)="editIsPublic.set(!editIsPublic())"
@@ -225,10 +366,10 @@
                       tooltipPosition="top">
                       @if (editIsPublic()) {
                         <svg lucideEye size="13"></svg>
-                        <span>Visible en catálogo (Público)</span>
+                        <span>{{ isVideo() ? 'Público en catálogo' : 'Visible en catálogo (Público)' }}</span>
                       } @else {
                         <svg lucideLock size="13"></svg>
-                        <span>Confidencial (Privado)</span>
+                        <span>{{ isVideo() ? 'Solo interno (Privado)' : 'Confidencial (Privado)' }}</span>
                       }
                     </button>
                   } @else {
@@ -271,41 +412,83 @@
 
             </div>
           } @else {
-            <!-- MODO VISUALIZACIÓN NORMAL (Estructura en 2 niveles para máxima claridad en móvil y desktop) -->
+            <!-- MODO VISUALIZACIÓN NORMAL -->
             @let portalInfo = getPortalInfo(link.portal);
-            
-            <div class="p-2.5 rounded-lg border transition-all text-xs"
-                 [ngClass]="link.is_primary 
-                   ? 'bg-amber-50/40 dark:bg-amber-950/20 border-amber-300 dark:border-amber-700/60 shadow-2xs' 
-                   : 'bg-white dark:bg-gray-800/60 border-gray-200 dark:border-gray-700 hover:border-gray-300 dark:hover:border-gray-600'">
-              
-              <!-- Fila Superior: Etiqueta/Título y Enlace a Ancho Completo -->
-              <div class="min-w-0 mb-1.5">
-                <div class="flex items-center gap-1.5 mb-0.5">
-                  <span class="font-semibold text-gray-800 dark:text-gray-200 truncate">
-                    {{ link.label || portalInfo.name }}
-                  </span>
-                  @if (link.created_at) {
-                    <span class="text-[10px] text-gray-400 dark:text-gray-500 shrink-0">
-                      ({{ link.created_at | date:'dd/MM/yy' }})
+            @let playerBadge = getVideoPlayerBadge(link);
+
+            <div
+              cdkDrag
+              [cdkDragDisabled]="!canReorder() || isReordering()"
+              class="p-2.5 rounded-lg border transition-all text-xs"
+              [ngClass]="link.is_primary
+                ? 'bg-amber-50/40 dark:bg-amber-950/20 border-amber-300 dark:border-amber-700/60 shadow-2xs'
+                : 'bg-white dark:bg-gray-800/60 border-gray-200 dark:border-gray-700 hover:border-gray-300 dark:hover:border-gray-600'">
+
+              <!-- Fila Superior: Grip + Etiqueta/Título + Botón Ver Video + Enlace -->
+              <div class="flex items-start gap-2 min-w-0 mb-1.5">
+                @if (canReorder()) {
+                  <button
+                    type="button"
+                    cdkDragHandle
+                    aria-label="Arrastrar para reordenar"
+                    class="mt-0.5 p-0.5 rounded text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 cursor-grab active:cursor-grabbing shrink-0"
+                    pTooltip="Arrastrar para reordenar"
+                    tooltipPosition="top">
+                    <svg lucideGripVertical size="14"></svg>
+                  </button>
+                }
+
+                <div class="min-w-0 flex-1">
+                  <div class="flex items-center justify-between gap-2 mb-0.5">
+                    <div class="flex items-center gap-1.5 min-w-0">
+                      <span class="text-[10px] font-mono text-gray-400 dark:text-gray-500 shrink-0">
+                        #{{ idx + 1 }}
+                      </span>
+                      <span class="font-semibold text-gray-800 dark:text-gray-200 truncate">
+                        {{ link.label || portalInfo.name }}
+                      </span>
+                      @if (link.created_at) {
+                        <span class="text-[10px] text-gray-400 dark:text-gray-500 shrink-0">
+                          ({{ link.created_at | date:'dd/MM/yy' }})
+                        </span>
+                      }
+                    </div>
+
+                    @if (isVideo()) {
+                      <button
+                        type="button"
+                        (click)="openVideoPreview(link)"
+                        class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold bg-indigo-50 text-indigo-700 hover:bg-indigo-100 dark:bg-indigo-950/50 dark:text-indigo-300 dark:hover:bg-indigo-900/60 border border-indigo-200 dark:border-indigo-800 transition-colors cursor-pointer shrink-0"
+                        pTooltip="Abrir reproductor seguro en modal"
+                        tooltipPosition="top">
+                        <svg lucidePlay size="11"></svg>
+                        <span>Ver video</span>
+                      </button>
+                    }
+                  </div>
+
+                  <!-- URL a ancho completo con tooltip -->
+                  @if (isSafeUrl(link.url)) {
+                    <a [href]="link.url"
+                       target="_blank"
+                       rel="noopener noreferrer"
+                       class="text-[11px] text-brand-600 dark:text-brand-400 hover:underline truncate block font-mono"
+                       [pTooltip]="link.url"
+                       tooltipPosition="top">
+                      {{ link.url }}
+                    </a>
+                  } @else {
+                    <span class="text-[11px] text-gray-500 dark:text-gray-400 truncate block font-mono">
+                      {{ link.url }}
                     </span>
                   }
                 </div>
-                <!-- URL a ancho completo con tooltip -->
-                <a [href]="link.url" 
-                   target="_blank" 
-                   rel="noopener noreferrer"
-                   class="text-[11px] text-brand-600 dark:text-brand-400 hover:underline truncate block font-mono"
-                   [pTooltip]="link.url"
-                   tooltipPosition="top">
-                  {{ link.url }}
-                </a>
               </div>
 
               <!-- Fila Inferior: Badges a la izquierda y Acciones a la derecha -->
-              <div class="flex items-center justify-between gap-2 pt-1.5 border-t border-gray-100 dark:border-gray-700/60">
-                
-                <!-- Badges (Portal, Principal, Visibilidad) -->
+              <div class="flex items-center justify-between gap-2 pt-1.5 border-t border-gray-100 dark:border-gray-700/60 flex-wrap">
+
+                <!-- Badges (Portal, Principal, Visibilidad, Tipo Reproductor) -->
                 <div class="flex items-center gap-1.5 flex-wrap">
                   <!-- Badge Portal -->
                   <div class="px-1.5 py-0.5 rounded text-[10px] font-semibold tracking-wide border shrink-0 inline-flex items-center gap-1"
@@ -319,18 +502,18 @@
                   <!-- Badge Principal -->
                   @if (link.is_primary) {
                     <span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30 shrink-0 flex items-center gap-0.5"
-                          pTooltip="Enlace principal del producto"
+                          [pTooltip]="isVideo() ? 'Video principal del producto' : 'Enlace principal del producto'"
                           tooltipPosition="top">
                       <svg lucideStar size="10" class="fill-amber-500 text-amber-500"></svg>
                       Principal
                     </span>
                   }
 
-                  <!-- Badge Visibilidad (Solo REFERENCE) -->
-                  @if (isReference()) {
+                  <!-- Badge Visibilidad (REFERENCE y VIDEO) -->
+                  @if (supportsPublicToggle()) {
                     <span class="px-1.5 py-0.5 rounded text-[10px] font-medium border shrink-0 flex items-center gap-1"
-                          [ngClass]="link.is_public 
-                            ? 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-400 dark:border-emerald-800' 
+                          [ngClass]="link.is_public
+                            ? 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-400 dark:border-emerald-800'
                             : 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/40 dark:text-amber-400 dark:border-amber-800'">
                       @if (link.is_public) {
                         <svg lucideEye size="11"></svg>
@@ -341,13 +524,58 @@
                       }
                     </span>
                   }
+
+                  <!-- Badge Tipo de Reproductor (Solo VIDEO) -->
+                  @if (playerBadge) {
+                    <span class="px-1.5 py-0.5 rounded text-[10px] font-medium border shrink-0"
+                          [ngClass]="playerBadge.badgeClass">
+                      {{ playerBadge.label }}
+                    </span>
+                  }
                 </div>
 
                 <!-- Acciones Rápidas (Iconos Compactos) -->
-                <div class="flex items-center gap-1 shrink-0">
-                  
-                  <!-- Switch de Visibilidad Pública (Solo REFERENCE) -->
-                  @if (isReference()) {
+                <div class="flex items-center gap-1 shrink-0 ml-auto">
+
+                  <!-- Vista Previa Modal (Solo VIDEO) -->
+                  @if (isVideo()) {
+                    <button
+                      type="button"
+                      (click)="openVideoPreview(link)"
+                      class="p-1 rounded hover:bg-indigo-50 dark:hover:bg-indigo-950/40 text-indigo-600 dark:text-indigo-400 transition-colors cursor-pointer"
+                      pTooltip="Vista previa embebida del video"
+                      tooltipPosition="top"
+                      aria-label="Vista previa del video">
+                      <svg lucidePlay size="14"></svg>
+                    </button>
+                  }
+
+                  <!-- Reordenar Subir / Bajar -->
+                  @if (canReorder()) {
+                    <button
+                      type="button"
+                      [disabled]="idx === 0 || isReordering()"
+                      (click)="moveLink(idx, -1)"
+                      class="p-1 rounded hover:bg-gray-100 dark:hover:bg-gray-700 text-gray-500 disabled:opacity-30 disabled:cursor-not-allowed transition-colors cursor-pointer"
+                      pTooltip="Subir orden"
+                      tooltipPosition="top"
+                      aria-label="Subir orden">
+                      <svg lucideArrowUp size="13"></svg>
+                    </button>
+                    <button
+                      type="button"
+                      [disabled]="last || isReordering()"
+                      (click)="moveLink(idx, 1)"
+                      class="p-1 rounded hover:bg-gray-100 dark:hover:bg-gray-700 text-gray-500 disabled:opacity-30 disabled:cursor-not-allowed transition-colors cursor-pointer"
+                      pTooltip="Bajar orden"
+                      tooltipPosition="top"
+                      aria-label="Bajar orden">
+                      <svg lucideArrowDown size="13"></svg>
+                    </button>
+                  }
+
+                  <!-- Switch de Visibilidad Pública (REFERENCE y VIDEO) -->
+                  @if (supportsPublicToggle()) {
                     <button
                       type="button"
                       (click)="togglePublicVisibility(link)"
@@ -367,7 +595,7 @@
                     type="button"
                     (click)="startEdit(link)"
                     class="p-1 rounded hover:bg-gray-100 dark:hover:bg-gray-700 text-gray-500 hover:text-brand-600 dark:hover:text-brand-400 transition-colors cursor-pointer"
-                    [pTooltip]="isMarketplace() ? 'Editar publicación' : 'Editar enlace'"
+                    [pTooltip]="isVideo() ? 'Editar video' : isMarketplace() ? 'Editar publicación' : 'Editar enlace'"
                     tooltipPosition="top">
                     <svg lucidePencil size="14"></svg>
                   </button>
@@ -387,15 +615,17 @@
                   </button>
 
                   <!-- Abrir en pestaña nueva -->
-                  <a
-                    [href]="link.url"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    class="p-1 rounded hover:bg-gray-100 dark:hover:bg-gray-700 text-gray-500 hover:text-brand-600 dark:hover:text-brand-400 transition-colors"
-                    pTooltip="Abrir en pestaña nueva"
-                    tooltipPosition="top">
-                    <svg lucideExternalLink size="14"></svg>
-                  </a>
+                  @if (isSafeUrl(link.url)) {
+                    <a
+                      [href]="link.url"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      class="p-1 rounded hover:bg-gray-100 dark:hover:bg-gray-700 text-gray-500 hover:text-brand-600 dark:hover:text-brand-400 transition-colors"
+                      pTooltip="Abrir en pestaña nueva"
+                      tooltipPosition="top">
+                      <svg lucideExternalLink size="14"></svg>
+                    </a>
+                  }
 
                   <!-- Designar como Principal (Star) -->
                   @if (!link.is_primary) {
@@ -403,7 +633,7 @@
                       type="button"
                       (click)="setAsPrimary(link)"
                       class="p-1 rounded hover:bg-amber-100 dark:hover:bg-amber-900/30 text-gray-400 hover:text-amber-600 dark:hover:text-amber-400 transition-colors cursor-pointer"
-                      [pTooltip]="isMarketplace() ? 'Establecer como publicación principal' : 'Establecer como referencia principal'"
+                      [pTooltip]="isVideo() ? 'Establecer como video principal' : isMarketplace() ? 'Establecer como publicación principal' : 'Establecer como referencia principal'"
                       tooltipPosition="top">
                       <svg lucideStar size="14"></svg>
                     </button>
@@ -414,7 +644,7 @@
                     type="button"
                     (click)="confirmDelete(link)"
                     class="p-1 rounded hover:bg-red-50 dark:hover:bg-red-900/30 text-gray-400 hover:text-red-600 dark:hover:text-red-400 transition-colors cursor-pointer"
-                    pTooltip="Eliminar enlace"
+                    [pTooltip]="isVideo() ? 'Eliminar video' : 'Eliminar enlace'"
                     tooltipPosition="top">
                     <svg lucideTrash2 size="14"></svg>
                   </button>
@@ -432,3 +662,10 @@
   }
 
 </div>
+
+@if (isVideo()) {
+  <app-video-preview-dialog
+    [(video)]="previewVideoLink"
+    [product]="productInfo()"
+    [catalogUrl]="catalogUrl()"></app-video-preview-dialog>
+}

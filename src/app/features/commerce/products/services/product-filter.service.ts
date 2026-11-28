@@ -8,6 +8,7 @@ export interface ProductFilterState {
   selectedBatch: string | null;
   selectedMasterProduct: string | null;
   selectedStatus: string | null;
+  selectedIsReviewed?: boolean | null;
 }
 
 @Injectable({
@@ -41,7 +42,11 @@ export class ProductFilterService {
       sort_order: sortField ? (sortOrder === 1 ? 'asc' : 'desc') : undefined,
       batch_id: filterState.selectedBatch || undefined,
       master_product_id: filterState.selectedMasterProduct || undefined,
-      status: filterState.selectedStatus || undefined
+      status: filterState.selectedStatus || undefined,
+      is_reviewed:
+        filterState.selectedIsReviewed !== undefined && filterState.selectedIsReviewed !== null
+          ? filterState.selectedIsReviewed
+          : undefined
     };
   }
 }

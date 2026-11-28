@@ -13,6 +13,7 @@ import {
   ProductMaster,
   ProductMasterCreatePayload,
   ProductMasterExternalLink,
+  ProductMasterExternalLinkCreate,
   ProductMasterUpdatePayload
 } from '../models/product-master.model';
 import { ProductMasterService } from './product-master.service';
@@ -373,7 +374,7 @@ describe('ProductMasterService', () => {
     });
 
     it('should add external link', () => {
-      const payload = {
+      const payload: ProductMasterExternalLinkCreate = {
         url: 'https://www.amazon.es/dp/B08N5WRWNW',
         link_type: 'REFERENCE',
         label: 'Amazon Oficial',
@@ -388,6 +389,42 @@ describe('ProductMasterService', () => {
       expect(req.request.method).toBe('POST');
       expect(req.request.body).toEqual(payload);
       req.flush({ ...sampleLink, portal: 'AMAZON', link_type: 'REFERENCE' });
+    });
+
+    it('should query public VIDEO links and filter product masters by has_video=true', () => {
+      service
+        .getProductMasters({ offset: 0, limit: 15, has_video: true })
+        .subscribe(res => expect(res.length).toBe(1));
+
+      const listReq = httpMock.expectOne(
+        'http://localhost:8000/api/commerce/product-masters/?offset=0&limit=15&has_video=true'
+      );
+      expect(listReq.request.method).toBe('GET');
+      listReq.flush([sampleMaster]);
+
+      const videoLink: ProductMasterExternalLink = {
+        ...sampleLink,
+        id: 'vid-1',
+        url: 'https://youtu.be/dQw4w9WgXcQ',
+        portal: 'YOUTUBE',
+        link_type: 'VIDEO',
+        label: 'Demo Uso',
+        embed_url: 'https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ',
+        player_type: 'EMBED_IFRAME'
+      };
+
+      service
+        .getExternalLinks('01a1c785-02b3-7641-bb12-9988aa112233', {
+          link_type: 'VIDEO',
+          only_public: true
+        })
+        .subscribe(links => expect(links).toEqual([videoLink]));
+
+      const linksReq = httpMock.expectOne(
+        'http://localhost:8000/api/commerce/product-masters/01a1c785-02b3-7641-bb12-9988aa112233/links?link_type=VIDEO&only_public=true'
+      );
+      expect(linksReq.request.method).toBe('GET');
+      linksReq.flush([videoLink]);
     });
 
     it('should update external link', () => {

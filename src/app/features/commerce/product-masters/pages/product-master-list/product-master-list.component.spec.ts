@@ -249,7 +249,7 @@ describe('ProductMasterListComponent', () => {
     expect(component.guideVisible()).toBe(true);
   });
 
-  it('should apply stock, WhatsApp and reviewed filters, render chips and allow individual clearing', () => {
+  it('should apply stock, video, WhatsApp and reviewed filters, render chips and allow individual clearing', () => {
     filterServiceMock.buildParams.mockClear();
 
     component.onFilterApplied({
@@ -257,16 +257,18 @@ describe('ProductMasterListComponent', () => {
       selectedStorageLocation: 'loc-1',
       selectedActivo: null,
       selectedStockStatus: 'out_of_stock',
+      selectedHasVideo: true,
       selectedWhatsappPublished: false,
       selectedReviewed: true
     });
     fixture.detectChanges();
 
-    expect(component.activeFilterCount()).toBe(4);
+    expect(component.activeFilterCount()).toBe(5);
     expect(filterServiceMock.buildParams).toHaveBeenCalledWith(
       expect.objectContaining({
         selectedStorageLocation: 'loc-1',
         selectedStockStatus: 'out_of_stock',
+        selectedHasVideo: true,
         selectedWhatsappPublished: false,
         selectedReviewed: true
       }),
@@ -280,15 +282,41 @@ describe('ProductMasterListComponent', () => {
     const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
     expect(text).toContain('Estante A');
     expect(text).toContain('Stock: Agotados');
+    expect(text).toContain('Video: Con video');
     expect(text).toContain('WhatsApp: Sin publicar');
     expect(text).toContain('Ficha: Revisadas');
 
     component.clearStorageLocationFilter();
     component.clearStockStatusFilter();
+    component.clearHasVideoFilter();
     component.clearWhatsappPublishedFilter();
     component.clearReviewedFilter();
     fixture.detectChanges();
 
     expect(component.activeFilterCount()).toBe(0);
+  });
+
+  it('should update productList has_video and video_links_count reactively on videoLinksChanged', () => {
+    component.onVideoLinksChanged({
+      masterId: 'pm-1',
+      hasVideo: true,
+      videoLinks: [
+        {
+          id: 'vid-1',
+          product_master_id: 'pm-1',
+          url: 'https://youtu.be/abc',
+          portal: 'YOUTUBE',
+          link_type: 'VIDEO',
+          label: 'Demo',
+          is_primary: true,
+          is_public: true,
+          sort_order: 1
+        }
+      ]
+    });
+
+    const updated = component.productList().find(p => p.id === 'pm-1');
+    expect(updated?.has_video).toBe(true);
+    expect(updated?.video_links_count).toBe(1);
   });
 });

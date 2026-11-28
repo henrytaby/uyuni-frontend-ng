@@ -11,6 +11,7 @@ export interface ProductMasterFilterState {
   selectedStockStatus?: ProductStockStatusFilter | null;
   selectedWhatsappPublished?: boolean | null;
   selectedReviewed?: boolean | null;
+  selectedHasVideo?: boolean | null;
 }
 
 @Injectable({
@@ -53,6 +54,10 @@ export class ProductMasterFilterService {
       is_reviewed:
         filterState.selectedReviewed !== undefined && filterState.selectedReviewed !== null
           ? filterState.selectedReviewed
+          : undefined,
+      has_video:
+        filterState.selectedHasVideo !== undefined && filterState.selectedHasVideo !== null
+          ? filterState.selectedHasVideo
           : undefined
     };
   }

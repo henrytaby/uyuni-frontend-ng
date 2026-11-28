@@ -1,0 +1,84 @@
+<p-dialog
+  appendTo="body"
+  [visible]="video() !== null"
+  (visibleChange)="onVisibleChange($event)"
+  [modal]="true"
+  [dismissableMask]="true"
+  [style]="{ width: '48rem', maxWidth: '95vw' }"
+  [header]="dialogTitle()">
+
+  @if (video(); as currentVideo) {
+    <div class="flex flex-col gap-3">
+      <app-video-player [link]="currentVideo"></app-video-player>
+
+      <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-gray-200 dark:border-gray-700 text-xs">
+        <div class="flex items-center gap-1.5 flex-wrap">
+          <span class="px-2 py-0.5 rounded text-[11px] font-semibold bg-indigo-50 text-indigo-700 dark:bg-indigo-950/50 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 inline-flex items-center gap-1">
+            <svg lucideVideo size="12"></svg>
+            <span>{{ currentVideo.portal || 'Video' }}</span>
+          </span>
+
+          <span class="px-2 py-0.5 rounded text-[11px] font-medium bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-300 border border-gray-200 dark:border-gray-700">
+            {{ effectiveModeLabel() }}
+          </span>
+
+          @if (currentVideo.is_public !== undefined) {
+            <span
+              class="px-2 py-0.5 rounded text-[11px] font-medium border inline-flex items-center gap-1"
+              [ngClass]="currentVideo.is_public
+                ? 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-400 dark:border-emerald-800'
+                : 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/40 dark:text-amber-400 dark:border-amber-800'">
+              @if (currentVideo.is_public) {
+                <svg lucideEye size="11"></svg>
+                <span>Público en catálogo</span>
+              } @else {
+                <svg lucideLock size="11"></svg>
+                <span>Privado</span>
+              }
+            </span>
+          }
+        </div>
+
+        <div class="flex items-center gap-1.5">
+          @if (safeExternalHref()) {
+            <p-button
+              label="WhatsApp"
+              icon="pi pi-whatsapp"
+              severity="success"
+              size="small"
+              (onClick)="shareOnWhatsApp()"
+              pTooltip="Compartir ficha y video por WhatsApp"
+              tooltipPosition="top">
+            </p-button>
+          }
+
+          <button
+            type="button"
+            (click)="copyVideoUrl(currentVideo.url)"
+            class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md border border-gray-200 dark:border-gray-700 hover:bg-gray-100 dark:hover:bg-gray-800 text-gray-600 dark:text-gray-300 transition-colors cursor-pointer"
+            [pTooltip]="copied() ? '¡Copiado!' : 'Copiar enlace del video'"
+            tooltipPosition="top">
+            @if (copied()) {
+              <svg lucideCheck size="13" class="text-emerald-600 dark:text-emerald-400"></svg>
+              <span>Copiado</span>
+            } @else {
+              <svg lucideCopy size="13"></svg>
+              <span>Copiar URL</span>
+            }
+          </button>
+
+          @if (safeExternalHref(); as externalUrl) {
+            <a
+              [href]="externalUrl"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md border border-gray-200 dark:border-gray-700 hover:bg-gray-100 dark:hover:bg-gray-800 text-gray-700 dark:text-gray-200 transition-colors">
+              <svg lucideExternalLink size="13"></svg>
+              <span>Abrir original</span>
+            </a>
+          }
+        </div>
+      </div>
+    </div>
+  }
+</p-dialog>

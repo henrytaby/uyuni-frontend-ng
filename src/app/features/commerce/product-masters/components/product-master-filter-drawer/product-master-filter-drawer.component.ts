@@ -22,6 +22,7 @@ import {
   LucideSlidersHorizontal,
   LucideSparkles,
   LucideTag,
+  LucideVideo,
   LucideX
 } from '@lucide/angular';
 
@@ -42,7 +43,7 @@ interface PillFilterOption {
 }
 
 interface PillFilterGroup {
-  id: 'stock' | 'whatsapp' | 'reviewed' | 'activo';
+  id: 'stock' | 'video' | 'whatsapp' | 'reviewed' | 'activo';
   label: string;
   clearLabel: string;
   getValue: () => TriStateValue;
@@ -74,6 +75,7 @@ const NEUTRAL_ALL_OPTION: PillFilterOption = {
     LucideEye,
     LucideCircleCheck,
     LucideSparkles,
+    LucideVideo,
     LucideX
   ],
   templateUrl: './product-master-filter-drawer.component.html',
@@ -93,7 +95,8 @@ export class ProductMasterFilterDrawerComponent {
     selectedActivo: null,
     selectedStockStatus: null,
     selectedWhatsappPublished: null,
-    selectedReviewed: null
+    selectedReviewed: null,
+    selectedHasVideo: null
   });
 
   // Outputs
@@ -107,6 +110,7 @@ export class ProductMasterFilterDrawerComponent {
   readonly draftStockStatus = signal<ProductStockStatusFilter | null>(null);
   readonly draftWhatsappPublished = signal<boolean | null>(null);
   readonly draftReviewed = signal<boolean | null>(null);
+  readonly draftHasVideo = signal<boolean | null>(null);
 
   readonly pillFilterGroups: PillFilterGroup[] = [
     {
@@ -134,6 +138,34 @@ export class ProductMasterFilterDrawerComponent {
           activeClass: 'bg-rose-600 text-white font-semibold shadow-2xs border border-rose-600',
           inactiveClass:
             'bg-white dark:bg-gray-800 text-rose-700 dark:text-rose-400 border border-rose-200 dark:border-rose-800/60 hover:bg-rose-50/60 dark:hover:bg-rose-950/30'
+        }
+      ]
+    },
+    {
+      id: 'video',
+      label: 'Video Comercial',
+      clearLabel: 'Quitar filtro de video',
+      getValue: () => this.draftHasVideo(),
+      setValue: value => this.draftHasVideo.set(value as boolean | null),
+      options: [
+        NEUTRAL_ALL_OPTION,
+        {
+          label: 'Con video',
+          value: true,
+          dotActiveClass: 'bg-white',
+          dotInactiveClass: 'bg-indigo-500',
+          activeClass: 'bg-indigo-600 text-white font-semibold shadow-2xs border border-indigo-600',
+          inactiveClass:
+            'bg-white dark:bg-gray-800 text-indigo-700 dark:text-indigo-400 border border-indigo-200 dark:border-indigo-800/60 hover:bg-indigo-50/60 dark:hover:bg-indigo-950/30'
+        },
+        {
+          label: 'Sin video',
+          value: false,
+          dotActiveClass: 'bg-white',
+          dotInactiveClass: 'bg-amber-500',
+          activeClass: 'bg-amber-600 text-white font-semibold shadow-2xs border border-amber-600',
+          inactiveClass:
+            'bg-white dark:bg-gray-800 text-amber-700 dark:text-amber-400 border border-amber-200 dark:border-amber-800/60 hover:bg-amber-50/60 dark:hover:bg-amber-950/30'
         }
       ]
     },
@@ -228,6 +260,7 @@ export class ProductMasterFilterDrawerComponent {
     if (this.draftCategory()) count++;
     if (this.draftStorageLocation()) count++;
     if (this.draftStockStatus() !== null) count++;
+    if (this.draftHasVideo() !== null) count++;
     if (this.draftWhatsappPublished() !== null) count++;
     if (this.draftReviewed() !== null) count++;
     if (this.draftActivo() !== null) count++;
@@ -242,6 +275,7 @@ export class ProductMasterFilterDrawerComponent {
         this.draftCategory.set(current.selectedCategory ?? null);
         this.draftStorageLocation.set(current.selectedStorageLocation ?? null);
         this.draftStockStatus.set(current.selectedStockStatus ?? null);
+        this.draftHasVideo.set(current.selectedHasVideo ?? null);
         this.draftWhatsappPublished.set(current.selectedWhatsappPublished ?? null);
         this.draftReviewed.set(current.selectedReviewed ?? null);
         this.draftActivo.set(current.selectedActivo ?? null);
@@ -253,6 +287,7 @@ export class ProductMasterFilterDrawerComponent {
     this.draftCategory.set(null);
     this.draftStorageLocation.set(null);
     this.draftStockStatus.set(null);
+    this.draftHasVideo.set(null);
     this.draftWhatsappPublished.set(null);
     this.draftReviewed.set(null);
     this.draftActivo.set(null);
@@ -263,6 +298,7 @@ export class ProductMasterFilterDrawerComponent {
       selectedCategory: this.draftCategory(),
       selectedStorageLocation: this.draftStorageLocation(),
       selectedStockStatus: this.draftStockStatus(),
+      selectedHasVideo: this.draftHasVideo(),
       selectedWhatsappPublished: this.draftWhatsappPublished(),
       selectedReviewed: this.draftReviewed(),
       selectedActivo: this.draftActivo()

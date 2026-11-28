@@ -166,6 +166,49 @@
         class="w-full text-xs" />
     </div>
 
+    <!-- Filtro 4: Inspección Técnica (is_reviewed) -->
+    <div
+      class="p-2.5 rounded-lg border transition-all duration-150 flex flex-col gap-1.5"
+      [class]="draftIsReviewed() !== null ? 'border-brand-300 dark:border-brand-800 bg-brand-50/20 dark:bg-brand-950/20' : 'border-gray-200 dark:border-gray-800 bg-gray-50/40 dark:bg-gray-900/30'">
+
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-1.5">
+          <svg lucideEye size="13" class="text-gray-500 dark:text-gray-400"></svg>
+          <span class="font-semibold text-gray-800 dark:text-gray-200 text-xs">
+            Inspección Técnica
+          </span>
+        </div>
+        @if (draftIsReviewed() !== null) {
+          <button
+            type="button"
+            class="text-[11px] text-gray-400 hover:text-red-600 dark:hover:text-red-400 flex items-center gap-0.5 cursor-pointer transition-colors"
+            (click)="draftIsReviewed.set(null)"
+            title="Quitar filtro de inspección">
+            <svg lucideX size="11"></svg>
+            <span>Quitar</span>
+          </button>
+        }
+      </div>
+
+      <div class="flex items-center gap-1.5 w-full">
+        @for (opt of reviewedOptions; track opt.label) {
+          <button
+            type="button"
+            (click)="draftIsReviewed.set(opt.value)"
+            class="flex-1 inline-flex items-center justify-center gap-1.5 h-7.5 px-2 text-xs rounded-lg transition-all cursor-pointer font-medium whitespace-nowrap"
+            [class]="draftIsReviewed() === opt.value
+              ? opt.value === true
+                ? 'bg-emerald-600 text-white font-semibold shadow-2xs border border-emerald-600'
+                : opt.value === false
+                  ? 'bg-amber-600 text-white font-semibold shadow-2xs border border-amber-600'
+                  : 'bg-gray-800 text-white dark:bg-gray-100 dark:text-gray-900 shadow-2xs font-semibold'
+              : 'bg-white dark:bg-gray-800 text-gray-600 dark:text-gray-300 border border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-750'">
+            <span>{{ opt.label }}</span>
+          </button>
+        }
+      </div>
+    </div>
+
   </div>
 
   <!-- Footer con Botones de Acción -->

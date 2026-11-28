@@ -169,15 +169,47 @@ describe('ProductMasterFormStore', () => {
       expect(payload.published_price).toBe(120);
       expect(payload.minimum_price).toBe(100);
       expect(payload.is_active).toBe(true);
+      expect('has_video' in payload).toBe(false);
     });
 
-    it('debe generar el payload de actualización completo', () => {
+    it('debe generar el payload de actualización completo sin sobrescribir has_video', () => {
       store.initForm(mockProduct, 'edit');
       store.name.set('Cámara 360 Pro');
 
       const payload = store.buildUpdatePayload();
       expect(payload.name).toBe('Cámara 360 Pro');
       expect(payload.official_price).toBe(320);
+      expect('has_video' in payload).toBe(false);
+    });
+
+    it('debe sincronizar videoLinks y hasVideo reactivamente en onVideoLinksChanged', () => {
+      store.initForm(mockProduct, 'edit');
+      expect(store.hasVideo()).toBe(false);
+      expect(store.videoLinks()).toEqual([]);
+
+      store.onVideoLinksChanged([
+        {
+          id: 'vid-1',
+          product_master_id: 'pm-123',
+          url: 'https://youtu.be/abc',
+          portal: 'YOUTUBE',
+          link_type: 'VIDEO',
+          label: 'Demo',
+          is_primary: true,
+          is_public: true,
+          sort_order: 1,
+          embed_url: 'https://www.youtube-nocookie.com/embed/abc',
+          player_type: 'EMBED_IFRAME'
+        }
+      ]);
+
+      expect(store.hasVideo()).toBe(true);
+      expect(store.videoLinks().length).toBe(1);
+      expect(store.currentProduct()?.video_links_count).toBe(1);
+
+      store.onVideoLinksChanged([]);
+      expect(store.hasVideo()).toBe(false);
+      expect(store.currentProduct()?.video_links_count).toBe(0);
     });
   });
 });

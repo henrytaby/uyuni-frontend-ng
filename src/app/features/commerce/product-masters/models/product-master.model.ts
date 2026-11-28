@@ -36,6 +36,8 @@ export interface ProductMaster {
   reference_links_count?: number;
   marketplace_links?: ProductMasterExternalLink[];
   marketplace_links_count?: number;
+  video_links?: ProductMasterExternalLink[];
+  video_links_count?: number;
   created_at?: string | null;
   updated_at?: string | null;
   created_by_id?: string | null;
@@ -57,6 +59,7 @@ export interface ProductMasterParams {
   stock_status?: ProductStockStatusFilter;
   is_whatsapp_published?: boolean;
   is_reviewed?: boolean;
+  has_video?: boolean;
 }
 
 export interface ProductMasterCreatePayload {
@@ -79,7 +82,6 @@ export interface ProductMasterCreatePayload {
   marketing_details?: string | null;
   is_reviewed?: boolean;
   is_fb_verified?: boolean;
-  has_video?: boolean;
   is_published_marketplace?: boolean;
   is_whatsapp_published?: boolean;
   is_active?: boolean;
@@ -105,7 +107,6 @@ export interface ProductMasterUpdatePayload {
   marketing_details?: string | null;
   is_reviewed?: boolean;
   is_fb_verified?: boolean;
-  has_video?: boolean;
   is_published_marketplace?: boolean;
   is_whatsapp_published?: boolean;
   is_active?: boolean;
@@ -151,31 +152,36 @@ export type ProductLinkPortal =
   | 'YOUTUBE'
   | 'TIKTOK'
   | 'INSTAGRAM'
+  | 'VIMEO'
   | 'WHATSAPP'
   | 'SHEIN'
   | 'TEMU'
   | 'OTHER'
   | string;
 
-export type ProductLinkType = 'REFERENCE' | 'MARKETPLACE' | string;
+export type ExternalLinkType = 'REFERENCE' | 'MARKETPLACE' | 'VIDEO';
+export type ProductLinkType = ExternalLinkType;
+export type VideoPlayerType = 'EMBED_IFRAME' | 'HTML5_VIDEO' | 'EXTERNAL_ONLY';
 
 export interface ProductMasterExternalLink {
   id: string;
   product_master_id: string;
   url: string;
   portal: ProductLinkPortal;
-  link_type: ProductLinkType;
+  link_type: ExternalLinkType;
   label?: string | null;
   is_primary: boolean;
   is_public: boolean;
   sort_order: number;
+  embed_url?: string | null;
+  player_type?: VideoPlayerType | null;
   created_at?: string | null;
   updated_at?: string | null;
 }
 
 export interface ProductMasterExternalLinkCreate {
   url: string;
-  link_type?: ProductLinkType;
+  link_type?: ExternalLinkType;
   label?: string | null;
   is_primary?: boolean;
   is_public?: boolean;
@@ -183,7 +189,7 @@ export interface ProductMasterExternalLinkCreate {
 
 export interface ProductMasterExternalLinkUpdate {
   url?: string;
-  link_type?: ProductLinkType;
+  link_type?: ExternalLinkType;
   label?: string | null;
   is_primary?: boolean;
   is_public?: boolean;

@@ -1,4 +1,4 @@
-<div class="flex flex-col gap-4 text-sm">
+<div class="flex flex-col gap-3 text-sm">
 
   <!-- Publicaciones Activas en Marketplace & Redes (Multi-link MARKETPLACE) -->
   <app-product-master-links
@@ -12,6 +12,19 @@
     [initialUrl]="store.marketplaceUrl()"
     (initialUrlChange)="store.marketplaceUrl.set($event)"
     (primaryChanged)="store.onLinkPrimaryChanged($event)">
+  </app-product-master-links>
+
+  <!-- Videos del Producto (Multi-link VIDEO) -->
+  <app-product-master-links
+    [masterId]="store.currentProduct()?.id ?? null"
+    linkType="VIDEO"
+    title="Videos del Producto"
+    subtitle="Demos, unboxing y clips en YouTube, Shorts, TikTok, Instagram Reel, Facebook o MP4"
+    [mode]="store.mode()"
+    [productInfo]="store.shareSummary()"
+    [catalogUrl]="publicCatalogUrl()"
+    [links]="store.videoLinks()"
+    (linksChange)="onVideoLinksChanged($event)">
   </app-product-master-links>
 
   <!-- Guion de Venta Rápida (TikTok Live / Streaming) -->
@@ -70,6 +83,23 @@
         </p-toggleswitch>
       </div>
 
+    </div>
+
+    <!-- Indicadores sincronizados automáticamente por el backend -->
+    <div class="mt-2.5 pt-2.5 border-t border-gray-200/70 dark:border-gray-700/70 flex flex-wrap items-center justify-between gap-2 text-[11px]">
+      <div class="flex items-center gap-1.5">
+        <svg lucideVideo size="13" [class]="store.hasVideo() ? 'text-indigo-600 dark:text-indigo-400' : 'text-gray-400'"></svg>
+        <span class="text-gray-600 dark:text-gray-300 font-medium">Video Comercial:</span>
+        <span class="px-1.5 py-0.2 rounded font-semibold border"
+              [ngClass]="store.hasVideo()
+                ? 'bg-indigo-50 text-indigo-700 border-indigo-200 dark:bg-indigo-950/40 dark:text-indigo-300 dark:border-indigo-800'
+                : 'bg-gray-100 text-gray-500 border-gray-200 dark:bg-gray-800 dark:text-gray-400 dark:border-gray-700'">
+          {{ store.hasVideo() ? 'Con video (' + store.videoLinks().length + ')' : 'Sin videos' }}
+        </span>
+      </div>
+      <span class="text-gray-400 dark:text-gray-500">
+        Sincronizado automáticamente al agregar o eliminar videos
+      </span>
     </div>
   </div>
 

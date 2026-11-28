@@ -36,6 +36,29 @@
     }
   </ng-container>
 
+  <ng-container drawer-header-actions>
+    @if (store.mode() === 'edit') {
+      <p-button
+        label="WhatsApp"
+        icon="pi pi-whatsapp"
+        severity="success"
+        size="small"
+        (onClick)="shareMasterOnWhatsApp()"
+        pTooltip="Compartir ficha, video principal y catálogo por WhatsApp"
+        tooltipPosition="bottom"
+        class="hidden sm:inline-flex" />
+      <p-button
+        icon="pi pi-whatsapp"
+        severity="success"
+        size="small"
+        (onClick)="shareMasterOnWhatsApp()"
+        pTooltip="Compartir por WhatsApp"
+        tooltipPosition="bottom"
+        aria-label="Compartir por WhatsApp"
+        class="sm:hidden" />
+    }
+  </ng-container>
+
   <!-- Contenido Modular con Tabs -->
   <p-tabs
     [value]="activeTab()"
@@ -82,9 +105,9 @@
         <div class="flex items-center gap-1.5 py-1">
           <svg lucideShare2 size="14"></svg>
           <span>Marketing y Redes</span>
-          @if (store.marketplaceLinks().length > 0) {
+          @if (store.marketplaceLinks().length + store.videoLinks().length > 0) {
             <span class="px-1.5 py-0.2 rounded-full text-[10px] font-bold bg-blue-500/10 text-blue-600 dark:text-blue-400">
-              {{ store.marketplaceLinks().length }}
+              {{ store.marketplaceLinks().length + store.videoLinks().length }}
             </span>
           }
         </div>
@@ -118,7 +141,8 @@
 
       <!-- TAB 3: MARKETING Y REDES (Componente dedicado) -->
       <p-tabpanel value="3" class="p-0!">
-        <app-product-master-marketing-tab></app-product-master-marketing-tab>
+        <app-product-master-marketing-tab
+          (videoLinksChanged)="handleVideoLinksChanged($event)"></app-product-master-marketing-tab>
       </p-tabpanel>
     </p-tabpanels>
   </p-tabs>

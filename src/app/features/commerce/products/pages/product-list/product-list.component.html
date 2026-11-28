@@ -354,15 +354,14 @@
 
         <!-- Columna 6: Estado e Inspección -->
         <td class="vertical-align-middle">
-          <div class="flex flex-col gap-0.5 items-start">
+          <div class="flex flex-col gap-1 items-start">
             <!-- Estado Comercial Primario -->
             <p-tag [value]="getStatusLabel(prod.status)" [severity]="getStatusSeverity(prod.status)" [rounded]="true"
               class="text-[10px]">
             </p-tag>
 
-            <!-- Condición Física y Revisión Técnica Sutil -->
-            @if (prod.physical_condition === 'OPERATIONAL') {
-            <div class="flex items-center gap-1 text-[11px] text-gray-500 dark:text-gray-400 mt-0.5">
+            <!-- Revisión Técnica en Mesa -->
+            <div class="flex items-center gap-1 text-[11px] text-gray-500 dark:text-gray-400">
               @if (prod.is_reviewed) {
               <svg lucideCircleCheck size="13" class="text-emerald-600 dark:text-emerald-400 shrink-0"></svg>
               <span>Probado en mesa</span>
@@ -374,22 +373,6 @@
               </span>
               }
             </div>
-            } @else {
-            <!-- Condición Especial (Incompleto / Para Repuestos / Merma) destacada -->
-            <div class="flex items-center gap-1 mt-0.5">
-              <p-tag [value]="getConditionLabel(prod.physical_condition)"
-                [severity]="getConditionSeverity(prod.physical_condition)" [rounded]="true" class="text-[10px]">
-              </p-tag>
-              <span [pTooltip]="prod.is_reviewed ? 'Revisado y probado' : 'Pendiente de prueba'"
-                class="cursor-help inline-flex items-center">
-                @if (prod.is_reviewed) {
-                <svg lucideCircleCheck size="13" class="text-emerald-600 dark:text-emerald-400"></svg>
-                } @else {
-                <svg lucideCircleAlert size="13" class="text-amber-500"></svg>
-                }
-              </span>
-            </div>
-            }
           </div>
         </td>
 
@@ -563,7 +546,7 @@
         </div>
       </div>
 
-      <!-- Footer con Estado Comercial, Condición y Botón Editar -->
+      <!-- Footer con Estado Comercial, Inspección y Botón Editar -->
       <div
         class="p-2 px-3 border-t border-gray-100 dark:border-gray-800 flex items-center justify-between bg-gray-50/40 dark:bg-gray-850/50">
         <div class="flex items-center gap-2 min-w-0">
@@ -571,7 +554,6 @@
             class="text-[10px]">
           </p-tag>
 
-          @if (prod.physical_condition === 'OPERATIONAL') {
           <span class="text-[11px] text-gray-500 dark:text-gray-400 flex items-center gap-1 truncate">
             @if (prod.is_reviewed) {
             <svg lucideCircleCheck size="13" class="text-emerald-600 shrink-0"></svg>
@@ -581,11 +563,6 @@
             <span>Sin probar</span>
             }
           </span>
-          } @else {
-          <p-tag [value]="getConditionLabel(prod.physical_condition)"
-            [severity]="getConditionSeverity(prod.physical_condition)" [rounded]="true" class="text-[10px]">
-          </p-tag>
-          }
         </div>
 
         <p-button icon="pi pi-pencil" [text]="true" [rounded]="true" size="small" severity="secondary"
@@ -607,8 +584,7 @@
   <!-- Slide-Over Drawer para Creación y Edición de Producto -->
   <app-product-drawer [(visible)]="drawerVisible" [product]="selectedProduct()" [mode]="drawerMode()"
     [masterProducts]="masterProducts()" [batches]="batches()" [statuses]="statuses()"
-    [physicalConditions]="physicalConditions()" (productSaved)="onProductSaved($event)"
-    (productDeleted)="onProductDeleted($event)">
+    (productSaved)="onProductSaved($event)" (productDeleted)="onProductDeleted($event)">
   </app-product-drawer>
 
   <!-- Slide-Over Drawer para Filtros Avanzados -->

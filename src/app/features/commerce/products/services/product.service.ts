@@ -45,6 +45,14 @@ export class ProductService {
     if (params.batch_id) httpParams = httpParams.set('batch_id', params.batch_id);
     if (params.master_product_id) httpParams = httpParams.set('master_product_id', params.master_product_id);
     if (params.status) httpParams = httpParams.set('status', params.status);
+    if (params.statuses?.length) {
+      params.statuses.forEach(s => {
+        httpParams = httpParams.append('statuses', s);
+      });
+    }
+    if (params.is_reviewed !== undefined) {
+      httpParams = httpParams.set('is_reviewed', params.is_reviewed.toString());
+    }
 
     return httpParams;
   }
@@ -67,6 +75,14 @@ export class ProductService {
     if (params.batch_id) httpParams = httpParams.set('batch_id', params.batch_id);
     if (params.master_product_id) httpParams = httpParams.set('master_product_id', params.master_product_id);
     if (params.status) httpParams = httpParams.set('status', params.status);
+    if (params.statuses?.length) {
+      params.statuses.forEach(s => {
+        httpParams = httpParams.append('statuses', s);
+      });
+    }
+    if (params.is_reviewed !== undefined) {
+      httpParams = httpParams.set('is_reviewed', params.is_reviewed.toString());
+    }
 
     this.logger.debug('Fetching products count', { params }, 'ProductService');
     return this.http.get<{ total: number }>(`${this.baseUrl}/count`, { params: httpParams }).pipe(
@@ -142,15 +158,13 @@ export class ProductService {
       .getBulkCatalogs({
         commerce_product_masters: {},
         commerce_batches: {},
-        commerce_product_statuses: {},
-        commerce_physical_conditions: {}
+        commerce_product_statuses: {}
       })
       .pipe(
         map(res => ({
           masterProducts: res['commerce_product_masters'] || [],
           batches: res['commerce_batches'] || [],
-          statuses: res['commerce_product_statuses'] || [],
-          physicalConditions: res['commerce_physical_conditions'] || []
+          statuses: res['commerce_product_statuses'] || []
         }))
       );
   }

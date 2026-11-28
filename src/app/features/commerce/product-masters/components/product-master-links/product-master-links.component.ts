@@ -1,3 +1,10 @@
+import {
+  CdkDrag,
+  CdkDragDrop,
+  CdkDragHandle,
+  CdkDropList,
+  moveItemInArray
+} from '@angular/cdk/drag-drop';
 import { CommonModule } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, input, model, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -7,26 +14,35 @@ import { Button } from 'primeng/button';
 import { InputText } from 'primeng/inputtext';
 import { Tooltip } from 'primeng/tooltip';
 import {
+  LucideArrowDown,
+  LucideArrowUp,
   LucideCheck,
+  LucideCircleQuestionMark,
   LucideCopy,
   LucideExternalLink,
   LucideEye,
   LucideGlobe,
+  LucideGripVertical,
   LucideInfo,
   LucideLink,
   LucideLock,
   LucidePencil,
+  LucidePlay,
   LucideStar,
   LucideStore,
   LucideTrash2,
+  LucideVideo,
   LucideX
 } from '@lucide/angular';
 
 import { LoggerService } from '@core/services/logger.service';
 
+import { VideoPreviewDialogComponent } from '@shared/components/video-preview-dialog/video-preview-dialog.component';
+import { isSafeExternalUrl, ProductWhatsAppShareData, VideoEmbedLink } from '@shared/utils/video-embed.utils';
+
 import {
+  ExternalLinkType,
   ProductLinkPortal,
-  ProductLinkType,
   ProductMasterExternalLink
 } from '../../models/product-master.model';
 import { ProductMasterService } from '../../services/product-master.service';
@@ -43,21 +59,31 @@ interface PortalBadgeInfo {
   imports: [
     CommonModule,
     FormsModule,
+    CdkDropList,
+    CdkDrag,
+    CdkDragHandle,
     Button,
     InputText,
     Tooltip,
+    VideoPreviewDialogComponent,
+    LucideArrowDown,
+    LucideArrowUp,
     LucideCheck,
+    LucideCircleQuestionMark,
     LucideCopy,
     LucideExternalLink,
     LucideEye,
     LucideGlobe,
+    LucideGripVertical,
     LucideInfo,
     LucideLink,
     LucideLock,
     LucidePencil,
+    LucidePlay,
     LucideStar,
     LucideStore,
     LucideTrash2,
+    LucideVideo,
     LucideX
   ],
   templateUrl: './product-master-links.component.html',
@@ -72,10 +98,12 @@ export class ProductMasterLinksComponent {
 
   // Inputs
   readonly masterId = input<string | null>(null);
-  readonly linkType = input<ProductLinkType>('REFERENCE');
+  readonly linkType = input<ExternalLinkType>('REFERENCE');
   readonly title = input<string>('Fuentes de Referencia & Proveedores');
   readonly subtitle = input<string>('Especificaciones técnicas, catálogos del fabricante y proveedores mayoristas');
   readonly mode = input<'create' | 'edit'>('edit');
+  readonly productInfo = input<ProductWhatsAppShareData | null>(null);
+  readonly catalogUrl = input<string | null>(null);
 
   // Two-way bindings
   readonly links = model<ProductMasterExternalLink[]>([]);
@@ -91,7 +119,10 @@ export class ProductMasterLinksComponent {
   readonly newLabel = signal<string>('');
   readonly newIsPublic = signal<boolean>(true);
   readonly isSubmitting = signal<boolean>(false);
+  readonly isReordering = signal<boolean>(false);
   readonly copiedLinkId = signal<string | null>(null);
+  readonly previewVideoLink = signal<VideoEmbedLink | null>(null);
+  readonly showVideoGuide = signal<boolean>(false);
 
   // Edición en línea
   readonly editingLinkId = signal<string | null>(null);
@@ -102,17 +133,25 @@ export class ProductMasterLinksComponent {
 
   readonly isReference = computed(() => this.linkType() === 'REFERENCE');
   readonly isMarketplace = computed(() => this.linkType() === 'MARKETPLACE');
+  readonly isVideo = computed(() => this.linkType() === 'VIDEO');
+  readonly supportsPublicToggle = computed(() => this.isReference() || this.isVideo());
 
   readonly sortedLinks = computed(() => {
     return [...this.links()].sort((a, b) => {
+      const orderDiff = (a.sort_order ?? 0) - (b.sort_order ?? 0);
+      if (orderDiff !== 0) return orderDiff;
       if (a.is_primary && !b.is_primary) return -1;
       if (!a.is_primary && b.is_primary) return 1;
-      return a.sort_order - b.sort_order;
+      return 0;
     });
   });
 
+  readonly canReorder = computed(
+    () => this.mode() === 'edit' && Boolean(this.masterId()) && this.sortedLinks().length > 1 && !this.editingLinkId()
+  );
+
   /**
-   * Agrega un nuevo enlace (o publicación)
+   * Agrega un nuevo enlace, publicación o video
    */
   addLink(): void {
     const rawUrl = this.newUrl().trim();
@@ -135,14 +174,13 @@ export class ProductMasterLinksComponent {
         url: rawUrl,
         link_type: this.linkType(),
         label: this.newLabel().trim() || null,
-        is_public: this.isReference() ? this.newIsPublic() : true
+        is_public: this.supportsPublicToggle() ? this.newIsPublic() : true
       })
       .subscribe({
         next: createdLink => {
           this.logger.info('External link added successfully', { id: createdLink.id }, 'ProductMasterLinksComponent');
 
           const current = this.links();
-          // Si el nuevo enlace es primario o es el primero, ajustar flags locales
           if (createdLink.is_primary) {
             this.links.set([
               createdLink,
@@ -162,8 +200,12 @@ export class ProductMasterLinksComponent {
 
           this.messageService.add({
             severity: 'success',
-            summary: this.isMarketplace() ? 'Publicación Registrada' : 'Enlace Registrado',
-            detail: `${createdLink.label || 'Enlace'} agregado exitosamente.`
+            summary: this.isVideo()
+              ? 'Video Registrado'
+              : this.isMarketplace()
+                ? 'Publicación Registrada'
+                : 'Enlace Registrado',
+            detail: `${createdLink.label || (this.isVideo() ? 'Video' : 'Enlace')} agregado exitosamente.`
           });
 
           this.newUrl.set('');
@@ -184,7 +226,98 @@ export class ProductMasterLinksComponent {
   }
 
   /**
-   * Inicia la edición en línea de un enlace o publicación existente
+   * Abre el visor embebido seguro para previsualizar el video seleccionado
+   */
+  openVideoPreview(link: ProductMasterExternalLink): void {
+    this.previewVideoLink.set(link);
+  }
+
+  /**
+   * Muestra u oculta la mini-guía de formatos y prioridad para agregar videos
+   */
+  toggleVideoGuide(): void {
+    this.showVideoGuide.update(v => !v);
+  }
+
+  /**
+   * Reordena elementos mediante Drag & Drop de CDK
+   */
+  onLinkDrop(event: CdkDragDrop<ProductMasterExternalLink[]>): void {
+    if (!this.canReorder() || event.previousIndex === event.currentIndex) return;
+    this.reorderLinks(event.previousIndex, event.currentIndex);
+  }
+
+  /**
+   * Mueve un enlace hacia arriba (-1) o hacia abajo (+1) y persiste el nuevo orden
+   */
+  moveLink(index: number, direction: -1 | 1): void {
+    if (!this.canReorder()) return;
+    const targetIndex = index + direction;
+    this.reorderLinks(index, targetIndex);
+  }
+
+  private reorderLinks(fromIndex: number, toIndex: number): void {
+    const prodId = this.masterId();
+    const list = this.sortedLinks();
+    if (
+      !prodId ||
+      this.isReordering() ||
+      fromIndex < 0 ||
+      toIndex < 0 ||
+      fromIndex >= list.length ||
+      toIndex >= list.length ||
+      fromIndex === toIndex
+    ) {
+      return;
+    }
+
+    const previousLinks = [...this.links()];
+    const reorderedList = [...list];
+    moveItemInArray(reorderedList, fromIndex, toIndex);
+
+    const updatedItems = reorderedList.map((item, idx) => ({
+      ...item,
+      sort_order: idx + 1
+    }));
+
+    const payload = updatedItems.map(item => ({
+      id: item.id,
+      sort_order: item.sort_order
+    }));
+
+    this.links.set(updatedItems);
+    this.isReordering.set(true);
+
+    this.productMasterService.reorderExternalLinks(prodId, payload).subscribe({
+      next: confirmedLinks => {
+        const currentType = this.linkType();
+        const matching = (confirmedLinks || []).filter(item => item.link_type === currentType);
+        if (matching.length > 0) {
+          this.links.set(matching);
+        }
+        this.isReordering.set(false);
+        this.messageService.add({
+          severity: 'info',
+          summary: 'Orden Actualizado',
+          detail: 'Se guardó el nuevo orden de la lista.',
+          life: 2000
+        });
+      },
+      error: err => {
+        this.links.set(previousLinks);
+        this.isReordering.set(false);
+        this.logger.error('Error reordering external links', err, 'ProductMasterLinksComponent');
+        this.messageService.add({
+          severity: 'error',
+          summary: 'Error al Reordenar',
+          detail: err?.error?.detail || 'No se pudo guardar el nuevo orden.'
+        });
+      }
+    });
+  }
+
+  /**
+   * Inicia la edición en línea de un enlace, publicación o video existente
    */
   startEdit(link: ProductMasterExternalLink): void {
     this.editingLinkId.set(link.id);
@@ -218,7 +351,7 @@ export class ProductMasterLinksComponent {
     }
 
     const trimmedLabel = this.editLabel().trim() || null;
-    const isPub = this.isReference() ? this.editIsPublic() : true;
+    const isPub = this.supportsPublicToggle() ? this.editIsPublic() : true;
     const prodId = this.masterId();
 
     // Modo creación (sin guardar en base de datos aún): actualización en memoria
@@ -248,7 +381,11 @@ export class ProductMasterLinksComponent {
       this.cancelEdit();
       this.messageService.add({
         severity: 'success',
-        summary: this.isMarketplace() ? 'Publicación Modificada' : 'Enlace Modificado',
+        summary: this.isVideo()
+          ? 'Video Modificado'
+          : this.isMarketplace()
+            ? 'Publicación Modificada'
+            : 'Enlace Modificado',
         detail: 'Los datos fueron actualizados en la lista.'
       });
       return;
@@ -283,7 +420,11 @@ export class ProductMasterLinksComponent {
 
           this.messageService.add({
             severity: 'success',
-            summary: this.isMarketplace() ? 'Publicación Actualizada' : 'Enlace Actualizado',
+            summary: this.isVideo()
+              ? 'Video Actualizado'
+              : this.isMarketplace()
+                ? 'Publicación Actualizada'
+                : 'Enlace Actualizado',
             detail: 'Los cambios fueron guardados exitosamente.'
           });
         },
@@ -326,8 +467,12 @@ export class ProductMasterLinksComponent {
 
         this.messageService.add({
           severity: 'success',
-          summary: this.isMarketplace() ? 'Publicación Principal' : 'Referencia Principal',
-          detail: 'El enlace se estableció como principal exitosamente.'
+          summary: this.isVideo()
+            ? 'Video Principal'
+            : this.isMarketplace()
+              ? 'Publicación Principal'
+              : 'Referencia Principal',
+          detail: 'El registro se estableció como principal exitosamente.'
         });
       },
       error: err => {
@@ -342,7 +487,7 @@ export class ProductMasterLinksComponent {
   }
 
   /**
-   * Cambia la visibilidad pública de un enlace de referencia
+   * Cambia la visibilidad pública de un enlace o video
    */
   togglePublicVisibility(link: ProductMasterExternalLink): void {
     const prodId = this.masterId();
@@ -354,7 +499,11 @@ export class ProductMasterLinksComponent {
       .updateExternalLink(prodId, link.id, { is_public: newPublic })
       .subscribe({
         next: updated => {
-          this.logger.info('Link public visibility updated', { id: link.id, is_public: newPublic }, 'ProductMasterLinksComponent');
+          this.logger.info(
+            'Link public visibility updated',
+            { id: link.id, is_public: newPublic },
+            'ProductMasterLinksComponent'
+          );
 
           this.links.set(
             this.links().map(item => (item.id === updated.id ? { ...item, is_public: updated.is_public } : item))
@@ -364,8 +513,8 @@ export class ProductMasterLinksComponent {
             severity: 'info',
             summary: 'Visibilidad Actualizada',
             detail: newPublic
-              ? 'El enlace ahora es visible en el catálogo público.'
-              : 'El enlace quedó como privado (oculto en catálogo web).'
+              ? `${this.isVideo() ? 'El video' : 'El enlace'} ahora es visible en el catálogo público.`
+              : `${this.isVideo() ? 'El video' : 'El enlace'} quedó como privado (oculto en catálogo web).`
           });
         },
         error: err => {
@@ -373,7 +522,7 @@ export class ProductMasterLinksComponent {
           this.messageService.add({
             severity: 'error',
             summary: 'Error',
-            detail: 'No se pudo actualizar la visibilidad del enlace.'
+            detail: 'No se pudo actualizar la visibilidad.'
           });
         }
       });
@@ -384,12 +533,17 @@ export class ProductMasterLinksComponent {
    */
   confirmDelete(link: ProductMasterExternalLink): void {
     const prodId = this.masterId();
+    const deleteHeader = this.isVideo()
+      ? 'Eliminar Video'
+      : this.isMarketplace()
+        ? 'Eliminar Publicación'
+        : 'Eliminar Enlace de Referencia';
 
     // Modo creación (sin ID persistido aún): confirma y remueve de la lista en memoria
     if (!prodId) {
       this.confirmationService.confirm({
-        header: this.isMarketplace() ? 'Eliminar Publicación' : 'Eliminar Enlace de Referencia',
-        message: `¿Estás seguro de que deseas eliminar este enlace (${link.label || link.url})?`,
+        header: deleteHeader,
+        message: `¿Estás seguro de que deseas eliminar este registro (${link.label || link.url})?`,
         icon: 'pi pi-exclamation-triangle',
         acceptLabel: 'Eliminar',
         rejectLabel: 'Cancelar',
@@ -405,7 +559,7 @@ export class ProductMasterLinksComponent {
           this.links.set(remaining);
           this.messageService.add({
             severity: 'info',
-            summary: 'Enlace Removido',
+            summary: 'Registro Removido',
             detail: 'El registro fue quitado de la lista.'
           });
         }
@@ -415,9 +569,11 @@ export class ProductMasterLinksComponent {
 
     // Modo edición (enlace persistido en BD): confirmación modal con protección de primario
     this.confirmationService.confirm({
-      header: this.isMarketplace() ? 'Eliminar Publicación' : 'Eliminar Enlace de Referencia',
+      header: deleteHeader,
       message: `¿Estás seguro de que deseas eliminar "${link.label || link.url}"? Esta acción no se puede deshacer.${
-        link.is_primary ? ' Si era el enlace principal, el sistema designará automáticamente el siguiente disponible.' : ''
+        link.is_primary
+          ? ` Si era el ${this.isVideo() ? 'video' : 'enlace'} principal, el sistema designará automáticamente el siguiente disponible.`
+          : ''
       }`,
       icon: 'pi pi-exclamation-triangle',
       acceptLabel: 'Eliminar',
@@ -435,7 +591,6 @@ export class ProductMasterLinksComponent {
             this.logger.info('External link deleted', { id: link.id }, 'ProductMasterLinksComponent');
 
             const remaining = this.links().filter(item => item.id !== link.id);
-            // Si el eliminado era primario y quedan elementos, el backend promueve el primero
             if (link.is_primary && remaining.length > 0) {
               remaining[0] = { ...remaining[0], is_primary: true };
               this.primaryChanged.emit({
@@ -458,7 +613,7 @@ export class ProductMasterLinksComponent {
 
             this.messageService.add({
               severity: 'success',
-              summary: 'Enlace Eliminado',
+              summary: this.isVideo() ? 'Video Eliminado' : 'Enlace Eliminado',
               detail: 'El registro fue removido exitosamente.'
             });
           },
@@ -467,7 +622,7 @@ export class ProductMasterLinksComponent {
             this.messageService.add({
               severity: 'error',
               summary: 'Error al Eliminar',
-              detail: 'No se pudo eliminar el enlace.'
+              detail: 'No se pudo eliminar el registro.'
             });
           }
         });
@@ -489,6 +644,33 @@ export class ProductMasterLinksComponent {
         }
       }, 2000);
     });
+  }
+
+  isSafeUrl(url: string | null | undefined): boolean {
+    return isSafeExternalUrl(url);
+  }
+
+  getVideoPlayerBadge(link: ProductMasterExternalLink): { label: string; badgeClass: string } | null {
+    if (!this.isVideo()) return null;
+    switch (link.player_type) {
+      case 'HTML5_VIDEO':
+        return {
+          label: 'Video HTML5',
+          badgeClass: 'bg-indigo-50 text-indigo-700 dark:bg-indigo-950/40 dark:text-indigo-300 border-indigo-200 dark:border-indigo-800'
+        };
+      case 'EMBED_IFRAME':
+        return {
+          label: 'Embebido',
+          badgeClass: 'bg-sky-50 text-sky-700 dark:bg-sky-950/40 dark:text-sky-300 border-sky-200 dark:border-sky-800'
+        };
+      case 'EXTERNAL_ONLY':
+        return {
+          label: 'Solo externo',
+          badgeClass: 'bg-gray-100 text-gray-600 dark:bg-gray-800 dark:text-gray-400 border-gray-200 dark:border-gray-700'
+        };
+      default:
+        return null;
+    }
   }
 
   /**
@@ -551,6 +733,12 @@ export class ProductMasterLinksComponent {
           badgeClass: 'bg-pink-500/10 text-pink-600 dark:text-pink-400 border-pink-500/20',
           iconClass: 'pi pi-instagram'
         };
+      case 'VIMEO':
+        return {
+          name: 'Vimeo',
+          badgeClass: 'bg-cyan-500/10 text-cyan-700 dark:text-cyan-400 border-cyan-500/20',
+          iconClass: 'pi pi-video'
+        };
       case 'WHATSAPP':
         return {
           name: 'WhatsApp',
@@ -571,9 +759,9 @@ export class ProductMasterLinksComponent {
         };
       default:
         return {
-          name: portal || 'Web',
+          name: portal || (this.isVideo() ? 'Video' : 'Web'),
           badgeClass: 'bg-gray-500/10 text-gray-600 dark:text-gray-400 border-gray-500/20',
-          iconClass: 'pi pi-globe'
+          iconClass: this.isVideo() ? 'pi pi-video' : 'pi pi-globe'
         };
     }
   }

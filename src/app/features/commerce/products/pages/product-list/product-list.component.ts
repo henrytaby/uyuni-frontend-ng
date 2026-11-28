@@ -104,7 +104,6 @@ export class ProductListComponent implements OnInit {
   readonly masterProducts = signal<CatalogItem[]>([]);
   readonly batches = signal<CatalogItem[]>([]);
   readonly statuses = signal<CatalogItem[]>([]);
-  readonly physicalConditions = signal<CatalogItem[]>([]);
 
   // Filters State
   readonly selectedBatch = signal<string | null>(null);
@@ -142,10 +141,6 @@ export class ProductListComponent implements OnInit {
 
   readonly statusesMap = computed(() => {
     return new Map(this.statuses().map(s => [String(s.value), s.label]));
-  });
-
-  readonly conditionsMap = computed(() => {
-    return new Map(this.physicalConditions().map(c => [String(c.value), c.label]));
   });
 
   constructor() {
@@ -194,7 +189,6 @@ export class ProductListComponent implements OnInit {
         this.masterProducts.set(catalogs.masterProducts);
         this.batches.set(catalogs.batches);
         this.statuses.set(catalogs.statuses);
-        this.physicalConditions.set(catalogs.physicalConditions);
       },
       error: err => {
         this.logger.error('Error loading product catalogs', err, 'ProductListComponent');
@@ -355,22 +349,6 @@ export class ProductListComponent implements OnInit {
     }
   }
 
-  getConditionLabel(condition?: string | null): string {
-    if (!condition) return '';
-    switch (condition) {
-      case 'OPERATIONAL':
-        return 'Operativo';
-      case 'INCOMPLETE':
-        return 'Incompleto';
-      case 'FOR_PARTS':
-        return 'Para Repuestos';
-      case 'DAMAGED_SCRAP':
-        return 'Dañado / Merma';
-      default:
-        return this.conditionsMap().get(condition) || condition;
-    }
-  }
-
   getStatusSeverity(status?: string | null): 'success' | 'warn' | 'danger' | 'secondary' | 'info' {
     switch (status) {
       case 'AVAILABLE':
@@ -381,21 +359,6 @@ export class ProductListComponent implements OnInit {
         return 'danger';
       case 'RESERVED':
         return 'warn';
-      default:
-        return 'secondary';
-    }
-  }
-
-  getConditionSeverity(condition?: string | null): 'success' | 'warn' | 'danger' | 'info' | 'secondary' {
-    switch (condition) {
-      case 'OPERATIONAL':
-        return 'success';
-      case 'INCOMPLETE':
-        return 'warn';
-      case 'FOR_PARTS':
-        return 'info';
-      case 'DAMAGED_SCRAP':
-        return 'danger';
       default:
         return 'secondary';
     }

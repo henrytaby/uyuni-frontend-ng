@@ -32,7 +32,6 @@ export interface Product {
 
   // Estados
   status: 'AVAILABLE' | 'SOLD_OUT' | 'SCRAPPED' | string;
-  physical_condition: 'OPERATIONAL' | 'DAMAGED_SCRAP' | 'FOR_PARTS' | 'INCOMPLETE' | string;
   defect_detail?: string | null;
   is_reviewed: boolean;
   master_product_id: string;
@@ -53,6 +52,8 @@ export interface ProductParams {
   batch_id?: string;
   master_product_id?: string;
   status?: string;
+  statuses?: string[];
+  is_reviewed?: boolean;
 }
 
 export interface ProductCreatePayload {
@@ -69,7 +70,6 @@ export interface ProductCreatePayload {
   merma_quantity?: number;
   available_quantity?: number;
   status?: string;
-  physical_condition?: string;
   defect_detail?: string | null;
   is_reviewed?: boolean;
 }
@@ -88,7 +88,6 @@ export interface ProductUpdatePayload {
   merma_quantity?: number;
   available_quantity?: number;
   status?: string;
-  physical_condition?: string;
   defect_detail?: string | null;
   is_reviewed?: boolean;
 }
@@ -97,7 +96,6 @@ export interface ProductCatalogs {
   masterProducts: CatalogItem[];
   batches: CatalogItem[];
   statuses: CatalogItem[];
-  physicalConditions: CatalogItem[];
 }
 
 export interface ProductRealImage {

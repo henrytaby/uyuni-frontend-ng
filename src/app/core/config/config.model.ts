@@ -12,6 +12,7 @@ export interface FeatureFlags {
 
 export interface AppConfig {
   apiUrl: string;
+  publicCatalogUrl?: string;
   authConfig: AuthConfig;
   appVersion: string;
   loggingLevel: string;

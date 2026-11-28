@@ -5,6 +5,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ConfirmationService, MessageService } from 'primeng/api';
 import { of, throwError } from 'rxjs';
 
+import { ConfigService } from '@core/config/config.service';
 import { LoggerService } from '@core/services/logger.service';
 
 import { ProductMaster } from '../../models/product-master.model';
@@ -82,6 +83,7 @@ describe('ProductMasterDrawerComponent', () => {
         MessageService,
         ConfirmationService,
         { provide: ProductMasterService, useValue: productMasterServiceMock },
+        { provide: ConfigService, useValue: { apiUrl: 'http://localhost:8000/api', publicCatalogUrl: 'https://catalogo.ejemplo.com' } },
         { provide: LoggerService, useValue: mockLogger }
       ]
     }).compileComponents();
@@ -219,5 +221,37 @@ describe('ProductMasterDrawerComponent', () => {
     fixture.detectChanges();
 
     expect(component.activeTab()).toBe('0');
+  });
+
+  it('should share master product with primary video and catalog URL via WhatsApp from drawer header', () => {
+    const openSpy = jest.spyOn(window, 'open').mockImplementation(() => null);
+    const productWithVideo: ProductMaster = {
+      ...sampleProduct,
+      video_links: [
+        {
+          id: 'vid-1',
+          product_master_id: 'pm-1',
+          url: 'https://youtu.be/cam360',
+          portal: 'YOUTUBE',
+          link_type: 'VIDEO',
+          label: 'Demo',
+          is_primary: true,
+          is_public: true,
+          sort_order: 1
+        }
+      ]
+    };
+
+    component.store.initForm(productWithVideo, 'edit');
+    component.shareMasterOnWhatsApp();
+
+    expect(openSpy).toHaveBeenCalledTimes(1);
+    const decoded = decodeURIComponent(String(openSpy.mock.calls[0][0]));
+    expect(decoded).toContain('*Cámara WiFi 360*');
+    expect(decoded).toContain('Precio: BOB 270');
+    expect(decoded).toContain('Video: https://youtu.be/cam360');
+    expect(decoded).toContain('Catálogo: https://catalogo.ejemplo.com');
+
+    openSpy.mockRestore();
   });
 });

@@ -52,6 +52,7 @@ import {
   getProductPriceTooltip,
   ProductMarketingProgress,
   ProductMaster,
+  ProductMasterExternalLink,
   ProductStockStatusFilter
 } from '../../models/product-master.model';
 import { ProductMasterService } from '../../services/product-master.service';
@@ -149,6 +150,7 @@ export class ProductMasterListComponent implements OnInit {
   readonly selectedCategory = signal<string | null>(null);
   readonly selectedStorageLocation = signal<string | null>(null);
   readonly selectedStockStatus = signal<ProductStockStatusFilter | null>(null);
+  readonly selectedHasVideo = signal<boolean | null>(null);
   readonly selectedWhatsappPublished = signal<boolean | null>(null);
   readonly selectedReviewed = signal<boolean | null>(null);
   readonly selectedActivo = signal<boolean | null>(null);
@@ -159,6 +161,7 @@ export class ProductMasterListComponent implements OnInit {
     if (this.selectedCategory()) count++;
     if (this.selectedStorageLocation()) count++;
     if (this.selectedStockStatus() !== null) count++;
+    if (this.selectedHasVideo() !== null) count++;
     if (this.selectedWhatsappPublished() !== null) count++;
     if (this.selectedReviewed() !== null) count++;
     if (this.selectedActivo() !== null) count++;
@@ -169,6 +172,7 @@ export class ProductMasterListComponent implements OnInit {
     selectedCategory: this.selectedCategory(),
     selectedStorageLocation: this.selectedStorageLocation(),
     selectedStockStatus: this.selectedStockStatus(),
+    selectedHasVideo: this.selectedHasVideo(),
     selectedWhatsappPublished: this.selectedWhatsappPublished(),
     selectedReviewed: this.selectedReviewed(),
     selectedActivo: this.selectedActivo()
@@ -301,6 +305,30 @@ export class ProductMasterListComponent implements OnInit {
     );
   }
 
+  onVideoLinksChanged(event: {
+    masterId: string;
+    videoLinks: ProductMasterExternalLink[];
+    hasVideo: boolean;
+  }): void {
+    this.logger.info(
+      'Product master video links updated reactively',
+      { masterId: event.masterId, count: event.videoLinks.length, hasVideo: event.hasVideo },
+      'ProductMasterListComponent'
+    );
+    this.productList.update(list =>
+      list.map(p =>
+        p.id === event.masterId
+          ? {
+              ...p,
+              has_video: event.hasVideo,
+              video_links: event.videoLinks,
+              video_links_count: event.videoLinks.length
+            }
+          : p
+      )
+    );
+  }
+
   openFilterDrawer(): void {
     this.filterDrawerVisible.set(true);
   }
@@ -309,6 +337,7 @@ export class ProductMasterListComponent implements OnInit {
     this.selectedCategory.set(state.selectedCategory);
     this.selectedStorageLocation.set(state.selectedStorageLocation);
     this.selectedStockStatus.set(state.selectedStockStatus ?? null);
+    this.selectedHasVideo.set(state.selectedHasVideo ?? null);
     this.selectedWhatsappPublished.set(state.selectedWhatsappPublished ?? null);
     this.selectedReviewed.set(state.selectedReviewed ?? null);
     this.selectedActivo.set(state.selectedActivo);
@@ -319,6 +348,7 @@ export class ProductMasterListComponent implements OnInit {
     this.selectedCategory.set(null);
     this.selectedStorageLocation.set(null);
     this.selectedStockStatus.set(null);
+    this.selectedHasVideo.set(null);
     this.selectedWhatsappPublished.set(null);
     this.selectedReviewed.set(null);
     this.selectedActivo.set(null);
@@ -337,6 +367,11 @@ export class ProductMasterListComponent implements OnInit {
 
   clearStockStatusFilter(): void {
     this.selectedStockStatus.set(null);
+    this.resetAndReload();
+  }
+
+  clearHasVideoFilter(): void {
+    this.selectedHasVideo.set(null);
     this.resetAndReload();
   }
 

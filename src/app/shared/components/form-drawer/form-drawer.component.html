@@ -58,8 +58,10 @@
         </div>
       </div>
 
-      <!-- Acciones de Cabecera: Copiar UUID, Maximizar y Cerrar -->
+      <!-- Acciones de Cabecera: Slot extra + Copiar UUID, Maximizar y Cerrar -->
       <div class="flex items-center gap-1.5 shrink-0">
+        <ng-content select="[drawer-header-actions]"></ng-content>
+
         @if (mode() === 'edit' && entityId()) {
           <button
             type="button"

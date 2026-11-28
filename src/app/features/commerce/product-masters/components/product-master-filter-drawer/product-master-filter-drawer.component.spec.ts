@@ -21,6 +21,7 @@ describe('ProductMasterFilterDrawerComponent', () => {
       selectedCategory: 'cat-1',
       selectedStorageLocation: 'loc-1',
       selectedStockStatus: 'in_stock',
+      selectedHasVideo: true,
       selectedWhatsappPublished: false,
       selectedReviewed: true,
       selectedActivo: true
@@ -31,10 +32,11 @@ describe('ProductMasterFilterDrawerComponent', () => {
     expect(component.draftCategory()).toBe('cat-1');
     expect(component.draftStorageLocation()).toBe('loc-1');
     expect(component.draftStockStatus()).toBe('in_stock');
+    expect(component.draftHasVideo()).toBe(true);
     expect(component.draftWhatsappPublished()).toBe(false);
     expect(component.draftReviewed()).toBe(true);
     expect(component.draftActivo()).toBe(true);
-    expect(component.activeDraftCount()).toBe(6);
+    expect(component.activeDraftCount()).toBe(7);
   });
 
   it('should emit all filter values on applyFilters and reset on clearAll', () => {
@@ -45,6 +47,7 @@ describe('ProductMasterFilterDrawerComponent', () => {
     fixture.detectChanges();
 
     component.draftStockStatus.set('out_of_stock');
+    component.draftHasVideo.set(true);
     component.draftWhatsappPublished.set(true);
     component.draftReviewed.set(false);
     fixture.detectChanges();
@@ -55,6 +58,7 @@ describe('ProductMasterFilterDrawerComponent', () => {
       selectedCategory: null,
       selectedStorageLocation: null,
       selectedStockStatus: 'out_of_stock',
+      selectedHasVideo: true,
       selectedWhatsappPublished: true,
       selectedReviewed: false,
       selectedActivo: null

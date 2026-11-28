@@ -43,7 +43,8 @@ describe('ProductFilterDrawerComponent', () => {
     expect(emitSpy).toHaveBeenCalledWith({
       selectedBatch: 'batch-1',
       selectedMasterProduct: null,
-      selectedStatus: 'AVAILABLE'
+      selectedStatus: 'AVAILABLE',
+      selectedIsReviewed: null
     });
     expect(component.visible()).toBe(false);
   });

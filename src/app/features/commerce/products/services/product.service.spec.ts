@@ -48,7 +48,6 @@ describe('ProductService', () => {
     merma_quantity: 0,
     available_quantity: 1,
     status: 'AVAILABLE',
-    physical_condition: 'OPERATIONAL',
     defect_detail: null,
     is_reviewed: true,
     official_price: 180.0,
@@ -188,8 +187,7 @@ describe('ProductService', () => {
       of({
         commerce_product_masters: [{ value: 'm-1', label: '#53 - Almohadilla' }],
         commerce_batches: [{ value: 'b-1', label: 'Ataúd 2' }],
-        commerce_product_statuses: [{ value: 'AVAILABLE', label: 'Disponible' }],
-        commerce_physical_conditions: [{ value: 'OPERATIONAL', label: 'Operativo' }]
+        commerce_product_statuses: [{ value: 'AVAILABLE', label: 'Disponible' }]
       })
     );
 
@@ -197,14 +195,12 @@ describe('ProductService', () => {
       expect(catalogs.masterProducts.length).toBe(1);
       expect(catalogs.batches.length).toBe(1);
       expect(catalogs.statuses.length).toBe(1);
-      expect(catalogs.physicalConditions.length).toBe(1);
     });
 
     expect(mockCatalogService.getBulkCatalogs).toHaveBeenCalledWith({
       commerce_product_masters: {},
       commerce_batches: {},
-      commerce_product_statuses: {},
-      commerce_physical_conditions: {}
+      commerce_product_statuses: {}
     });
   });
 

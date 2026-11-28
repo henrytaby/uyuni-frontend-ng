@@ -23,6 +23,15 @@ describe('ProductPricingStockTabComponent', () => {
     expect(component.costPrice()).toBeNull();
     expect(component.initialQuantity()).toBe(1);
     expect(component.mermaQuantity()).toBe(0);
+    expect(component.isReviewed()).toBe(false);
+    expect(component.defectDetail()).toBe('');
+  });
+
+  it('should update isReviewed and defectDetail models', () => {
+    component.isReviewed.set(true);
+    component.defectDetail.set('Raspón en caja');
+    expect(component.isReviewed()).toBe(true);
+    expect(component.defectDetail()).toBe('Raspón en caja');
   });
 
   it('should emit initialQuantityChange and mermaQuantityChange when invoked', () => {

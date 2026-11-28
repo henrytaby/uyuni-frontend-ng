@@ -10,9 +10,9 @@ import { LoggerService } from '@core/services/logger.service';
 
 import {
   CommerceCatalogs,
+  ExternalLinkType,
   ProductImage,
   ProductImageReorderItem,
-  ProductLinkType,
   ProductMaster,
   ProductMasterCreatePayload,
   ProductMasterExternalLink,
@@ -55,6 +55,9 @@ export class ProductMasterService {
     }
     if (params.is_reviewed !== undefined) {
       httpParams = httpParams.set('is_reviewed', params.is_reviewed.toString());
+    }
+    if (params.has_video !== undefined) {
+      httpParams = httpParams.set('has_video', params.has_video.toString());
     }
 
     return httpParams;
@@ -299,7 +302,7 @@ export class ProductMasterService {
    */
   getExternalLinks(
     masterId: string,
-    options?: { link_type?: ProductLinkType; only_public?: boolean }
+    options?: { link_type?: ExternalLinkType; only_public?: boolean }
   ): Observable<ProductMasterExternalLink[]> {
     let httpParams = new HttpParams();
     if (options?.link_type) httpParams = httpParams.set('link_type', options.link_type);
@@ -333,7 +336,7 @@ export class ProductMasterService {
   }
 
   /**
-   * Designa un enlace como principal de su categoría ('REFERENCE' o 'MARKETPLACE')
+   * Designa un enlace como principal de su categoría ('REFERENCE', 'MARKETPLACE' o 'VIDEO')
    */
   setPrimaryExternalLink(masterId: string, linkId: string): Observable<ProductMasterExternalLink> {
     this.logger.info('Setting primary external link', { masterId, linkId }, 'ProductMasterService');

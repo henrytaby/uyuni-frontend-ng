@@ -4,7 +4,7 @@ import { ComponentRef } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { ConfirmationService, MessageService } from 'primeng/api';
-import { of } from 'rxjs';
+import { of, throwError } from 'rxjs';
 
 import { LoggerService } from '@core/services/logger.service';
 
@@ -46,6 +46,7 @@ describe('ProductMasterLinksComponent', () => {
       addExternalLink: jest.fn(),
       updateExternalLink: jest.fn(),
       setPrimaryExternalLink: jest.fn(),
+      reorderExternalLinks: jest.fn(),
       deleteExternalLink: jest.fn()
     };
 
@@ -310,6 +311,129 @@ describe('ProductMasterLinksComponent', () => {
       const updated = component.links().find(l => l.id === 'link-1');
       expect(updated?.url).toBe('https://www.facebook.com/marketplace/item/888888/');
       expect(component.editingLinkId()).toBeNull();
+    });
+  });
+
+  describe('VIDEO linkType support, reordering and modal preview', () => {
+    const sampleVideo1: ProductMasterExternalLink = {
+      id: 'vid-1',
+      product_master_id: 'master-1',
+      url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
+      portal: 'YOUTUBE',
+      link_type: 'VIDEO',
+      label: 'Demo Uso',
+      is_primary: true,
+      is_public: true,
+      sort_order: 1,
+      embed_url: 'https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ',
+      player_type: 'EMBED_IFRAME'
+    };
+
+    const sampleVideo2: ProductMasterExternalLink = {
+      id: 'vid-2',
+      product_master_id: 'master-1',
+      url: 'https://cdn.example.com/unboxing.mp4',
+      portal: 'OTHER',
+      link_type: 'VIDEO',
+      label: 'Unboxing',
+      is_primary: false,
+      is_public: false,
+      sort_order: 2,
+      embed_url: 'https://cdn.example.com/unboxing.mp4',
+      player_type: 'HTML5_VIDEO'
+    };
+
+    it('should add a VIDEO link with is_public flag and link_type=VIDEO', () => {
+      componentRef.setInput('masterId', 'master-1');
+      componentRef.setInput('linkType', 'VIDEO');
+      component.newUrl.set('https://www.youtube.com/watch?v=dQw4w9WgXcQ');
+      component.newLabel.set('Demo Uso');
+      component.newIsPublic.set(false);
+
+      productMasterService.addExternalLink.mockReturnValue(of({ ...sampleVideo1, is_public: false }));
+
+      component.addLink();
+
+      expect(productMasterService.addExternalLink).toHaveBeenCalledWith('master-1', {
+        url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
+        link_type: 'VIDEO',
+        label: 'Demo Uso',
+        is_public: false
+      });
+      expect(component.newIsPublic()).toBe(true);
+      expect(component.links().length).toBe(1);
+    });
+
+    it('should reorder videos via moveLink, filter server response by linkType, and rollback on error', () => {
+      componentRef.setInput('masterId', 'master-1');
+      componentRef.setInput('linkType', 'VIDEO');
+      component.links.set([sampleVideo1, sampleVideo2]);
+
+      const reorderedVideo2 = { ...sampleVideo2, sort_order: 1 };
+      const reorderedVideo1 = { ...sampleVideo1, sort_order: 2 };
+      const unrelatedMarketplaceLink: ProductMasterExternalLink = {
+        ...sampleLink,
+        id: 'mkt-99',
+        link_type: 'MARKETPLACE',
+        sort_order: 1
+      };
+
+      productMasterService.reorderExternalLinks.mockReturnValue(
+        of([reorderedVideo2, reorderedVideo1, unrelatedMarketplaceLink])
+      );
+
+      component.moveLink(1, -1);
+
+      expect(productMasterService.reorderExternalLinks).toHaveBeenCalledWith('master-1', [
+        { id: 'vid-2', sort_order: 1 },
+        { id: 'vid-1', sort_order: 2 }
+      ]);
+      expect(component.sortedLinks().map(v => v.id)).toEqual(['vid-2', 'vid-1']);
+
+      // Rollback on error
+      productMasterService.reorderExternalLinks.mockReturnValueOnce(
+        throwError(() => ({ error: { detail: 'Error de red' } }))
+      );
+      component.moveLink(0, 1);
+      expect(component.sortedLinks().map(v => v.id)).toEqual(['vid-2', 'vid-1']);
+    });
+
+    it('should open video preview dialog when openVideoPreview is called', () => {
+      componentRef.setInput('linkType', 'VIDEO');
+      component.openVideoPreview(sampleVideo1);
+      expect(component.previewVideoLink()).toEqual(sampleVideo1);
+    });
+
+    it('should render compact single-line empty state for VIDEO, MARKETPLACE and REFERENCE', () => {
+      componentRef.setInput('masterId', 'master-1');
+      component.links.set([]);
+
+      componentRef.setInput('linkType', 'VIDEO');
+      fixture.detectChanges();
+      expect((fixture.nativeElement as HTMLElement).textContent).toContain('No hay videos registrados aún.');
+
+      componentRef.setInput('linkType', 'MARKETPLACE');
+      fixture.detectChanges();
+      expect((fixture.nativeElement as HTMLElement).textContent).toContain('No hay publicaciones registradas aún.');
+
+      componentRef.setInput('linkType', 'REFERENCE');
+      fixture.detectChanges();
+      expect((fixture.nativeElement as HTMLElement).textContent).toContain('No hay enlaces de referencia registrados aún.');
+    });
+
+    it('should toggle the inline video link guide when toggleVideoGuide is called', () => {
+      componentRef.setInput('masterId', 'master-1');
+      componentRef.setInput('linkType', 'VIDEO');
+      fixture.detectChanges();
+
+      expect(component.showVideoGuide()).toBe(false);
+      expect((fixture.nativeElement as HTMLElement).textContent).not.toContain('Guía rápida: cómo y dónde subir videos');
+
+      component.toggleVideoGuide();
+      fixture.detectChanges();
+
+      expect(component.showVideoGuide()).toBe(true);
+      expect((fixture.nativeElement as HTMLElement).textContent).toContain('1° YouTube / Shorts (Recomendado)');
     });
   });
 });

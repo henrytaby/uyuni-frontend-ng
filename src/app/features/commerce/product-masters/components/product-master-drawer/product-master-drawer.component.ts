@@ -12,7 +12,9 @@ import {
 } from '@angular/core';
 
 import { MessageService } from 'primeng/api';
+import { Button } from 'primeng/button';
 import { Tab, TabList, TabPanel, TabPanels, Tabs } from 'primeng/tabs';
+import { Tooltip } from 'primeng/tooltip';
 import {
   LucideDollarSign,
   LucideImages,
@@ -20,13 +22,15 @@ import {
   LucideTag
 } from '@lucide/angular';
 
+import { ConfigService } from '@core/config/config.service';
 import { CatalogItem } from '@core/models/catalog.model';
 import { LoggerService } from '@core/services/logger.service';
 
 import { FormDrawerComponent } from '@shared/components/form-drawer/form-drawer.component';
 import { CloudinaryUrlPipe } from '@shared/pipe/cloudinary-url.pipe';
+import { buildWhatsAppProductMessage, shareOnWhatsApp } from '@shared/utils/video-embed.utils';
 
-import { ProductMaster } from '../../models/product-master.model';
+import { ProductMaster, ProductMasterExternalLink } from '../../models/product-master.model';
 import { ProductMasterService } from '../../services/product-master.service';
 import { ProductMasterFormStore } from '../../services/product-master-form.store';
 import { ProductMasterCommercialTabComponent } from '../product-master-commercial-tab/product-master-commercial-tab.component';
@@ -46,6 +50,8 @@ import { ProductMasterPricingTabComponent } from '../product-master-pricing-tab/
   providers: [ProductMasterFormStore],
   imports: [
     CommonModule,
+    Button,
+    Tooltip,
     FormDrawerComponent,
     Tabs,
     TabList,
@@ -70,6 +76,7 @@ import { ProductMasterPricingTabComponent } from '../product-master-pricing-tab/
 export class ProductMasterDrawerComponent {
   readonly store = inject(ProductMasterFormStore);
   private readonly productMasterService = inject(ProductMasterService);
+  private readonly configService = inject(ConfigService);
   private readonly logger = inject(LoggerService);
   private readonly messageService = inject(MessageService);
 
@@ -85,6 +92,11 @@ export class ProductMasterDrawerComponent {
   readonly productSaved = output<ProductMaster>();
   readonly productDeleted = output<string>();
   readonly coverImageChanged = output<{ masterId: string; coverUrl: string | null }>();
+  readonly videoLinksChanged = output<{
+    masterId: string;
+    videoLinks: ProductMasterExternalLink[];
+    hasVideo: boolean;
+  }>();
 
   // Estado del Shell
   readonly activeTab = signal<string>('0');
@@ -148,6 +160,30 @@ export class ProductMasterDrawerComponent {
   handleCoverImageChanged(event: { masterId: string; coverUrl: string | null }): void {
     this.store.onCoverImageChanged(event.coverUrl);
     this.coverImageChanged.emit(event);
+  }
+
+  handleVideoLinksChanged(event: {
+    masterId: string;
+    videoLinks: ProductMasterExternalLink[];
+    hasVideo: boolean;
+  }): void {
+    this.videoLinksChanged.emit(event);
+  }
+
+  shareMasterOnWhatsApp(): void {
+    const master = this.store.shareSummary();
+    const videoUrl = this.store.primaryVideoLink()?.url ?? null;
+    const catalogUrl = this.configService.publicCatalogUrl || null;
+
+    if (videoUrl && /^https?:\/\//i.test(videoUrl)) {
+      shareOnWhatsApp(master, videoUrl, catalogUrl);
+      return;
+    }
+
+    const message = buildWhatsAppProductMessage(master, null, catalogUrl);
+    if (!message) return;
+    const waUrl = `https://wa.me/?text=${encodeURIComponent(message)}`;
+    window.open(waUrl, '_blank', 'noopener,noreferrer');
   }
 
   saveProduct(closeAfterSave = false): void {

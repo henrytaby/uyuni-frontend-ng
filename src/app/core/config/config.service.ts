@@ -65,6 +65,13 @@ export class ConfigService {
   }
 
   /**
+   * Get the optional Public Catalog base URL from configuration
+   */
+  get publicCatalogUrl(): string {
+    return this.configSignal()?.publicCatalogUrl || '';
+  }
+
+  /**
    * Get the auth configuration
    */
   get authConfig() {

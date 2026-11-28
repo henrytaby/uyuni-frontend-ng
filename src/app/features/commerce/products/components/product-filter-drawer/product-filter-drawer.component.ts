@@ -16,6 +16,7 @@ import { Drawer } from 'primeng/drawer';
 import { Select } from 'primeng/select';
 import {
   LucideBoxes,
+  LucideEye,
   LucideShieldCheck,
   LucideSlidersHorizontal,
   LucideSparkles,
@@ -40,6 +41,7 @@ import { ProductFilterState } from '../../services/product-filter.service';
     LucideBoxes,
     LucideTag,
     LucideShieldCheck,
+    LucideEye,
     LucideSparkles,
     LucideX
   ],
@@ -58,7 +60,8 @@ export class ProductFilterDrawerComponent {
   readonly filterState = input<ProductFilterState>({
     selectedBatch: null,
     selectedMasterProduct: null,
-    selectedStatus: null
+    selectedStatus: null,
+    selectedIsReviewed: null
   });
 
   // Outputs
@@ -69,12 +72,20 @@ export class ProductFilterDrawerComponent {
   readonly draftBatch = signal<string | null>(null);
   readonly draftMasterProduct = signal<string | null>(null);
   readonly draftStatus = signal<string | null>(null);
+  readonly draftIsReviewed = signal<boolean | null>(null);
+
+  readonly reviewedOptions: { label: string; value: boolean | null }[] = [
+    { label: 'Todos', value: null },
+    { label: 'Probados', value: true },
+    { label: 'Sin probar', value: false }
+  ];
 
   readonly activeDraftCount = computed<number>(() => {
     let count = 0;
     if (this.draftBatch()) count++;
     if (this.draftMasterProduct()) count++;
     if (this.draftStatus()) count++;
+    if (this.draftIsReviewed() !== null) count++;
     return count;
   });
 
@@ -85,6 +96,7 @@ export class ProductFilterDrawerComponent {
         this.draftBatch.set(current.selectedBatch ?? null);
         this.draftMasterProduct.set(current.selectedMasterProduct ?? null);
         this.draftStatus.set(current.selectedStatus ?? null);
+        this.draftIsReviewed.set(current.selectedIsReviewed ?? null);
       }
     });
   }
@@ -93,13 +105,15 @@ export class ProductFilterDrawerComponent {
     this.draftBatch.set(null);
     this.draftMasterProduct.set(null);
     this.draftStatus.set(null);
+    this.draftIsReviewed.set(null);
   }
 
   applyFilters(): void {
     const newState: ProductFilterState = {
       selectedBatch: this.draftBatch(),
       selectedMasterProduct: this.draftMasterProduct(),
-      selectedStatus: this.draftStatus()
+      selectedStatus: this.draftStatus(),
+      selectedIsReviewed: this.draftIsReviewed()
     };
     this.filterApplied.emit(newState);
     this.visible.set(false);

@@ -50,7 +50,6 @@ describe('ProductListComponent', () => {
       sold_quantity: 1,
       merma_quantity: 0,
       status: 'AVAILABLE',
-      physical_condition: 'OPERATIONAL',
       is_reviewed: true
     }
   ];
@@ -63,8 +62,7 @@ describe('ProductListComponent', () => {
       getProductCatalogs: jest.fn().mockReturnValue(of({
         masterProducts: [{ value: 'mp-1', label: 'TP360 Smart Projector' }],
         batches: [{ value: 'b-1', label: 'Ataúd 1' }],
-        statuses: [{ value: 'AVAILABLE', label: 'Disponible' }],
-        physicalConditions: [{ value: 'OPERATIONAL', label: 'Operativo' }]
+        statuses: [{ value: 'AVAILABLE', label: 'Disponible' }]
       }))
     };
 
@@ -139,12 +137,10 @@ describe('ProductListComponent', () => {
     component.batches.set([{ value: 'b-1', label: 'Ataúd 1' }]);
     component.masterProducts.set([{ value: 'mp-1', label: 'Ficha 1' }]);
     component.statuses.set([{ value: 'AVAILABLE', label: 'Disponible' }]);
-    component.physicalConditions.set([{ value: 'OPERATIONAL', label: 'Operativo' }]);
 
     expect(component.getBatchLabel('b-1')).toBe('Ataúd 1');
     expect(component.getMasterProductLabel('mp-1')).toBe('Ficha 1');
     expect(component.getStatusLabel('AVAILABLE')).toBe('Disponible');
-    expect(component.getConditionLabel('OPERATIONAL')).toBe('Operativo');
   });
 
   it('should handle paginator changes in cards view', () => {
@@ -178,16 +174,12 @@ describe('ProductListComponent', () => {
     expect(component.getDiscountMargin(explicitProd)).toBe(25);
   });
 
-  it('should return correct severity for conditions and statuses', () => {
-    expect(component.getConditionSeverity('OPERATIONAL')).toBe('success');
-    expect(component.getConditionSeverity('INCOMPLETE')).toBe('warn');
-    expect(component.getConditionSeverity('FOR_PARTS')).toBe('info');
-    expect(component.getConditionSeverity('DAMAGED_SCRAP')).toBe('danger');
-    expect(component.getConditionSeverity('UNKNOWN')).toBe('secondary');
-
+  it('should return correct severity for statuses', () => {
     expect(component.getStatusSeverity('AVAILABLE')).toBe('success');
     expect(component.getStatusSeverity('SOLD_OUT')).toBe('secondary');
     expect(component.getStatusSeverity('SCRAPPED')).toBe('danger');
+    expect(component.getStatusSeverity('RESERVED')).toBe('warn');
+    expect(component.getStatusSeverity('UNKNOWN')).toBe('secondary');
   });
 
   it('should detect distinct batch name correctly and avoid duplicates', () => {
