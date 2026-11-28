@@ -263,7 +263,7 @@
         </div>
 
         <div class="p-2.5 rounded-lg border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 text-center">
-          <span class="block text-[10px] text-gray-500 dark:text-gray-400 font-medium flex items-center justify-center gap-1">
+          <span class="flex items-center justify-center gap-1 text-[10px] text-gray-500 dark:text-gray-400 font-medium">
             <svg lucideClock size="11"></svg>
             <span>Días Inv.</span>
           </span>
@@ -284,6 +284,21 @@
           Costo cortesías: {{ m.courtesy_cost | number:'1.2-2' }} {{ formatCurrency(m.currency) }}
         </span>
       </div>
+
+      @if (!inventoryAudit().isConsistent) {
+        <div class="p-3 rounded-lg border border-amber-300 dark:border-amber-700 bg-amber-50/80 dark:bg-amber-950/35 text-amber-950 dark:text-amber-200 flex items-start gap-2.5 text-[11px]">
+          <svg lucideTriangleAlert size="16" class="text-amber-600 dark:text-amber-400 shrink-0 mt-0.5"></svg>
+          <div class="flex flex-col gap-1">
+            <span class="font-bold">Inconsistencia detectada en el conteo de existencias ({{ inventoryAudit().badgeLabel }})</span>
+            @for (msg of inventoryAudit().messages; track msg) {
+              <p class="m-0 leading-relaxed">{{ msg }}</p>
+            }
+            <span class="text-[10px] opacity-85">
+              Sugerencia: revisa la pestaña <strong>Productos Desempacados</strong>, verifica ventas registradas sobre productos sin stock suficiente o ejecuta <strong>Recalcular Totales</strong>.
+            </span>
+          </div>
+        </div>
+      }
     </section>
 
     <!-- BLOQUE 3: PROYECCIÓN DE CIERRE -->

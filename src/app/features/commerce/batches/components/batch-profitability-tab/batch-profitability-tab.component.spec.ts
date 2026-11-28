@@ -45,7 +45,7 @@ describe('BatchProfitabilityTabComponent', () => {
     merma_items_count: 2,
     sellable_items_count: 40,
     available_items: 18,
-    sold_items: 20,
+    sold_items: 22,
     courtesy_items: 2,
     courtesy_cost: 100,
     remaining_stock_min_value: 1400,
@@ -138,5 +138,30 @@ describe('BatchProfitabilityTabComponent', () => {
     fixture.detectChanges();
 
     expect(store.batchMetrics()).toEqual(sampleMetrics);
+  });
+
+  it('should alert when inventory breakdown has a discrepancy and hide alert when consistent', () => {
+    store.batchMetrics.set(sampleMetrics);
+    fixture.detectChanges();
+    expect(component.inventoryAudit().isConsistent).toBe(true);
+    expect((fixture.nativeElement as HTMLElement).textContent || '').not.toContain('Inconsistencia detectada');
+
+    store.batchMetrics.set({
+      ...sampleMetrics,
+      initial_items_count: 68,
+      merma_items_count: 1,
+      sellable_items_count: 67,
+      available_items: 39,
+      sold_items: 30,
+      courtesy_items: 0
+    });
+    fixture.detectChanges();
+
+    expect(component.inventoryAudit().isConsistent).toBe(false);
+    expect(component.inventoryAudit().difference).toBe(2);
+    const text = (fixture.nativeElement as HTMLElement).textContent || '';
+    expect(text).toContain('Inconsistencia detectada en el conteo de existencias');
+    expect(text).toContain('Descuadre (+2 u.)');
+    expect(text).toContain('Sobran 2 u.');
   });
 });

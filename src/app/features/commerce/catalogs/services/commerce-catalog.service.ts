@@ -4,6 +4,8 @@ import { inject, Injectable } from '@angular/core';
 import { forkJoin, map, Observable } from 'rxjs';
 
 import { ConfigService } from '@core/config/config.service';
+import { CatalogItem } from '@core/models/catalog.model';
+import { CatalogService } from '@core/services/catalog.service';
 import { LoggerService } from '@core/services/logger.service';
 
 import {
@@ -14,9 +16,10 @@ import {
   ChannelUpdatePayload,
   CommerceCategory,
   CommerceChannel,
-  CommerceLiveBasket,
-  LiveBasketCreatePayload,
-  LiveBasketUpdatePayload
+  DEFAULT_STORAGE_LOCATION_TYPE_OPTIONS,
+  StorageLocation,
+  StorageLocationCreatePayload,
+  StorageLocationUpdatePayload
 } from '../models/commerce-catalog.model';
 
 @Injectable({
@@ -25,20 +28,33 @@ import {
 export class CommerceCatalogService {
   private readonly http = inject(HttpClient);
   private readonly configService = inject(ConfigService);
+  private readonly catalogService = inject(CatalogService);
   private readonly logger = inject(LoggerService);
 
   private get baseCommerceUrl(): string {
     return `${this.configService.apiUrl}/commerce`;
   }
 
+  private appendLocationFilters(httpParams: HttpParams, params?: Partial<CatalogQueryParams>): HttpParams {
+    if (!params) return httpParams;
+    if (params.search) httpParams = httpParams.set('search', params.search);
+    if (params.location_type) httpParams = httpParams.set('location_type', params.location_type);
+    if (params.location_types?.length) {
+      params.location_types.forEach(type => {
+        httpParams = httpParams.append('location_types', type);
+      });
+    }
+    if (params.is_active !== undefined) httpParams = httpParams.set('is_active', params.is_active.toString());
+    return httpParams;
+  }
+
   private buildHttpParams(params: CatalogQueryParams): HttpParams {
     let httpParams = new HttpParams();
     if (params.offset !== undefined) httpParams = httpParams.set('offset', params.offset.toString());
     if (params.limit !== undefined) httpParams = httpParams.set('limit', params.limit.toString());
-    if (params.search) httpParams = httpParams.set('search', params.search);
     if (params.sort_by) httpParams = httpParams.set('sort_by', params.sort_by);
     if (params.sort_order) httpParams = httpParams.set('sort_order', params.sort_order);
-    return httpParams;
+    return this.appendLocationFilters(httpParams, params);
   }
 
   // =========================================================================
@@ -122,43 +138,54 @@ export class CommerceCatalogService {
   }
 
   // =========================================================================
-  // 3. CANASTAS LIVE
+  // 3. UBICACIONES FÍSICAS (STORAGE LOCATIONS)
   // =========================================================================
 
-  getLiveBaskets(params: CatalogQueryParams): Observable<CommerceLiveBasket[]> {
+  getStorageLocationTypes(): Observable<CatalogItem[]> {
+    this.logger.debug('Fetching storage location types catalog', null, 'CommerceCatalogService');
+    return this.catalogService
+      .getBulkCatalogs({ commerce_storage_location_types: {} })
+      .pipe(
+        map(res => {
+          const items = res['commerce_storage_location_types'];
+          return items && items.length > 0 ? items : DEFAULT_STORAGE_LOCATION_TYPE_OPTIONS;
+        })
+      );
+  }
+
+  getStorageLocations(params: CatalogQueryParams): Observable<StorageLocation[]> {
     const httpParams = this.buildHttpParams(params);
-    this.logger.debug('Fetching live baskets', { params }, 'CommerceCatalogService');
-    return this.http.get<CommerceLiveBasket[]>(`${this.baseCommerceUrl}/live-baskets/`, { params: httpParams });
+    this.logger.debug('Fetching storage locations', { params }, 'CommerceCatalogService');
+    return this.http.get<StorageLocation[]>(`${this.baseCommerceUrl}/storage-locations/`, { params: httpParams });
   }
 
-  getLiveBasketsCount(search?: string): Observable<number> {
-    let httpParams = new HttpParams();
-    if (search) httpParams = httpParams.set('search', search);
-    return this.http.get<{ total: number }>(`${this.baseCommerceUrl}/live-baskets/count`, { params: httpParams }).pipe(
-      map(res => res.total)
-    );
+  getStorageLocationsCount(params?: Partial<CatalogQueryParams>): Observable<number> {
+    const httpParams = this.appendLocationFilters(new HttpParams(), params);
+    return this.http
+      .get<{ total: number }>(`${this.baseCommerceUrl}/storage-locations/count`, { params: httpParams })
+      .pipe(map(res => res.total));
   }
 
-  loadLiveBasketsPage(params: CatalogQueryParams): Observable<{ data: CommerceLiveBasket[]; total: number }> {
+  loadStorageLocationsPage(params: CatalogQueryParams): Observable<{ data: StorageLocation[]; total: number }> {
     return forkJoin({
-      data: this.getLiveBaskets(params),
-      total: this.getLiveBasketsCount(params.search)
+      data: this.getStorageLocations(params),
+      total: this.getStorageLocationsCount(params)
     });
   }
 
-  createLiveBasket(payload: LiveBasketCreatePayload): Observable<CommerceLiveBasket> {
-    this.logger.info('Creating live basket', { code: payload.code, label: payload.label }, 'CommerceCatalogService');
-    return this.http.post<CommerceLiveBasket>(`${this.baseCommerceUrl}/live-baskets/`, payload);
+  createStorageLocation(payload: StorageLocationCreatePayload): Observable<StorageLocation> {
+    this.logger.info('Creating storage location', { code: payload.code, label: payload.label }, 'CommerceCatalogService');
+    return this.http.post<StorageLocation>(`${this.baseCommerceUrl}/storage-locations/`, payload);
   }
 
-  updateLiveBasket(id: string, payload: LiveBasketUpdatePayload): Observable<CommerceLiveBasket> {
-    this.logger.info('Updating live basket', { id, payload }, 'CommerceCatalogService');
-    return this.http.put<CommerceLiveBasket>(`${this.baseCommerceUrl}/live-baskets/${id}`, payload);
+  updateStorageLocation(id: string, payload: StorageLocationUpdatePayload): Observable<StorageLocation> {
+    this.logger.info('Updating storage location', { id, payload }, 'CommerceCatalogService');
+    return this.http.put<StorageLocation>(`${this.baseCommerceUrl}/storage-locations/${id}`, payload);
   }
 
-  deleteLiveBasket(id: string): Observable<{ message: string }> {
-    this.logger.info('Deleting live basket', { id }, 'CommerceCatalogService');
-    return this.http.delete<{ message: string }>(`${this.baseCommerceUrl}/live-baskets/${id}`);
+  deleteStorageLocation(id: string): Observable<{ message: string }> {
+    this.logger.info('Deleting storage location', { id }, 'CommerceCatalogService');
+    return this.http.delete<{ message: string }>(`${this.baseCommerceUrl}/storage-locations/${id}`);
   }
 }
 

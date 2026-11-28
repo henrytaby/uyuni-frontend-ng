@@ -41,6 +41,7 @@ import { BatchDrawerComponent } from '../../components/batch-drawer/batch-drawer
 import { BatchPortfolioGuideDrawerComponent } from '../../components/batch-portfolio-guide-drawer/batch-portfolio-guide-drawer.component';
 import { GuideSectionId } from '../../components/batch-portfolio-guide-drawer/batch-portfolio-guide-drawer.data';
 import {
+  auditBatchInventory,
   Batch,
   BatchMetrics,
   BatchPortfolioParams,
@@ -305,6 +306,10 @@ export class BatchPortfolioReportComponent implements OnInit {
 
   formatCurrency(currency?: string | null): string {
     return formatBatchCurrency(currency);
+  }
+
+  getInventoryAudit(item: BatchMetrics): ReturnType<typeof auditBatchInventory> {
+    return auditBatchInventory(item);
   }
 
   exportCsv(): void {

@@ -16,22 +16,23 @@ import { IconField } from 'primeng/iconfield';
 import { InputIcon } from 'primeng/inputicon';
 import { InputText } from 'primeng/inputtext';
 import { Paginator } from 'primeng/paginator';
+import { Select } from 'primeng/select';
 import { TableLazyLoadEvent, TableModule } from 'primeng/table';
 import { Tag } from 'primeng/tag';
 import { Tooltip } from 'primeng/tooltip';
 import { Subject } from 'rxjs';
-import { debounceTime, distinctUntilChanged } from 'rxjs/operators';
+import { debounceTime } from 'rxjs/operators';
 import {
   LucideCircleCheck,
+  LucideCircleQuestionMark,
   LucideCopy,
   LucideExternalLink,
   LucideLayoutGrid,
   LucideListFilter,
-  LucideMessageSquare,
+  LucideMapPin,
   LucidePackage,
-  LucideShare2,
+  LucidePencil,
   LucideTable2,
-  LucideTv,
   LucideVideo,
   LucideX
 } from '@lucide/angular';
@@ -44,7 +45,15 @@ import { CloudinaryUrlPipe } from '@shared/pipe/cloudinary-url.pipe';
 import { CommerceAssistantDrawerComponent } from '../../../assistant/components/commerce-assistant-drawer/commerce-assistant-drawer.component';
 import { ProductMasterDrawerComponent } from '../../components/product-master-drawer/product-master-drawer.component';
 import { ProductMasterFilterDrawerComponent } from '../../components/product-master-filter-drawer/product-master-filter-drawer.component';
-import { ProductMaster } from '../../models/product-master.model';
+import { ProductMasterGuideDrawerComponent } from '../../components/product-master-guide-drawer/product-master-guide-drawer.component';
+import {
+  formatProductCurrency,
+  getProductMarketingProgress,
+  getProductPriceTooltip,
+  ProductMarketingProgress,
+  ProductMaster,
+  ProductStockStatusFilter
+} from '../../models/product-master.model';
 import { ProductMasterService } from '../../services/product-master.service';
 import { ProductMasterFilterService, ProductMasterFilterState } from '../../services/product-master-filter.service';
 
@@ -56,6 +65,7 @@ import { ProductMasterFilterService, ProductMasterFilterState } from '../../serv
     FormsModule,
     TableModule,
     Paginator,
+    Select,
     Tag,
     Button,
     InputText,
@@ -63,20 +73,21 @@ import { ProductMasterFilterService, ProductMasterFilterState } from '../../serv
     InputIcon,
     Tooltip,
     LucideCircleCheck,
+    LucideCircleQuestionMark,
     LucideVideo,
-    LucideShare2,
-    LucideMessageSquare,
     LucideListFilter,
     LucideX,
     LucideTable2,
     LucideLayoutGrid,
     LucidePackage,
+    LucidePencil,
     LucideExternalLink,
     LucideCopy,
-    LucideTv,
+    LucideMapPin,
     CloudinaryUrlPipe,
     ProductMasterDrawerComponent,
     ProductMasterFilterDrawerComponent,
+    ProductMasterGuideDrawerComponent,
     CommerceAssistantDrawerComponent
   ],
   templateUrl: './product-master-list.component.html',
@@ -110,29 +121,56 @@ export class ProductMasterListComponent implements OnInit {
 
   // Search Debouncing
   private readonly searchSubject = new Subject<string>();
+  readonly searchInput = signal<string>('');
   readonly searchValue = signal<string>('');
+
+  // Sorting State (default: most recent item_number first)
+  readonly sortField = signal<string>('item_number');
+  readonly sortOrder = signal<number>(-1);
+  readonly selectedSortKey = signal<string>('item_number:desc');
+  readonly sortOptions: { label: string; value: string }[] = [
+    { label: '# Ítem: Reciente → Antiguo', value: 'item_number:desc' },
+    { label: '# Ítem: Antiguo → Reciente', value: 'item_number:asc' },
+    { label: 'Nombre: A → Z', value: 'name:asc' },
+    { label: 'Nombre: Z → A', value: 'name:desc' },
+    { label: 'Precio Publ.: Mayor → Menor', value: 'published_price:desc' },
+    { label: 'Precio Publ.: Menor → Mayor', value: 'published_price:asc' },
+    { label: 'Precio Oficial: Mayor → Menor', value: 'official_price:desc' },
+    { label: 'Precio Oficial: Menor → Mayor', value: 'official_price:asc' },
+    { label: 'Estado: Activos primero', value: 'is_active:desc' },
+    { label: 'Estado: Inactivos primero', value: 'is_active:asc' }
+  ];
 
   // Catalogs
   readonly categories = signal<CatalogItem[]>([]);
-  readonly liveBaskets = signal<CatalogItem[]>([]);
+  readonly storageLocations = signal<CatalogItem[]>([]);
 
   // Filters State
   readonly selectedCategory = signal<string | null>(null);
-  readonly selectedLiveBasket = signal<string | null>(null);
+  readonly selectedStorageLocation = signal<string | null>(null);
+  readonly selectedStockStatus = signal<ProductStockStatusFilter | null>(null);
+  readonly selectedWhatsappPublished = signal<boolean | null>(null);
+  readonly selectedReviewed = signal<boolean | null>(null);
   readonly selectedActivo = signal<boolean | null>(null);
   readonly filterDrawerVisible = signal<boolean>(false);
 
   readonly activeFilterCount = computed<number>(() => {
     let count = 0;
     if (this.selectedCategory()) count++;
-    if (this.selectedLiveBasket()) count++;
+    if (this.selectedStorageLocation()) count++;
+    if (this.selectedStockStatus() !== null) count++;
+    if (this.selectedWhatsappPublished() !== null) count++;
+    if (this.selectedReviewed() !== null) count++;
     if (this.selectedActivo() !== null) count++;
     return count;
   });
 
   readonly currentFilterState = computed<ProductMasterFilterState>(() => ({
     selectedCategory: this.selectedCategory(),
-    selectedLiveBasket: this.selectedLiveBasket(),
+    selectedStorageLocation: this.selectedStorageLocation(),
+    selectedStockStatus: this.selectedStockStatus(),
+    selectedWhatsappPublished: this.selectedWhatsappPublished(),
+    selectedReviewed: this.selectedReviewed(),
     selectedActivo: this.selectedActivo()
   }));
 
@@ -140,6 +178,8 @@ export class ProductMasterListComponent implements OnInit {
   readonly drawerVisible = signal<boolean>(false);
   readonly selectedProduct = signal<ProductMaster | null>(null);
   readonly drawerMode = signal<'create' | 'edit'>('create');
+  readonly drawerInitialTab = signal<string>('0');
+  readonly guideVisible = signal<boolean>(false);
   readonly isAssistantVisible = signal<boolean>(false);
 
   readonly activoOptions: { label: string; value: boolean }[] = [
@@ -152,18 +192,15 @@ export class ProductMasterListComponent implements OnInit {
     return new Map(this.categories().map(c => [String(c.value), c.label]));
   });
 
-  readonly liveBasketsMap = computed(() => {
-    return new Map(this.liveBaskets().map(b => [String(b.value), b.label]));
+  readonly storageLocationsMap = computed(() => {
+    return new Map(this.storageLocations().map(b => [String(b.value), b.label]));
   });
 
   constructor() {
     this.searchSubject
-      .pipe(
-        debounceTime(400),
-        distinctUntilChanged(),
-        takeUntilDestroyed()
-      )
+      .pipe(debounceTime(400), takeUntilDestroyed())
       .subscribe(value => {
+        if (this.searchInput() !== value || value === this.searchValue()) return;
         this.searchValue.set(value);
         this.first.set(0);
         this.loadData({ first: 0, rows: this.rows() });
@@ -200,7 +237,7 @@ export class ProductMasterListComponent implements OnInit {
     this.productMasterService.getCommerceCatalogs().subscribe({
       next: catalogs => {
         this.categories.set(catalogs.categories);
-        this.liveBaskets.set(catalogs.liveBaskets);
+        this.storageLocations.set(catalogs.storageLocations);
       },
       error: err => {
         this.logger.error('Error loading commerce catalogs', err, 'ProductMasterListComponent');
@@ -211,13 +248,19 @@ export class ProductMasterListComponent implements OnInit {
   openCreateProduct(): void {
     this.selectedProduct.set(null);
     this.drawerMode.set('create');
+    this.drawerInitialTab.set('0');
     this.drawerVisible.set(true);
   }
 
-  openEditProduct(product: ProductMaster): void {
+  openEditProduct(product: ProductMaster, initialTab = '0'): void {
     this.selectedProduct.set(product);
     this.drawerMode.set('edit');
+    this.drawerInitialTab.set(initialTab);
     this.drawerVisible.set(true);
+  }
+
+  openGuide(): void {
+    this.guideVisible.set(true);
   }
 
   openAssistant(): void {
@@ -264,14 +307,20 @@ export class ProductMasterListComponent implements OnInit {
 
   onFilterApplied(state: ProductMasterFilterState): void {
     this.selectedCategory.set(state.selectedCategory);
-    this.selectedLiveBasket.set(state.selectedLiveBasket);
+    this.selectedStorageLocation.set(state.selectedStorageLocation);
+    this.selectedStockStatus.set(state.selectedStockStatus ?? null);
+    this.selectedWhatsappPublished.set(state.selectedWhatsappPublished ?? null);
+    this.selectedReviewed.set(state.selectedReviewed ?? null);
     this.selectedActivo.set(state.selectedActivo);
     this.resetAndReload();
   }
 
   onFilterCleared(): void {
     this.selectedCategory.set(null);
-    this.selectedLiveBasket.set(null);
+    this.selectedStorageLocation.set(null);
+    this.selectedStockStatus.set(null);
+    this.selectedWhatsappPublished.set(null);
+    this.selectedReviewed.set(null);
     this.selectedActivo.set(null);
     this.resetAndReload();
   }
@@ -281,8 +330,23 @@ export class ProductMasterListComponent implements OnInit {
     this.resetAndReload();
   }
 
-  clearLiveBasketFilter(): void {
-    this.selectedLiveBasket.set(null);
+  clearStorageLocationFilter(): void {
+    this.selectedStorageLocation.set(null);
+    this.resetAndReload();
+  }
+
+  clearStockStatusFilter(): void {
+    this.selectedStockStatus.set(null);
+    this.resetAndReload();
+  }
+
+  clearWhatsappPublishedFilter(): void {
+    this.selectedWhatsappPublished.set(null);
+    this.resetAndReload();
+  }
+
+  clearReviewedFilter(): void {
+    this.selectedReviewed.set(null);
     this.resetAndReload();
   }
 
@@ -309,18 +373,14 @@ export class ProductMasterListComponent implements OnInit {
     this.first.set(newFirst);
     this.rows.set(newRows);
 
-    const filterState: ProductMasterFilterState = {
-      selectedCategory: this.selectedCategory(),
-      selectedLiveBasket: this.selectedLiveBasket(),
-      selectedActivo: this.selectedActivo()
-    };
+    const filterState = this.currentFilterState();
 
-    let sortField: string | undefined;
-    let sortOrder: number | undefined;
-
-    if ('sortField' in event) {
-      sortField = event.sortField?.toString();
-      sortOrder = event.sortOrder ?? undefined;
+    if ('sortField' in event && event.sortField) {
+      const nextSortField = event.sortField.toString();
+      const nextSortOrder = event.sortOrder ?? -1;
+      this.sortField.set(nextSortField);
+      this.sortOrder.set(nextSortOrder);
+      this.selectedSortKey.set(`${nextSortField}:${nextSortOrder === 1 ? 'asc' : 'desc'}`);
     }
 
     const params = this.filterService.buildParams(
@@ -328,8 +388,8 @@ export class ProductMasterListComponent implements OnInit {
       this.searchValue(),
       newFirst,
       newRows,
-      sortField,
-      sortOrder
+      this.sortField(),
+      this.sortOrder()
     );
 
     this.productMasterService.loadProductMasterPage(params).subscribe({
@@ -355,7 +415,38 @@ export class ProductMasterListComponent implements OnInit {
 
   onSearch(event: Event): void {
     const value = (event.target as HTMLInputElement).value;
+    this.searchInput.set(value);
     this.searchSubject.next(value);
+  }
+
+  clearSearch(): void {
+    this.searchInput.set('');
+    if (this.searchValue() === '') return;
+    this.searchValue.set('');
+    this.first.set(0);
+    this.loadData({ first: 0, rows: this.rows() });
+  }
+
+  onCardSortChange(sortKey: string): void {
+    const [field, order] = sortKey.split(':');
+    if (!field) return;
+    this.selectedSortKey.set(sortKey);
+    this.sortField.set(field);
+    this.sortOrder.set(order === 'asc' ? 1 : -1);
+    this.first.set(0);
+    this.loadData({ first: 0, rows: this.rows() });
+  }
+
+  formatCurrency(currency?: string | null): string {
+    return formatProductCurrency(currency);
+  }
+
+  getMarketingProgress(prod: ProductMaster): ProductMarketingProgress {
+    return getProductMarketingProgress(prod);
+  }
+
+  getPriceTooltip(prod: ProductMaster): string {
+    return getProductPriceTooltip(prod);
   }
 
   getCategoryLabel(id?: string | null): string {
@@ -363,9 +454,9 @@ export class ProductMasterListComponent implements OnInit {
     return this.categoriesMap().get(id) || 'General';
   }
 
-  getLiveBasketLabel(id?: string | null): string {
+  getStorageLocationLabel(id?: string | null): string {
     if (!id) return '';
-    return this.liveBasketsMap().get(id) || '';
+    return this.storageLocationsMap().get(id) || '';
   }
 
   getInitials(name?: string | null): string {

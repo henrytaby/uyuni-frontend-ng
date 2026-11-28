@@ -271,14 +271,14 @@ export const GUIDE_COLUMN_GROUPS: GuideColumnGroup[] = [
       {
         name: 'Vendible',
         label: 'Unidades aptas para comercializar',
-        formula: 'Inic. - Merma = Vend. + Disp. + Cort.',
+        formula: 'Inic. - Merma = Disp. + Vend. (Salidas)',
         meaning: 'Total real de productos en buen estado disponibles para venta o cortesía.',
-        tip: 'Siempre cuadra exactamente como suma de vendidas + disponibles + cortesías.'
+        tip: 'Si Disponibles + Salidas (Vend.) no iguala a Vendible, revisa ventas con stock excedido o productos pendientes.'
       },
       {
         name: 'Vend.',
-        label: 'Unidades vendidas',
-        meaning: 'Cantidad de ítems facturados/vendidos con cobro (excluye cortesías).',
+        label: 'Salidas totales registradas',
+        meaning: 'Total de unidades que salieron del lote (incluye ventas con cobro y cortesías detalladas en Cort.).',
         tip: 'Comparado contra Vendible indica el % de rotación física.'
       },
       {

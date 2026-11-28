@@ -37,6 +37,30 @@ export class ProductMasterService {
   }
 
   /**
+   * Agrega los parámetros de filtrado compartidos entre listado y /count
+   */
+  private appendFilterParams(httpParams: HttpParams, params: ProductMasterParams, includeSearch: boolean): HttpParams {
+    if (includeSearch && params.search) httpParams = httpParams.set('search', params.search);
+    if (params.category_id) httpParams = httpParams.set('category_id', params.category_id);
+    if (params.storage_location_id) httpParams = httpParams.set('storage_location_id', params.storage_location_id);
+    if (params.storage_location_ids?.length) {
+      params.storage_location_ids.forEach(id => {
+        httpParams = httpParams.append('storage_location_ids', id);
+      });
+    }
+    if (params.is_active !== undefined) httpParams = httpParams.set('is_active', params.is_active.toString());
+    if (params.stock_status) httpParams = httpParams.set('stock_status', params.stock_status);
+    if (params.is_whatsapp_published !== undefined) {
+      httpParams = httpParams.set('is_whatsapp_published', params.is_whatsapp_published.toString());
+    }
+    if (params.is_reviewed !== undefined) {
+      httpParams = httpParams.set('is_reviewed', params.is_reviewed.toString());
+    }
+
+    return httpParams;
+  }
+
+  /**
    * Construye HttpParams a partir de ProductMasterParams
    */
   private buildHttpParams(params: ProductMasterParams): HttpParams {
@@ -47,11 +71,8 @@ export class ProductMasterService {
     if (params.search) httpParams = httpParams.set('search', params.search);
     if (params.sort_by) httpParams = httpParams.set('sort_by', params.sort_by);
     if (params.sort_order) httpParams = httpParams.set('sort_order', params.sort_order);
-    if (params.category_id) httpParams = httpParams.set('category_id', params.category_id);
-    if (params.live_basket_id) httpParams = httpParams.set('live_basket_id', params.live_basket_id);
-    if (params.is_active !== undefined) httpParams = httpParams.set('is_active', params.is_active.toString());
 
-    return httpParams;
+    return this.appendFilterParams(httpParams, params, false);
   }
 
   /**
@@ -67,11 +88,7 @@ export class ProductMasterService {
    * Obtiene el conteo total de fichas maestras que coinciden con los filtros
    */
   getProductMastersCount(params: ProductMasterParams): Observable<number> {
-    let httpParams = new HttpParams();
-    if (params.search) httpParams = httpParams.set('search', params.search);
-    if (params.category_id) httpParams = httpParams.set('category_id', params.category_id);
-    if (params.live_basket_id) httpParams = httpParams.set('live_basket_id', params.live_basket_id);
-    if (params.is_active !== undefined) httpParams = httpParams.set('is_active', params.is_active.toString());
+    const httpParams = this.appendFilterParams(new HttpParams(), params, true);
 
     this.logger.debug('Fetching product masters count', { params }, 'ProductMasterService');
     return this.http.get<{ total: number; count: number }>(`${this.baseUrl}/count`, { params: httpParams }).pipe(
@@ -157,19 +174,19 @@ export class ProductMasterService {
   }
 
   /**
-   * Obtiene los catálogos requeridos (categorías y canastas live) en una sola llamada bulk
+   * Obtiene los catálogos requeridos (categorías y ubicaciones físicas) en una sola llamada bulk
    */
   getCommerceCatalogs(): Observable<CommerceCatalogs> {
     this.logger.debug('Fetching bulk commerce catalogs for product masters', null, 'ProductMasterService');
     return this.catalogService
       .getBulkCatalogs({
         commerce_categories: {},
-        commerce_live_baskets: {}
+        commerce_storage_locations: {}
       })
       .pipe(
         map(res => ({
           categories: res['commerce_categories'] || [],
-          liveBaskets: res['commerce_live_baskets'] || []
+          storageLocations: res['commerce_storage_locations'] || []
         }))
       );
   }

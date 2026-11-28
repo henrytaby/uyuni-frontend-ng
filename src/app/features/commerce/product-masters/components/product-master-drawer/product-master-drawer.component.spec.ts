@@ -30,7 +30,7 @@ describe('ProductMasterDrawerComponent', () => {
     name: 'Cámara WiFi 360',
     description: 'Cámara de seguridad para interiores',
     category_id: 'cat-1',
-    live_basket_id: 'basket-1',
+    storage_location_id: 'loc-1',
     brand: 'Anker',
     model: 'Eufy 2K',
     official_price: 320,
@@ -201,5 +201,23 @@ describe('ProductMasterDrawerComponent', () => {
 
     expect(component.store.coverImageUrl()).toBe(event.coverUrl);
     expect(coverSpy).toHaveBeenCalledWith(event);
+  });
+
+  it('should open on initialTab when specified and reset when reopened with default tab', () => {
+    fixture.componentRef.setInput('product', sampleProduct);
+    fixture.componentRef.setInput('initialTab', '3');
+    component.visible.set(true);
+    fixture.detectChanges();
+
+    expect(component.activeTab()).toBe('3');
+
+    component.visible.set(false);
+    fixture.detectChanges();
+
+    fixture.componentRef.setInput('initialTab', '0');
+    component.visible.set(true);
+    fixture.detectChanges();
+
+    expect(component.activeTab()).toBe('0');
   });
 });

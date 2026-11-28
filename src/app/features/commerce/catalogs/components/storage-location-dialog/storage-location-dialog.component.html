@@ -1,0 +1,118 @@
+<p-dialog
+  [visible]="visible()"
+  (visibleChange)="visible.set($event)"
+  [modal]="true"
+  [header]="mode() === 'create' ? 'Nueva Ubicación Física' : 'Editar Ubicación Física'"
+  [style]="{ width: '30rem', maxWidth: '95vw' }">
+
+  <div class="flex flex-col gap-3 py-2 text-xs">
+    <div class="grid grid-cols-3 gap-2">
+      <div class="col-span-1">
+        <label for="sl_code" class="block font-semibold text-gray-700 dark:text-gray-300 mb-1">
+          Código <span class="text-red-500">*</span>
+        </label>
+        <input
+          pInputText
+          id="sl_code"
+          type="text"
+          class="w-full text-xs uppercase"
+          placeholder="C1, EST-A, VIT-1"
+          [ngModel]="code()"
+          (ngModelChange)="code.set($event)" />
+      </div>
+
+      <div class="col-span-2">
+        <label for="sl_name" class="block font-semibold text-gray-700 dark:text-gray-300 mb-1">
+          Nombre <span class="text-red-500">*</span>
+        </label>
+        <input
+          pInputText
+          id="sl_name"
+          type="text"
+          class="w-full text-xs"
+          placeholder="Ej: Estante A - Almacén Central"
+          [ngModel]="name()"
+          (ngModelChange)="name.set($event)" />
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+      <div>
+        <label for="sl_label" class="block font-semibold text-gray-700 dark:text-gray-300 mb-1">
+          Etiqueta (Selectbox) <span class="text-red-500">*</span>
+        </label>
+        <input
+          pInputText
+          id="sl_label"
+          type="text"
+          class="w-full text-xs"
+          placeholder="Ej: Estante A - Electrónica"
+          [ngModel]="label()"
+          (ngModelChange)="label.set($event)" />
+      </div>
+
+      <div>
+        <label for="sl_type" class="block font-semibold text-gray-700 dark:text-gray-300 mb-1">
+          Tipo de Ubicación
+        </label>
+        <p-select
+          inputId="sl_type"
+          [options]="effectiveLocationTypes()"
+          [ngModel]="locationType()"
+          (ngModelChange)="locationType.set($event)"
+          optionLabel="label"
+          optionValue="value"
+          appendTo="body"
+          class="w-full text-xs" />
+      </div>
+    </div>
+
+    <div>
+      <label for="sl_desc" class="block font-semibold text-gray-700 dark:text-gray-300 mb-1">
+        Descripción / Notas
+      </label>
+      <textarea
+        pTextarea
+        id="sl_desc"
+        rows="2"
+        class="w-full text-xs"
+        placeholder="Detalles de ubicación física o zona de depósito"
+        [ngModel]="description()"
+        (ngModelChange)="description.set($event)"></textarea>
+    </div>
+
+    <div class="flex items-center justify-between p-2 rounded bg-gray-50 dark:bg-gray-800/40 border border-gray-200 dark:border-gray-700">
+      <div>
+        <label for="sl_active_switch" class="block font-semibold text-gray-800 dark:text-gray-200 cursor-pointer">
+          Ubicación Activa
+        </label>
+        <span class="block text-[11px] text-gray-400">Visible en los selectores de fichas maestras</span>
+      </div>
+      <p-toggleswitch
+        inputId="sl_active_switch"
+        [ngModel]="isActive()"
+        (ngModelChange)="isActive.set($event)" />
+    </div>
+  </div>
+
+  <ng-template #footer>
+    <div class="flex items-center justify-end gap-2 pt-2 border-t border-gray-100 dark:border-gray-800">
+      <p-button
+        label="Cancelar"
+        severity="secondary"
+        variant="text"
+        size="small"
+        (onClick)="visible.set(false)"
+        [disabled]="isSubmitting()" />
+
+      <p-button
+        [label]="mode() === 'create' ? 'Crear Ubicación' : 'Guardar'"
+        icon="pi pi-check"
+        size="small"
+        (onClick)="saveLocation()"
+        [loading]="isSubmitting()"
+        [disabled]="!isFormValid()" />
+    </div>
+  </ng-template>
+
+</p-dialog>

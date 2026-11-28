@@ -2,12 +2,15 @@ import { inject, Injectable } from '@angular/core';
 
 import { LoggerService } from '@core/services/logger.service';
 
-import { ProductMasterParams } from '../models/product-master.model';
+import { ProductMasterParams, ProductStockStatusFilter } from '../models/product-master.model';
 
 export interface ProductMasterFilterState {
   selectedCategory: string | null;
-  selectedLiveBasket: string | null;
+  selectedStorageLocation: string | null;
   selectedActivo: boolean | null;
+  selectedStockStatus?: ProductStockStatusFilter | null;
+  selectedWhatsappPublished?: boolean | null;
+  selectedReviewed?: boolean | null;
 }
 
 @Injectable({
@@ -40,8 +43,17 @@ export class ProductMasterFilterService {
       sort_by: sortField ? sortField.toString() : undefined,
       sort_order: sortField ? (sortOrder === 1 ? 'asc' : 'desc') : undefined,
       category_id: filterState.selectedCategory || undefined,
-      live_basket_id: filterState.selectedLiveBasket || undefined,
-      is_active: filterState.selectedActivo !== null ? filterState.selectedActivo : undefined
+      storage_location_id: filterState.selectedStorageLocation || undefined,
+      is_active: filterState.selectedActivo !== null ? filterState.selectedActivo : undefined,
+      stock_status: filterState.selectedStockStatus || undefined,
+      is_whatsapp_published:
+        filterState.selectedWhatsappPublished !== undefined && filterState.selectedWhatsappPublished !== null
+          ? filterState.selectedWhatsappPublished
+          : undefined,
+      is_reviewed:
+        filterState.selectedReviewed !== undefined && filterState.selectedReviewed !== null
+          ? filterState.selectedReviewed
+          : undefined
     };
   }
 }

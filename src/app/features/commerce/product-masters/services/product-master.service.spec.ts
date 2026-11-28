@@ -43,7 +43,7 @@ describe('ProductMasterService', () => {
     name: 'Almohadilla Térmica Eléctrica',
     description: 'Almohadilla de calor terapéutico',
     category_id: 'cat-1',
-    live_basket_id: 'basket-1',
+    storage_location_id: 'loc-1',
     brand: 'Genérico',
     model: 'TK-HP2412',
     official_price: 180,
@@ -112,6 +112,34 @@ describe('ProductMasterService', () => {
     const req = httpMock.expectOne('http://localhost:8000/api/commerce/product-masters/count?search=reloj');
     expect(req.request.method).toBe('GET');
     req.flush({ total: 240, count: 240 });
+  });
+
+  it('should send storage_location_ids and multiple filters to list and count endpoints', () => {
+    service
+      .loadProductMasterPage({
+        offset: 0,
+        limit: 15,
+        storage_location_id: 'loc-1',
+        storage_location_ids: ['loc-1', 'loc-2'],
+        stock_status: 'out_of_stock',
+        is_whatsapp_published: false,
+        is_reviewed: true
+      })
+      .subscribe(res => {
+        expect(res.total).toBe(1);
+      });
+
+    const reqList = httpMock.expectOne(
+      'http://localhost:8000/api/commerce/product-masters/?offset=0&limit=15&storage_location_id=loc-1&storage_location_ids=loc-1&storage_location_ids=loc-2&stock_status=out_of_stock&is_whatsapp_published=false&is_reviewed=true'
+    );
+    expect(reqList.request.method).toBe('GET');
+    reqList.flush([sampleMaster]);
+
+    const reqCount = httpMock.expectOne(
+      'http://localhost:8000/api/commerce/product-masters/count?storage_location_id=loc-1&storage_location_ids=loc-1&storage_location_ids=loc-2&stock_status=out_of_stock&is_whatsapp_published=false&is_reviewed=true'
+    );
+    expect(reqCount.request.method).toBe('GET');
+    reqCount.flush({ total: 1, count: 1 });
   });
 
   it('should load product masters page (data and count in parallel)', () => {
@@ -196,20 +224,20 @@ describe('ProductMasterService', () => {
     mockCatalogService.getBulkCatalogs.mockReturnValue(
       of({
         commerce_categories: [{ value: 'cat-1', label: 'Hogar' }],
-        commerce_live_baskets: [{ value: 'basket-1', label: 'Canasta 1' }]
+        commerce_storage_locations: [{ value: 'loc-1', label: 'Estante A' }]
       })
     );
 
     service.getCommerceCatalogs().subscribe(catalogs => {
       expect(catalogs.categories.length).toBe(1);
-      expect(catalogs.liveBaskets.length).toBe(1);
+      expect(catalogs.storageLocations.length).toBe(1);
       expect(catalogs.categories[0].label).toBe('Hogar');
-      expect(catalogs.liveBaskets[0].label).toBe('Canasta 1');
+      expect(catalogs.storageLocations[0].label).toBe('Estante A');
     });
 
     expect(mockCatalogService.getBulkCatalogs).toHaveBeenCalledWith({
       commerce_categories: {},
-      commerce_live_baskets: {}
+      commerce_storage_locations: {}
     });
   });
 

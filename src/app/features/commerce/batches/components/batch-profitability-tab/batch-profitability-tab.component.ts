@@ -17,6 +17,8 @@ import {
 } from '@lucide/angular';
 
 import {
+  auditBatchInventory,
+  BatchInventoryAudit,
   formatBatchCurrency,
   getBatchFinancialStatusInfo,
   getClampedRecoveryProgress,
@@ -52,6 +54,7 @@ export class BatchProfitabilityTabComponent {
   readonly store = inject(BatchDrawerStore);
 
   readonly metrics = this.store.batchMetrics;
+  readonly inventoryAudit = computed<BatchInventoryAudit>(() => auditBatchInventory(this.metrics()));
 
   readonly financialStatusInfo = computed(() => {
     return getBatchFinancialStatusInfo(this.metrics()?.financial_status);

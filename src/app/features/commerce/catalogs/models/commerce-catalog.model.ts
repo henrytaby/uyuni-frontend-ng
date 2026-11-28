@@ -1,9 +1,29 @@
+export type StorageLocationType =
+  | 'BASKET'
+  | 'SHELF'
+  | 'SHOWCASE'
+  | 'RACK'
+  | 'WAREHOUSE'
+  | 'OTHER';
+
+export const DEFAULT_STORAGE_LOCATION_TYPE_OPTIONS: { value: StorageLocationType; label: string }[] = [
+  { value: 'BASKET', label: 'Canasta' },
+  { value: 'SHELF', label: 'Estante' },
+  { value: 'SHOWCASE', label: 'Vitrina' },
+  { value: 'RACK', label: 'Rack' },
+  { value: 'WAREHOUSE', label: 'Depósito' },
+  { value: 'OTHER', label: 'Otro' }
+];
+
 export interface CatalogQueryParams {
   offset?: number;
   limit?: number;
   search?: string;
   sort_by?: string;
   sort_order?: 'asc' | 'desc';
+  location_type?: StorageLocationType;
+  location_types?: StorageLocationType[];
+  is_active?: boolean;
 }
 
 // 1. Categorías de Producto
@@ -59,34 +79,34 @@ export interface ChannelUpdatePayload {
   is_active?: boolean;
 }
 
-// 3. Canastas de Subasta Live
-export interface CommerceLiveBasket {
+// 3. Ubicaciones Físicas (Storage Locations)
+export interface StorageLocation {
   id: string;
   code: string;
   name: string;
   label: string;
+  location_type: StorageLocationType;
   description?: string | null;
-  price_range?: string | null;
-  target_audience?: string | null;
+  is_active: boolean;
   created_at?: string | null;
   updated_at?: string | null;
 }
 
-export interface LiveBasketCreatePayload {
+export interface StorageLocationCreatePayload {
   code: string;
   name: string;
   label: string;
+  location_type?: StorageLocationType;
   description?: string | null;
-  price_range?: string | null;
-  target_audience?: string | null;
+  is_active?: boolean;
 }
 
-export interface LiveBasketUpdatePayload {
+export interface StorageLocationUpdatePayload {
   code?: string;
   name?: string;
   label?: string;
+  location_type?: StorageLocationType;
   description?: string | null;
-  price_range?: string | null;
-  target_audience?: string | null;
+  is_active?: boolean;
 }
 

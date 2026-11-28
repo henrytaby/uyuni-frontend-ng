@@ -35,8 +35,11 @@ describe('ProductMasterFilterService', () => {
   it('should build params with full filter state', () => {
     const filterState: ProductMasterFilterState = {
       selectedCategory: 'cat-uuid-1',
-      selectedLiveBasket: 'basket-uuid-2',
-      selectedActivo: true
+      selectedStorageLocation: 'loc-uuid-2',
+      selectedActivo: true,
+      selectedStockStatus: 'out_of_stock',
+      selectedWhatsappPublished: false,
+      selectedReviewed: true
     };
 
     const params = service.buildParams(filterState, 'reloj', 0, 15, 'official_price', 1);
@@ -48,15 +51,18 @@ describe('ProductMasterFilterService', () => {
       sort_by: 'official_price',
       sort_order: 'asc',
       category_id: 'cat-uuid-1',
-      live_basket_id: 'basket-uuid-2',
-      is_active: true
+      storage_location_id: 'loc-uuid-2',
+      is_active: true,
+      stock_status: 'out_of_stock',
+      is_whatsapp_published: false,
+      is_reviewed: true
     });
   });
 
   it('should build params with empty filter state and desc sort order', () => {
     const filterState: ProductMasterFilterState = {
       selectedCategory: null,
-      selectedLiveBasket: null,
+      selectedStorageLocation: null,
       selectedActivo: null
     };
 
@@ -69,8 +75,11 @@ describe('ProductMasterFilterService', () => {
       sort_by: 'item_number',
       sort_order: 'desc',
       category_id: undefined,
-      live_basket_id: undefined,
-      is_active: undefined
+      storage_location_id: undefined,
+      is_active: undefined,
+      stock_status: undefined,
+      is_whatsapp_published: undefined,
+      is_reviewed: undefined
     });
   });
 });

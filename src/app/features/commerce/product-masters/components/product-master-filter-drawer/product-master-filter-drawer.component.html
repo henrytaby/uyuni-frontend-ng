@@ -88,24 +88,24 @@
         class="w-full text-xs" />
     </div>
 
-    <!-- Filtro 2: Canasta de Subasta Live -->
+    <!-- Filtro 2: Ubicación Física -->
     <div
       class="p-3 rounded-lg border transition-all duration-150 flex flex-col gap-1.5"
-      [class]="draftLiveBasket() ? 'border-brand-300 dark:border-brand-800 bg-brand-50/20 dark:bg-brand-950/20' : 'border-gray-200 dark:border-gray-800 bg-gray-50/40 dark:bg-gray-900/30'">
+      [class]="draftStorageLocation() ? 'border-brand-300 dark:border-brand-800 bg-brand-50/20 dark:bg-brand-950/20' : 'border-gray-200 dark:border-gray-800 bg-gray-50/40 dark:bg-gray-900/30'">
       
       <div class="flex items-center justify-between">
         <div class="flex items-center gap-1.5">
-          <svg lucideTv size="13" class="text-gray-500 dark:text-gray-400"></svg>
-          <label for="filter_live_basket" class="font-semibold text-gray-800 dark:text-gray-200 text-xs cursor-pointer">
-            Canasta Live (TikTok / Subastas)
+          <svg lucideMapPin size="13" class="text-gray-500 dark:text-gray-400"></svg>
+          <label for="filter_storage_location" class="font-semibold text-gray-800 dark:text-gray-200 text-xs cursor-pointer">
+            Ubicación Física
           </label>
         </div>
-        @if (draftLiveBasket()) {
+        @if (draftStorageLocation()) {
           <button
             type="button"
             class="text-[11px] text-gray-400 hover:text-red-600 dark:hover:text-red-400 flex items-center gap-0.5 cursor-pointer transition-colors"
-            (click)="draftLiveBasket.set(null)"
-            title="Quitar canasta">
+            (click)="draftStorageLocation.set(null)"
+            title="Quitar ubicación">
             <svg lucideX size="11"></svg>
             <span>Quitar</span>
           </button>
@@ -113,84 +113,74 @@
       </div>
 
       <p-select
-        inputId="filter_live_basket"
-        [options]="liveBaskets()"
-        [ngModel]="draftLiveBasket()"
-        (ngModelChange)="draftLiveBasket.set($event)"
+        inputId="filter_storage_location"
+        [options]="storageLocations()"
+        [ngModel]="draftStorageLocation()"
+        (ngModelChange)="draftStorageLocation.set($event)"
         optionLabel="label"
         optionValue="value"
-        placeholder="Todas las Canastas"
+        placeholder="Todas las Ubicaciones"
         [showClear]="true"
         appendTo="body"
         class="w-full text-xs" />
     </div>
 
-    <!-- Filtro 3: Estado de la Ficha (Botones tipo Pill: Verde Activo / Rojo Inactivo) -->
-    <div
-      class="p-3 rounded-lg border transition-all duration-150 flex flex-col gap-2"
-      [class]="draftActivo() !== null ? 'border-brand-300 dark:border-brand-800 bg-brand-50/20 dark:bg-brand-950/20' : 'border-gray-200 dark:border-gray-800 bg-gray-50/40 dark:bg-gray-900/30'">
-      
-      <div class="flex items-center justify-between">
-        <div class="flex items-center gap-1.5">
-          <svg lucideCircleCheck size="13" class="text-gray-500 dark:text-gray-400"></svg>
-          <span class="font-semibold text-gray-800 dark:text-gray-200 text-xs">
-            Estado de la Ficha
-          </span>
+    <!-- Filtros tipo Pill (Stock, WhatsApp, Revisión, Estado) -->
+    @for (group of pillFilterGroups; track group.id) {
+      <div
+        class="p-2.5 rounded-lg border transition-all duration-150 flex flex-col gap-1.5"
+        [class]="group.getValue() !== null ? 'border-brand-300 dark:border-brand-800 bg-brand-50/20 dark:bg-brand-950/20' : 'border-gray-200 dark:border-gray-800 bg-gray-50/40 dark:bg-gray-900/30'">
+
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-1.5">
+            @switch (group.id) {
+              @case ('stock') {
+                <svg lucidePackage size="13" class="text-gray-500 dark:text-gray-400"></svg>
+              }
+              @case ('whatsapp') {
+                <i class="pi pi-whatsapp text-xs text-emerald-600 dark:text-emerald-400" aria-hidden="true"></i>
+              }
+              @case ('reviewed') {
+                <svg lucideEye size="13" class="text-gray-500 dark:text-gray-400"></svg>
+              }
+              @case ('activo') {
+                <svg lucideCircleCheck size="13" class="text-gray-500 dark:text-gray-400"></svg>
+              }
+            }
+            <span class="font-semibold text-gray-800 dark:text-gray-200 text-xs">
+              {{ group.label }}
+            </span>
+          </div>
+          @if (group.getValue() !== null) {
+            <button
+              type="button"
+              class="text-[11px] text-gray-400 hover:text-red-600 dark:hover:text-red-400 flex items-center gap-0.5 cursor-pointer transition-colors"
+              (click)="group.setValue(null)"
+              [title]="group.clearLabel">
+              <svg lucideX size="11"></svg>
+              <span>Quitar</span>
+            </button>
+          }
         </div>
-        @if (draftActivo() !== null) {
-          <button
-            type="button"
-            class="text-[11px] text-gray-400 hover:text-red-600 dark:hover:text-red-400 flex items-center gap-0.5 cursor-pointer transition-colors"
-            (click)="draftActivo.set(null)"
-            title="Quitar estado">
-            <svg lucideX size="11"></svg>
-            <span>Quitar</span>
-          </button>
-        }
+
+        <div class="flex items-center gap-1.5 w-full">
+          @for (opt of group.options; track opt.label) {
+            <button
+              type="button"
+              (click)="group.setValue(opt.value)"
+              class="flex-1 inline-flex items-center justify-center gap-1.5 h-7.5 px-2 text-xs rounded-lg transition-all cursor-pointer font-medium whitespace-nowrap"
+              [class]="group.getValue() === opt.value ? opt.activeClass : opt.inactiveClass">
+              @if (opt.dotInactiveClass) {
+                <span
+                  class="w-1.5 h-1.5 rounded-full shrink-0"
+                  [class]="group.getValue() === opt.value ? opt.dotActiveClass : opt.dotInactiveClass"></span>
+              }
+              <span>{{ opt.label }}</span>
+            </button>
+          }
+        </div>
       </div>
-
-      <!-- Barra de Botones Pills Compactos -->
-      <div class="flex items-center gap-1.5 w-full">
-        <!-- Opción: Todos -->
-        <button
-          type="button"
-          (click)="draftActivo.set(null)"
-          class="flex-1 inline-flex items-center justify-center h-7.5 px-2.5 text-xs rounded-lg transition-all cursor-pointer font-medium"
-          [class]="draftActivo() === null
-            ? 'bg-gray-800 text-white dark:bg-gray-100 dark:text-gray-900 shadow-2xs font-semibold'
-            : 'bg-white dark:bg-gray-800 text-gray-600 dark:text-gray-300 border border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-750'">
-          <span>Todos</span>
-        </button>
-
-        <!-- Opción: Activos (Verde) -->
-        <button
-          type="button"
-          (click)="draftActivo.set(true)"
-          class="flex-1 inline-flex items-center justify-center gap-1.5 h-7.5 px-2.5 text-xs rounded-lg transition-all cursor-pointer font-medium"
-          [class]="draftActivo() === true
-            ? 'bg-emerald-600 text-white font-semibold shadow-2xs border border-emerald-600'
-            : 'bg-white dark:bg-gray-800 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800/60 hover:bg-emerald-50/60 dark:hover:bg-emerald-950/30'">
-          <span
-            class="w-1.5 h-1.5 rounded-full"
-            [class]="draftActivo() === true ? 'bg-white' : 'bg-emerald-500'"></span>
-          <span>Activos</span>
-        </button>
-
-        <!-- Opción: Inactivos (Rojo) -->
-        <button
-          type="button"
-          (click)="draftActivo.set(false)"
-          class="flex-1 inline-flex items-center justify-center gap-1.5 h-7.5 px-2.5 text-xs rounded-lg transition-all cursor-pointer font-medium"
-          [class]="draftActivo() === false
-            ? 'bg-rose-600 text-white font-semibold shadow-2xs border border-rose-600'
-            : 'bg-white dark:bg-gray-800 text-rose-700 dark:text-rose-400 border border-rose-200 dark:border-rose-800/60 hover:bg-rose-50/60 dark:hover:bg-rose-950/30'">
-          <span
-            class="w-1.5 h-1.5 rounded-full"
-            [class]="draftActivo() === false ? 'bg-white' : 'bg-rose-500'"></span>
-          <span>Inactivos</span>
-        </button>
-      </div>
-    </div>
+    }
 
   </div>
 

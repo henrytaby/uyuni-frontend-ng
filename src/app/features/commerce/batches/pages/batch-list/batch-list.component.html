@@ -285,6 +285,40 @@
     </div>
   }
 
+  <!-- Alerta de Inconsistencias en Existencias -->
+  @if (!isLoading() && inconsistentBatches().length > 0) {
+    <div class="mb-3 px-3 py-2.5 rounded-lg border border-amber-300 dark:border-amber-700 bg-amber-50/80 dark:bg-amber-950/35 text-amber-950 dark:text-amber-200 flex flex-col gap-1.5 text-xs">
+      <div class="flex items-start sm:items-center justify-between gap-2 flex-wrap">
+        <div class="flex items-center gap-2 font-bold">
+          <svg lucideTriangleAlert size="15" class="text-amber-600 dark:text-amber-400 shrink-0"></svg>
+          <span>
+            {{ inconsistentBatches().length === 1
+              ? 'Se detectó una inconsistencia de existencias en 1 caja'
+              : 'Se detectaron inconsistencias de existencias en ' + inconsistentBatches().length + ' cajas' }}
+          </span>
+        </div>
+        <span class="text-[11px] text-amber-800/90 dark:text-amber-300/90">
+          Revisa ventas con cantidad superior al stock del producto, ítems pendientes de desempacar o recalcula totales.
+        </span>
+      </div>
+
+      <div class="flex flex-wrap gap-1.5">
+        @for (entry of inconsistentBatches(); track entry.batch.id) {
+          <button
+            type="button"
+            (click)="openEdit(entry.batch)"
+            [pTooltip]="entry.audit.summaryText + ' (Clic para abrir y revisar)'"
+            tooltipPosition="top"
+            class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-white/90 dark:bg-gray-900 border border-amber-300 dark:border-amber-700 text-[11px] font-semibold text-amber-900 dark:text-amber-200 hover:border-amber-500 cursor-pointer transition-colors">
+            <span class="font-mono font-bold">{{ entry.batch.code }}</span>
+            <span>·</span>
+            <span>{{ entry.audit.badgeLabel }}</span>
+          </button>
+        }
+      </div>
+    </div>
+  }
+
   <!-- TABLA ADMINISTRATIVA DE ALTA DENSIDAD (ERP) -->
   <p-table
     [value]="batchList()"
@@ -340,7 +374,7 @@
         <th
           style="width: 9.5rem"
           class="text-center"
-          pTooltip="Disponibles / Vendibles (Vendible = Inicial - Merma = Vendidos + Disponibles + Cortesías)"
+          pTooltip="Disponibles / Vendibles (Vendible = Inicial - Merma = Disponibles + Salidas; Salidas ya incluye cortesías)"
           tooltipPosition="top">
           <div class="flex items-center justify-center gap-1.5 whitespace-nowrap">
             <span>Existencias</span>
@@ -449,8 +483,9 @@
           }
         </td>
 
-        <!-- Existencias (Disponibles / Vendibles + Salidas, Cortesías y Merma en 2 líneas limpias) -->
+        <!-- Existencias (Disponibles / Vendibles + Salidas, Cortesías, Merma y Auditoría) -->
         <td class="vertical-align-middle text-center">
+          @let invAudit = getInventoryAudit(rowMetrics ?? batch);
           <div
             class="flex flex-col items-center gap-0.5"
             [pTooltip]="getExistenciasTooltip(batch, rowMetrics)"
@@ -464,7 +499,7 @@
                 </span>
                 <span class="text-[11px] text-gray-400">/ {{ rowMetrics.sellable_items_count }}</span>
               </div>
-              <div class="flex items-center justify-center gap-1 text-[10px] whitespace-nowrap">
+              <div class="flex items-center justify-center gap-1 text-[10px] whitespace-nowrap flex-wrap">
                 <span class="px-1.5 py-0.2 rounded bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300 font-medium">
                   {{ rowMetrics.sold_items }} vend.
                 </span>
@@ -488,6 +523,15 @@
                   -{{ batch.merma_items_count }} merma
                 </span>
               }
+            }
+            @if (!invAudit.isConsistent) {
+              <button
+                type="button"
+                (click)="openEdit(batch)"
+                class="mt-0.5 inline-flex items-center gap-1 px-1.5 py-0.2 rounded bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 border border-amber-300 dark:border-amber-700 text-[10px] font-semibold hover:border-amber-500 cursor-pointer whitespace-nowrap">
+                <svg lucideTriangleAlert size="11"></svg>
+                <span>{{ invAudit.badgeLabel }}</span>
+              </button>
             }
           </div>
         </td>

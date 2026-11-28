@@ -34,6 +34,6 @@ describe('ProductMasterCommercialTabComponent', () => {
     expect(component).toBeTruthy();
     expect(component.store).toBeTruthy();
     expect(component.categories()).toEqual([]);
-    expect(component.liveBaskets()).toEqual([]);
+    expect(component.storageLocations()).toEqual([]);
   });
 });

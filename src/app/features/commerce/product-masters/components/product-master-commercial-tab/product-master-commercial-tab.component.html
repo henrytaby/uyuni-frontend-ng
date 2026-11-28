@@ -67,7 +67,7 @@
     }
   </div>
 
-  <!-- Fila 3: Categoría y Canasta Live -->
+  <!-- Fila 3: Categoría y Ubicación Física -->
   <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
     <div>
       <label for="pm_category" class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">
@@ -88,21 +88,24 @@
     </div>
 
     <div>
-      <label for="pm_live_basket" class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">
-        Canasta TikTok Live
+      <label for="pm_storage_location" class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">
+        Ubicación Física
       </label>
       <p-select
-        inputId="pm_live_basket"
-        [options]="liveBaskets()"
-        [ngModel]="store.liveBasketId()"
-        (ngModelChange)="store.liveBasketId.set($event)"
+        inputId="pm_storage_location"
+        [options]="storageLocations()"
+        [ngModel]="store.storageLocationId()"
+        (ngModelChange)="store.storageLocationId.set($event)"
         optionLabel="label"
         optionValue="value"
-        placeholder="Seleccionar Canasta"
+        placeholder="Seleccionar Ubicación"
         [showClear]="true"
         appendTo="body"
         class="w-full">
       </p-select>
+      <span class="block text-[11px] text-gray-400 mt-0.5">
+        Ej: Canasta 4, Estante A, Vitrina 1, Depósito
+      </span>
     </div>
   </div>
 

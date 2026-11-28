@@ -17,7 +17,7 @@ describe('ProductMasterFormStore', () => {
     name: 'Cámara WiFi 360',
     description: 'Cámara de seguridad para interiores',
     category_id: 'cat-1',
-    live_basket_id: 'basket-1',
+    storage_location_id: 'loc-1',
     brand: 'Anker',
     model: 'Eufy 2K',
     official_price: 320,

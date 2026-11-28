@@ -77,8 +77,9 @@ export class ProductMasterDrawerComponent {
   readonly visible = model<boolean>(false);
   readonly product = input<ProductMaster | null>(null);
   readonly mode = input<'create' | 'edit'>('create');
+  readonly initialTab = input<string>('0');
   readonly categories = input<CatalogItem[]>([]);
-  readonly liveBaskets = input<CatalogItem[]>([]);
+  readonly storageLocations = input<CatalogItem[]>([]);
 
   // Outputs
   readonly productSaved = output<ProductMaster>();
@@ -111,7 +112,7 @@ export class ProductMasterDrawerComponent {
       this.lastOpenedProductId = prodId;
 
       if (isNewOpen) {
-        this.activeTab.set('0');
+        this.activeTab.set(this.initialTab() || '0');
 
         if (currentMode === 'edit' && prodId) {
           this.store.initForm(currentProd, 'edit');

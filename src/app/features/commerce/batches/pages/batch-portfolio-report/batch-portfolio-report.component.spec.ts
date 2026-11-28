@@ -56,7 +56,7 @@ describe('BatchPortfolioReportComponent', () => {
     merma_items_count: 2,
     sellable_items_count: 30,
     available_items: 10,
-    sold_items: 18,
+    sold_items: 20,
     courtesy_items: 2,
     courtesy_cost: 200,
     remaining_stock_min_value: 1100,
@@ -218,11 +218,13 @@ describe('BatchPortfolioReportComponent', () => {
 
     const slowInsights = buildPortfolioInsights(
       { ...sampleReport.summary, cash_balance: -500, pending_amount: 100, committed_balance: -400, remaining_to_breakeven: 500 },
-      [{ ...sampleItem, code: 'LENTA-01', days_in_inventory: 75, recovery_progress_percent: 45 }]
+      [{ ...sampleItem, code: 'LENTA-01', days_in_inventory: 75, recovery_progress_percent: 45, available_items: 12, sold_items: 20 }]
     );
     expect(slowInsights?.tone).toBe('warn');
     expect(slowInsights?.slowBatchesCount).toBe(1);
     expect(slowInsights?.slowBatchesLabel).toContain('LENTA-01');
+    expect(slowInsights?.inconsistentBatchesCount).toBe(1);
+    expect(slowInsights?.inconsistentBatchesLabel).toContain('Sobran 2 u.');
   });
 
   it('should resolve derived summary totals and build valid UTF-8 BOM CSV', () => {

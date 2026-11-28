@@ -265,4 +265,49 @@ describe('BatchListComponent', () => {
     component.clearRoundFilter();
     expect(component.selectedRound()).toBeNull();
   });
+
+  it('should detect and display inventory mismatch alerts when available + sold != sellable', () => {
+    const mismatchBatch: Batch = {
+      ...sampleBatches[0],
+      id: 'b-2',
+      code: 'ATAUD-2',
+      name: 'Ataúd 2',
+      initial_items_count: 68,
+      merma_items_count: 1,
+      sellable_items_count: 67
+    };
+    const mismatchReport: BatchPortfolioReport = {
+      ...samplePortfolioReport,
+      items: [
+        {
+          ...samplePortfolioReport.items[0],
+          id: 'b-2',
+          code: 'ATAUD-2',
+          name: 'Ataúd 2',
+          initial_items_count: 68,
+          merma_items_count: 1,
+          sellable_items_count: 67,
+          available_items: 39,
+          sold_items: 30,
+          courtesy_items: 0
+        }
+      ]
+    };
+
+    fixture.detectChanges();
+
+    batchService.loadBatchPage.mockReturnValue(of({ data: [mismatchBatch], total: 1 }));
+    batchService.getPortfolioMetrics.mockReturnValue(of(mismatchReport));
+    component.loadPortfolioMetrics();
+    component.onLazyLoad({ first: 0, rows: 15 });
+    fixture.detectChanges();
+
+    expect(component.inconsistentBatches().length).toBe(1);
+    expect(component.inconsistentBatches()[0].audit.difference).toBe(2);
+
+    const text = (fixture.nativeElement as HTMLElement).textContent || '';
+    expect(text).toContain('Se detectó una inconsistencia de existencias en 1 caja');
+    expect(text).toContain('Descuadre (+2 u.)');
+    expect(component.getExistenciasTooltip(mismatchBatch, mismatchReport.items[0])).toContain('Sobran 2 u.');
+  });
 });

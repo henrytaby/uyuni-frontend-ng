@@ -1,4 +1,5 @@
 import {
+  auditBatchInventory,
   BatchMetrics,
   BatchPortfolioReport,
   BatchPortfolioSummary,
@@ -258,6 +259,8 @@ export interface PortfolioInsights {
   slowBatchesLabel: string;
   mermaItems: number;
   courtesyItems: number;
+  inconsistentBatchesCount: number;
+  inconsistentBatchesLabel: string;
 }
 
 function formatMoney(value: number): string {
@@ -268,7 +271,7 @@ function formatMoney(value: number): string {
 }
 
 /**
- * Resume señales prácticas de liquidez, breakeven, lentitud y merma para el banner ejecutivo.
+ * Resume señales prácticas de liquidez, breakeven, lentitud, merma e inconsistencias de stock para el banner ejecutivo.
  */
 export function buildPortfolioInsights(
   summary: BatchPortfolioSummary | null,
@@ -301,6 +304,9 @@ export function buildPortfolioInsights(
   const slowBatches = items.filter(
     i => (i.days_in_inventory ?? 0) >= 60 && i.recovery_progress_percent < 80
   );
+  const inconsistent = items
+    .map(item => ({ item, audit: auditBatchInventory(item) }))
+    .filter(entry => !entry.audit.isConsistent);
 
   return {
     tone,
@@ -311,6 +317,10 @@ export function buildPortfolioInsights(
       .map(b => `${b.code} (${b.days_in_inventory}d, ${b.recovery_progress_percent.toFixed(1)}%)`)
       .join(' · '),
     mermaItems: summary.merma_items_count ?? 0,
-    courtesyItems: summary.courtesy_items ?? 0
+    courtesyItems: summary.courtesy_items ?? 0,
+    inconsistentBatchesCount: inconsistent.length,
+    inconsistentBatchesLabel: inconsistent
+      .map(e => `${e.item.code}: ${e.audit.summaryText}`)
+      .join(' | ')
   };
 }

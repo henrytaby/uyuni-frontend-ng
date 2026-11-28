@@ -308,10 +308,13 @@
                 <!-- Badges (Portal, Principal, Visibilidad) -->
                 <div class="flex items-center gap-1.5 flex-wrap">
                   <!-- Badge Portal -->
-                  <span class="px-1.5 py-0.5 rounded text-[10px] font-semibold tracking-wide border shrink-0"
+                  <div class="px-1.5 py-0.5 rounded text-[10px] font-semibold tracking-wide border shrink-0 inline-flex items-center gap-1"
                         [ngClass]="portalInfo.badgeClass">
-                    {{ portalInfo.name }}
-                  </span>
+                    @if (portalInfo.iconClass) {
+                      <i [class]="portalInfo.iconClass" class="text-[10px] leading-none" aria-hidden="true"></i>
+                    }
+                    <span>{{ portalInfo.name }}</span>
+                  </div>
 
                   <!-- Badge Principal -->
                   @if (link.is_primary) {

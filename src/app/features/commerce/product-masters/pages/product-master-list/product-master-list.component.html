@@ -3,12 +3,18 @@
   <!-- Encabezado con Título, Selector de Vista, Búsqueda, Filtros y Nueva Ficha -->
   <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between mb-3 gap-3">
     <div>
-      <h1 class="text-lg font-bold m-0 text-gray-900 dark:text-gray-100 flex items-center gap-2">
+      <h1 class="text-lg font-bold m-0 text-gray-900 dark:text-gray-100 flex items-center gap-2 flex-wrap">
         <span>Catálogo Maestro de Productos</span>
         <span
           class="text-xs font-normal px-2 py-0.5 rounded-full bg-brand-50 dark:bg-brand-950/40 text-brand-700 dark:text-brand-300 border border-brand-200 dark:border-brand-800">
           {{ totalRecords() }} fichas
         </span>
+        <button type="button" (click)="openGuide()"
+          class="inline-flex items-center gap-1 text-xs font-medium px-2 py-0.5 rounded-full bg-gray-100 hover:bg-brand-50 text-gray-600 hover:text-brand-700 dark:bg-gray-800 dark:hover:bg-brand-950/50 dark:text-gray-300 dark:hover:text-brand-300 border border-gray-200 dark:border-gray-700 transition-colors cursor-pointer"
+          pTooltip="Guía rápida del catálogo, regla de precios, stock y marketing" tooltipPosition="bottom">
+          <svg lucideCircleQuestionMark size="13"></svg>
+          <span>Guía</span>
+        </button>
       </h1>
       <span class="block text-xs text-gray-500 dark:text-gray-400 mt-0.5">
         Gestión centralizada de especificaciones técnicas, precios protegidos y material publicitario
@@ -40,11 +46,20 @@
       </div>
 
       <!-- Buscador rápido -->
-      <p-iconfield iconPosition="left" class="w-full sm:w-60">
-        <p-inputicon class="pi pi-search"></p-inputicon>
-        <input type="text" pInputText placeholder="Buscar por #, código, nombre..." class="w-full text-xs"
-          (input)="onSearch($event)" />
-      </p-iconfield>
+      <div class="relative w-full sm:w-64">
+        <p-iconfield iconPosition="left" class="w-full">
+          <p-inputicon class="pi pi-search"></p-inputicon>
+          <input type="text" pInputText [ngModel]="searchInput()" (input)="onSearch($event)"
+            placeholder="Buscar #, código o producto..." class="w-full text-xs pr-7!" />
+        </p-iconfield>
+        @if (searchInput()) {
+        <button type="button" (click)="clearSearch()"
+          class="absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 p-0.5 rounded cursor-pointer"
+          pTooltip="Limpiar búsqueda" tooltipPosition="bottom" aria-label="Limpiar búsqueda">
+          <svg lucideX size="13"></svg>
+        </button>
+        }
+      </div>
 
       <!-- Botón Filtros con Badge -->
       <p-button [label]="activeFilterCount() > 0 ? 'Filtros (' + activeFilterCount() + ')' : 'Filtros'"
@@ -86,12 +101,58 @@
     </span>
     }
 
-    <!-- Chip Canasta Live -->
-    @if (selectedLiveBasket()) {
+    <!-- Chip Ubicación Física -->
+    @if (selectedStorageLocation()) {
     <span
       class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-amber-700 dark:text-amber-300 font-medium">
-      <span>Canasta: {{ getLiveBasketLabel(selectedLiveBasket()) }}</span>
-      <button type="button" class="hover:text-red-500 cursor-pointer p-0.5" (click)="clearLiveBasketFilter()"
+      <span>Ubicación: {{ getStorageLocationLabel(selectedStorageLocation()) }}</span>
+      <button type="button" class="hover:text-red-500 cursor-pointer p-0.5" (click)="clearStorageLocationFilter()"
+        pTooltip="Quitar filtro">
+        <svg lucideX size="12"></svg>
+      </button>
+    </span>
+    }
+
+    <!-- Chip Stock Físico -->
+    @if (selectedStockStatus() !== null) {
+    <span
+      class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full border font-medium"
+      [class]="selectedStockStatus() === 'in_stock'
+        ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300'
+        : 'bg-rose-50 dark:bg-rose-950/40 border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300'">
+      <span>Stock: {{ selectedStockStatus() === 'in_stock' ? 'Con Stock' : 'Agotados' }}</span>
+      <button type="button" class="hover:text-red-500 cursor-pointer p-0.5" (click)="clearStockStatusFilter()"
+        pTooltip="Quitar filtro">
+        <svg lucideX size="12"></svg>
+      </button>
+    </span>
+    }
+
+    <!-- Chip Catálogo WhatsApp -->
+    @if (selectedWhatsappPublished() !== null) {
+    <span
+      class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full border font-medium"
+      [class]="selectedWhatsappPublished()
+        ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300'
+        : 'bg-amber-50 dark:bg-amber-950/40 border-amber-200 dark:border-amber-800 text-amber-700 dark:text-amber-300'">
+      <i class="pi pi-whatsapp text-[11px]" aria-hidden="true"></i>
+      <span>WhatsApp: {{ selectedWhatsappPublished() ? 'Publicados' : 'Sin publicar' }}</span>
+      <button type="button" class="hover:text-red-500 cursor-pointer p-0.5" (click)="clearWhatsappPublishedFilter()"
+        pTooltip="Quitar filtro">
+        <svg lucideX size="12"></svg>
+      </button>
+    </span>
+    }
+
+    <!-- Chip Revisión de Ficha -->
+    @if (selectedReviewed() !== null) {
+    <span
+      class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full border font-medium"
+      [class]="selectedReviewed()
+        ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300'
+        : 'bg-amber-50 dark:bg-amber-950/40 border-amber-200 dark:border-amber-800 text-amber-700 dark:text-amber-300'">
+      <span>Ficha: {{ selectedReviewed() ? 'Revisadas' : 'Sin revisar' }}</span>
+      <button type="button" class="hover:text-red-500 cursor-pointer p-0.5" (click)="clearReviewedFilter()"
         pTooltip="Quitar filtro">
         <svg lucideX size="12"></svg>
       </button>
@@ -122,52 +183,69 @@
   <!-- VISTA 1: TABLA ADMINISTRATIVA DE ALTA DENSIDAD (ERP) -->
   @if (viewMode() === 'table') {
   <p-table [value]="productList()" [lazy]="true" (onLazyLoad)="loadData($event)" [paginator]="true" [rows]="rows()"
-    [first]="first()" [totalRecords]="totalRecords()" [loading]="isLoading()" [showCurrentPageReport]="true"
-    [rowsPerPageOptions]="[15, 20, 30, 50]" paginatorStyleClass="justify-content-end"
+    [first]="first()" [totalRecords]="totalRecords()" [loading]="isLoading()" [sortField]="sortField()"
+    [sortOrder]="sortOrder()" [showCurrentPageReport]="true" [rowsPerPageOptions]="[15, 20, 30, 50]"
+    paginatorStyleClass="justify-content-end"
     currentPageReportTemplate="Mostrando {first} a {last} de {totalRecords} fichas" class="text-sm dense-table">
 
     <ng-template pTemplate="header">
       <tr>
-        <th pSortableColumn="item_number" style="width: 5.5rem">
+        <th pSortableColumn="item_number" style="width: 5.5rem"
+          pTooltip="Número correlativo de catálogo maestro. Por defecto muestra los más recientes primero."
+          tooltipPosition="top">
           <div class="flex items-center gap-1.5 whitespace-nowrap">
             <span># Ítem</span>
             <p-sortIcon field="item_number"></p-sortIcon>
           </div>
         </th>
-        <th pSortableColumn="name" style="min-width: 14rem; max-width: 25rem">
+        <th pSortableColumn="name" style="min-width: 14rem; max-width: 24rem"
+          pTooltip="Ficha técnica única compartida entre lotes. Haz clic en el nombre para editar especificaciones."
+          tooltipPosition="top">
           <div class="flex items-center gap-1.5 whitespace-nowrap">
             <span>Producto / Marca</span>
             <p-sortIcon field="name"></p-sortIcon>
           </div>
         </th>
-        <th style="width: 11rem">
+        <th style="width: 11rem"
+          pTooltip="Clasificación comercial y ubicación física asignada (estante, vitrina, canasta o depósito)."
+          tooltipPosition="top">
           <div class="flex items-center gap-1.5 whitespace-nowrap">
-            <span>Categoría & Canasta</span>
+            <span>Categoría & Ubicación</span>
           </div>
         </th>
-        <th pSortableColumn="official_price" style="width: 10.5rem">
+        <th pSortableColumn="official_price" style="width: 10.5rem"
+          pTooltip="Regla comercial: Oficial (tienda), Publicado (redes/catálogo) y Piso (mínimo protegido)."
+          tooltipPosition="top">
           <div class="flex items-center gap-1.5 whitespace-nowrap">
-            <span>Precios (BOB)</span>
+            <span>Precios (Bs.)</span>
             <p-sortIcon field="official_price"></p-sortIcon>
           </div>
         </th>
-        <th style="width: 9rem">
+        <th style="width: 9rem"
+          pTooltip="Inventario físico consolidado automáticamente desde tus lotes y cajas activas en almacén."
+          tooltipPosition="top">
           <div class="flex items-center gap-1.5 whitespace-nowrap">
             <span>Stock Físico</span>
           </div>
         </th>
-        <th style="width: 7.5rem" class="text-center">
+        <th style="width: 7.5rem" class="text-center"
+          pTooltip="Avance de difusión (Video, Marketplace, Verificado, WhatsApp). Haz clic para editar esta pestaña."
+          tooltipPosition="top">
           <div class="flex items-center justify-center gap-1.5 whitespace-nowrap">
             <span>Marketing</span>
           </div>
         </th>
-        <th pSortableColumn="is_active" class="text-center" style="width: 6rem">
+        <th pSortableColumn="is_active" class="text-center" style="width: 6rem"
+          pTooltip="Define si la ficha maestra está habilitada para ventas y publicaciones."
+          tooltipPosition="top">
           <div class="flex items-center justify-center gap-1.5 whitespace-nowrap">
             <span>Estado</span>
             <p-sortIcon field="is_active"></p-sortIcon>
           </div>
         </th>
-        <th style="width: 3.5rem"></th>
+        <th style="width: 8rem" class="text-center">
+          <span>Acciones</span>
+        </th>
       </tr>
     </ng-template>
 
@@ -205,7 +283,7 @@
             <div class="flex flex-col min-w-0 flex-1">
               <span
                 class="text-gray-900 dark:text-gray-100 font-medium group-hover:text-brand-600 dark:group-hover:text-brand-400 transition-colors line-clamp-2 leading-snug wrap-break-word"
-                [title]="prod.name">
+                [pTooltip]="prod.name" tooltipPosition="top">
                 {{ prod.name }}
               </span>
               <span class="text-gray-500 dark:text-gray-400 text-xs flex items-center gap-1 mt-0.5">
@@ -226,54 +304,59 @@
           </button>
         </td>
 
-        <!-- Categoría & Canasta Live -->
+        <!-- Categoría & Ubicación Física -->
         <td class="vertical-align-middle">
           <div class="flex flex-col gap-1 items-start">
             <p-tag [value]="getCategoryLabel(prod.category_id)" severity="secondary" [rounded]="true" class="text-xs">
             </p-tag>
-            @if (prod.live_basket_id && getLiveBasketLabel(prod.live_basket_id)) {
+            @if (prod.storage_location_id && getStorageLocationLabel(prod.storage_location_id)) {
             <span class="inline-flex items-center gap-1 text-[11px] text-amber-700 dark:text-amber-400 font-medium">
-              <svg lucideTv size="12"></svg>
-              <span>{{ getLiveBasketLabel(prod.live_basket_id) }}</span>
+              <svg lucideMapPin size="12"></svg>
+              <span>{{ getStorageLocationLabel(prod.storage_location_id) }}</span>
             </span>
             }
           </div>
         </td>
 
-        <!-- Precios (BOB) Compacto y Legible (Sin hueco gigante) -->
+        <!-- Precios (Bs.) Compacto y Legible -->
         <td class="vertical-align-middle">
-          <div class="flex flex-col text-xs font-mono max-w-32.5">
+          <div class="flex flex-col text-xs font-mono max-w-32.5 cursor-help" [pTooltip]="getPriceTooltip(prod)"
+            tooltipPosition="left">
             <div class="flex items-center justify-between gap-2 text-gray-500 dark:text-gray-400">
               <span class="text-[10px] font-sans font-medium text-gray-500">Oficial:</span>
-              <span class="text-gray-600 dark:text-gray-300">Bs. {{ prod.official_price | number:'1.2-2' }}</span>
+              <span class="text-gray-600 dark:text-gray-300">{{ formatCurrency(prod.currency) }} {{ prod.official_price | number:'1.2-2' }}</span>
             </div>
             <div class="flex items-center justify-between gap-2 text-gray-900 dark:text-gray-100 font-bold">
               <span class="text-[10px] font-sans font-normal text-gray-500">Publ.:</span>
-              <span class="text-gray-900 dark:text-gray-100">Bs. {{ prod.published_price | number:'1.2-2' }}</span>
+              <span class="text-gray-900 dark:text-gray-100">{{ formatCurrency(prod.currency) }} {{ prod.published_price | number:'1.2-2' }}</span>
             </div>
             <div
               class="flex items-center justify-between gap-2 text-red-600 dark:text-red-400 font-bold border-t border-gray-100 dark:border-gray-800 pt-0.5 mt-0.5">
               <span class="text-[10px] font-sans font-normal">Piso:</span>
-              <span>Bs. {{ prod.minimum_price | number:'1.2-2' }}</span>
+              <span>{{ formatCurrency(prod.currency) }} {{ prod.minimum_price | number:'1.2-2' }}</span>
             </div>
           </div>
         </td>
 
         <!-- Stock Físico Consolidado -->
         <td class="vertical-align-middle">
-          <div class="flex flex-col gap-0.5 text-xs">
-            <div class="flex items-center gap-1.5 font-medium">
-              <span class="w-2 h-2 rounded-full shrink-0" [class.bg-emerald-500]="prod.total_available_stock > 0"
-                [class.bg-gray-300]="prod.total_available_stock === 0"
-                [class.dark:bg-gray-600]="prod.total_available_stock === 0">
-              </span>
-              <span [class.text-emerald-700]="prod.total_available_stock > 0"
-                [class.dark:text-emerald-400]="prod.total_available_stock > 0"
-                [class.text-gray-500]="prod.total_available_stock === 0">
-                {{ prod.total_available_stock }} disponibles
-              </span>
-            </div>
-            <div class="text-[11px] text-gray-400 pl-3.5">
+          <div class="flex flex-col gap-1 text-xs cursor-help"
+            [pTooltip]="'Stock consolidado desde Lotes y Cajas (' + prod.total_available_stock + ' disp. / ' + prod.total_sold_stock + ' vend.' + (prod.total_merma_stock > 0 ? ' / ' + prod.total_merma_stock + ' merma' : '') + ').'"
+            tooltipPosition="left">
+            @if (prod.total_available_stock > 0) {
+            <span
+              class="inline-flex items-center gap-1.5 text-[11px] font-semibold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/60 w-fit">
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0"></span>
+              <span>{{ prod.total_available_stock }} disp.</span>
+            </span>
+            } @else {
+            <span
+              class="inline-flex items-center gap-1.5 text-[11px] font-medium px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 dark:bg-rose-950/40 dark:text-rose-300 border border-rose-200 dark:border-rose-800/60 w-fit">
+              <span class="w-1.5 h-1.5 rounded-full bg-rose-500 shrink-0"></span>
+              <span>Agotado</span>
+            </span>
+            }
+            <div class="text-[11px] text-gray-400 pl-1">
               <span>{{ prod.total_sold_stock }} vend.</span>
               @if (prod.total_merma_stock > 0) {
               <span class="text-amber-500 ml-1">· {{ prod.total_merma_stock }} merma</span>
@@ -282,35 +365,41 @@
           </div>
         </td>
 
-        <!-- Indicadores de Marketing -->
+        <!-- Indicadores de Marketing (Interactivo -> abre Tab 3 Marketing y Redes) -->
         <td class="vertical-align-middle text-center">
-          <div class="flex items-center justify-center gap-2 text-gray-400">
-            <!-- Video -->
-            <span pTooltip="Video Comercial" [class.text-indigo-600]="prod.has_video"
-              [class.dark:text-indigo-400]="prod.has_video" [class.opacity-30]="!prod.has_video">
-              <svg lucideVideo size="15"></svg>
+          @let mk = getMarketingProgress(prod);
+          <button type="button" (click)="openEditProduct(prod, '3')"
+            class="inline-flex flex-col items-center gap-1 px-2 py-1 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors cursor-pointer bg-transparent border border-transparent hover:border-gray-200 dark:hover:border-gray-700"
+            [pTooltip]="mk.tooltipText" tooltipPosition="left">
+            <div class="flex items-center justify-center gap-1.5 text-gray-400">
+              <span [class.text-indigo-600]="prod.has_video" [class.dark:text-indigo-400]="prod.has_video"
+                [class.opacity-30]="!prod.has_video">
+                <svg lucideVideo size="14"></svg>
+              </span>
+              <span [class.text-blue-600]="prod.is_published_marketplace"
+                [class.dark:text-blue-400]="prod.is_published_marketplace"
+                [class.opacity-30]="!prod.is_published_marketplace">
+                <i class="pi pi-facebook text-[13px] leading-none" aria-hidden="true"></i>
+              </span>
+              <span [class.text-emerald-600]="prod.is_reviewed" [class.dark:text-emerald-400]="prod.is_reviewed"
+                [class.opacity-30]="!prod.is_reviewed">
+                <svg lucideCircleCheck size="14"></svg>
+              </span>
+              <span [class.text-emerald-600]="prod.is_whatsapp_published"
+                [class.dark:text-emerald-400]="prod.is_whatsapp_published"
+                [class.opacity-30]="!prod.is_whatsapp_published">
+                <i class="pi pi-whatsapp text-[13px] leading-none" aria-hidden="true"></i>
+              </span>
+            </div>
+            <span class="text-[10px] font-semibold px-1.5 py-0.25 rounded-full"
+              [class]="mk.completed === mk.total
+                ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300'
+                : mk.completed > 0
+                ? 'bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300'
+                : 'bg-gray-100 text-gray-500 dark:bg-gray-800 dark:text-gray-400'">
+              {{ mk.completed }}/{{ mk.total }}
             </span>
-
-            <!-- Marketplace FB -->
-            <span pTooltip="Publicado en Marketplace" [class.text-blue-600]="prod.is_published_marketplace"
-              [class.dark:text-blue-400]="prod.is_published_marketplace"
-              [class.opacity-30]="!prod.is_published_marketplace">
-              <svg lucideShare2 size="15"></svg>
-            </span>
-
-            <!-- Revisado -->
-            <span pTooltip="Ficha Verificada" [class.text-emerald-600]="prod.is_reviewed"
-              [class.dark:text-emerald-400]="prod.is_reviewed" [class.opacity-30]="!prod.is_reviewed">
-              <svg lucideCircleCheck size="15"></svg>
-            </span>
-
-            <!-- WhatsApp -->
-            <span pTooltip="Publicado en Catálogo WhatsApp" [class.text-emerald-600]="prod.is_whatsapp_published"
-              [class.dark:text-emerald-400]="prod.is_whatsapp_published"
-              [class.opacity-30]="!prod.is_whatsapp_published">
-              <svg lucideMessageSquare size="15"></svg>
-            </span>
-          </div>
+          </button>
         </td>
 
         <!-- Estado Activo -->
@@ -320,11 +409,32 @@
           </p-tag>
         </td>
 
-        <!-- Acciones -->
+        <!-- Acciones Rápidas + Editar -->
         <td class="text-center vertical-align-middle">
-          <p-button icon="pi pi-pencil" [text]="true" [rounded]="true" severity="secondary"
-            pTooltip="Editar Ficha Maestra" tooltipPosition="left" (click)="openEditProduct(prod)">
-          </p-button>
+          <div class="inline-flex items-center justify-center gap-0.5">
+            <button type="button" (click)="copyPitch(prod)"
+              class="w-7 h-7 inline-flex items-center justify-center rounded-md text-gray-500 hover:text-gray-800 dark:text-gray-400 dark:hover:text-gray-100 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors cursor-pointer bg-transparent border-none"
+              pTooltip="Copiar pitch con precio para WhatsApp" tooltipPosition="left" aria-label="Copiar pitch">
+              <svg lucideCopy size="14"></svg>
+            </button>
+            <button type="button" (click)="openWhatsAppShare(prod)"
+              class="w-7 h-7 inline-flex items-center justify-center rounded-md text-emerald-600 hover:text-emerald-700 dark:text-emerald-400 dark:hover:text-emerald-300 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 transition-colors cursor-pointer bg-transparent border-none"
+              pTooltip="Compartir ficha por WhatsApp" tooltipPosition="left" aria-label="Compartir por WhatsApp">
+              <i class="pi pi-whatsapp text-[14px] leading-none" aria-hidden="true"></i>
+            </button>
+            @if (prod.marketplace_url) {
+            <a [href]="prod.marketplace_url" target="_blank" rel="noopener noreferrer"
+              class="w-7 h-7 inline-flex items-center justify-center rounded-md text-blue-600 hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300 hover:bg-blue-50 dark:hover:bg-blue-950/40 transition-colors"
+              pTooltip="Abrir publicación en Marketplace" tooltipPosition="left" aria-label="Abrir Marketplace">
+              <svg lucideExternalLink size="14"></svg>
+            </a>
+            }
+            <button type="button" (click)="openEditProduct(prod)"
+              class="w-7 h-7 inline-flex items-center justify-center rounded-md text-gray-600 hover:text-brand-700 dark:text-gray-300 dark:hover:text-brand-300 hover:bg-brand-50 dark:hover:bg-brand-950/40 transition-colors cursor-pointer bg-transparent border-none"
+              pTooltip="Editar Ficha Maestra" tooltipPosition="left" aria-label="Editar Ficha Maestra">
+              <svg lucidePencil size="14"></svg>
+            </button>
+          </div>
         </td>
       </tr>
     </ng-template>
@@ -341,6 +451,20 @@
 
   <!-- VISTA 2: CUADRÍCULA DE TARJETAS COMERCIALES (LIVE / WHATSAPP / PWA) -->
   @if (viewMode() === 'cards') {
+  <!-- Barra superior de ordenamiento para Vista Tarjetas -->
+  <div
+    class="flex flex-wrap items-center justify-between gap-2 mb-3 px-2.5 py-2 rounded-lg bg-gray-50 dark:bg-gray-800/40 border border-gray-200 dark:border-gray-700 text-xs">
+    <span class="text-gray-500 dark:text-gray-400">
+      Vista comercial · Precios en <strong class="font-semibold text-gray-700 dark:text-gray-200">Bs.</strong> (Oficial / Publicado / Piso)
+    </span>
+    <div class="flex items-center gap-2 ml-auto">
+      <span class="text-gray-500 dark:text-gray-400 font-medium whitespace-nowrap">Ordenar:</span>
+      <p-select [options]="sortOptions" [ngModel]="selectedSortKey()" (ngModelChange)="onCardSortChange($event)"
+        optionLabel="label" optionValue="value" size="small" class="w-56 text-xs">
+      </p-select>
+    </div>
+  </div>
+
   @if (isLoading()) {
   <div class="flex items-center justify-center p-12 text-gray-400 gap-2">
     <i class="pi pi-spin pi-spinner text-lg text-brand-600"></i>
@@ -389,7 +513,7 @@
         }
       </div>
 
-      <!-- Cuerpo Principal: Foto, Título, Categoría y Canasta -->
+      <!-- Cuerpo Principal: Foto, Título, Categoría y Ubicación -->
       <div class="p-3 flex-1 flex flex-col gap-2.5">
         <div class="flex gap-2.5">
           @if (prod.cover_image_url) {
@@ -420,39 +544,37 @@
                 class="text-[10px] px-1.5 py-0.2 rounded bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300 border border-gray-200 dark:border-gray-700">
                 {{ getCategoryLabel(prod.category_id) }}
               </span>
-              @if (prod.live_basket_id && getLiveBasketLabel(prod.live_basket_id)) {
+              @if (prod.storage_location_id && getStorageLocationLabel(prod.storage_location_id)) {
               <span
                 class="inline-flex items-center gap-0.5 text-[10px] px-1.5 py-0.2 rounded bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800">
-                <svg lucideTv size="10"></svg>
-                <span class="truncate max-w-27.5">{{ getLiveBasketLabel(prod.live_basket_id) }}</span>
+                <svg lucideMapPin size="10"></svg>
+                <span class="truncate max-w-27.5">{{ getStorageLocationLabel(prod.storage_location_id) }}</span>
               </span>
               }
             </div>
           </div>
         </div>
 
-        <!-- Bloque de 3 Precios Clave (Publicado, Oficial, Piso Regateo) -->
+        <!-- Bloque de 3 Precios Clave (Oficial, Publicado, Piso Regateo) -->
         <div
-          class="grid grid-cols-3 gap-1.5 p-1.5 rounded-lg bg-gray-50 dark:bg-gray-800/40 border border-gray-100 dark:border-gray-800 text-center font-mono">
+          class="grid grid-cols-3 gap-1.5 p-1.5 rounded-lg bg-gray-50 dark:bg-gray-800/40 border border-gray-100 dark:border-gray-800 text-center font-mono cursor-help"
+          [pTooltip]="getPriceTooltip(prod)" tooltipPosition="top">
+          <div
+            class="flex flex-col p-1 rounded-md bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700">
+            <span class="text-[9px] uppercase tracking-wider font-semibold text-gray-400 font-sans">Oficial</span>
+            <span class="text-xs font-medium text-gray-700 dark:text-gray-300">{{ formatCurrency(prod.currency) }} {{ prod.official_price | number:'1.2-2' }}</span>
+          </div>
           <div
             class="flex flex-col p-1 rounded-md bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200/60 dark:border-emerald-800/50">
             <span
               class="text-[9px] uppercase tracking-wider font-bold text-emerald-700 dark:text-emerald-400 font-sans">Publicado</span>
-            <span class="text-xs font-extrabold text-emerald-800 dark:text-emerald-200">Bs. {{ prod.published_price |
-              number:'1.2-2' }}</span>
-          </div>
-          <div
-            class="flex flex-col p-1 rounded-md bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700">
-            <span class="text-[9px] uppercase tracking-wider font-semibold text-gray-400 font-sans">Oficial</span>
-            <span class="text-xs font-medium text-gray-700 dark:text-gray-300">Bs. {{ prod.official_price |
-              number:'1.2-2' }}</span>
+            <span class="text-xs font-extrabold text-emerald-800 dark:text-emerald-200">{{ formatCurrency(prod.currency) }} {{ prod.published_price | number:'1.2-2' }}</span>
           </div>
           <div
             class="flex flex-col p-1 rounded-md bg-amber-50/70 dark:bg-amber-950/30 border border-amber-200/60 dark:border-amber-800/50">
             <span
               class="text-[9px] uppercase tracking-wider font-bold text-amber-700 dark:text-amber-400 font-sans">Piso</span>
-            <span class="text-xs font-extrabold text-red-600 dark:text-red-400">Bs. {{ prod.minimum_price |
-              number:'1.2-2' }}</span>
+            <span class="text-xs font-extrabold text-red-600 dark:text-red-400">{{ formatCurrency(prod.currency) }} {{ prod.minimum_price | number:'1.2-2' }}</span>
           </div>
         </div>
 
@@ -473,7 +595,7 @@
           <button type="button" (click)="openWhatsAppShare(prod)"
             class="inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-semibold bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300 hover:bg-emerald-100 border border-emerald-200 dark:border-emerald-800 transition-colors cursor-pointer"
             pTooltip="Compartir ficha a WhatsApp">
-            <svg lucideMessageSquare size="12"></svg>
+            <i class="pi pi-whatsapp text-xs leading-none" aria-hidden="true"></i>
             <span>WhatsApp</span>
           </button>
 
@@ -497,7 +619,7 @@
         <!-- Botón Editar Ficha -->
         <button type="button" (click)="openEditProduct(prod)"
           class="inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-semibold text-brand-700 dark:text-brand-300 hover:bg-brand-50 dark:hover:bg-brand-950/50 border border-brand-200 dark:border-brand-800 transition-colors cursor-pointer">
-          <i class="pi pi-pencil text-[10px]"></i>
+          <svg lucidePencil size="12"></svg>
           <span>Editar</span>
         </button>
       </div>
@@ -518,15 +640,20 @@
 
   <!-- Slide-Over Drawer para Creación y Edición -->
   <app-product-master-drawer [(visible)]="drawerVisible" [product]="selectedProduct()" [mode]="drawerMode()"
-    [categories]="categories()" [liveBaskets]="liveBaskets()" (productSaved)="onProductSaved($event)"
-    (productDeleted)="onProductDeleted($event)" (coverImageChanged)="onCoverImageChanged($event)">
+    [initialTab]="drawerInitialTab()" [categories]="categories()" [storageLocations]="storageLocations()"
+    (productSaved)="onProductSaved($event)" (productDeleted)="onProductDeleted($event)"
+    (coverImageChanged)="onCoverImageChanged($event)">
   </app-product-master-drawer>
 
   <!-- Slide-Over Drawer para Filtros Avanzados -->
   <app-product-master-filter-drawer [(visible)]="filterDrawerVisible" [categories]="categories()"
-    [liveBaskets]="liveBaskets()" [filterState]="currentFilterState()" (filterApplied)="onFilterApplied($event)"
+    [storageLocations]="storageLocations()" [filterState]="currentFilterState()" (filterApplied)="onFilterApplied($event)"
     (filterCleared)="onFilterCleared()">
   </app-product-master-filter-drawer>
+
+  <!-- Slide-Over Drawer para Guía Didáctica del Catálogo -->
+  <app-product-master-guide-drawer [(visible)]="guideVisible">
+  </app-product-master-guide-drawer>
 
   <!-- Slide-Over Drawer para Asistente Comercial IA (Copiloto) -->
   <app-commerce-assistant-drawer [(visible)]="isAssistantVisible" (openProduct)="onOpenProductFromAssistant($event)">

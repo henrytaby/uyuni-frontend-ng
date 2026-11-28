@@ -1,0 +1,372 @@
+<p-drawer
+  [visible]="visible()"
+  (visibleChange)="onVisibleChange($event)"
+  position="right"
+  [modal]="true"
+  [dismissible]="true"
+  [closeOnEscape]="true"
+  [closable]="false"
+  [fullScreen]="isMaximized()"
+  class="max-w-full"
+  [style]="isMaximized() ? { width: '100vw', maxWidth: '100vw' } : { width: '100%', maxWidth: '900px' }">
+
+  <!-- Cabecera del Manual -->
+  <ng-template #header>
+    <div class="flex items-center justify-between w-full pr-1 gap-3">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-9 h-9 rounded-lg border border-brand-200 dark:border-brand-800 bg-brand-50 dark:bg-brand-950/50 text-brand-700 dark:text-brand-300 flex items-center justify-center shrink-0 shadow-2xs">
+          <svg lucideBookOpen size="18"></svg>
+        </div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2 flex-wrap">
+            <h2 class="text-sm sm:text-base font-bold text-gray-900 dark:text-gray-100 m-0">
+              Guía del Catálogo Maestro de Productos
+            </h2>
+            <span class="px-2 py-0.5 text-[10px] font-semibold rounded-full bg-brand-50 dark:bg-brand-950/60 text-brand-700 dark:text-brand-300 border border-brand-200 dark:border-brand-800">
+              Manual Operativo
+            </span>
+          </div>
+          <span class="block text-xs text-gray-500 dark:text-gray-400 mt-0.5">
+            Precios protegidos (Bs.), stock consolidado, ubicaciones físicas y checklist de marketing
+          </span>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button
+          type="button"
+          class="hidden sm:flex w-8 h-8 rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-500 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white items-center justify-center transition-colors shadow-2xs cursor-pointer"
+          [pTooltip]="isMaximized() ? 'Restaurar tamaño normal' : 'Leer a pantalla completa'"
+          tooltipPosition="bottom"
+          (click)="toggleMaximize()">
+          @if (isMaximized()) {
+            <svg lucideMinimize2 size="14"></svg>
+          } @else {
+            <svg lucideMaximize2 size="14"></svg>
+          }
+        </button>
+
+        <button
+          type="button"
+          class="w-8 h-8 rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-500 hover:text-red-600 dark:text-gray-400 dark:hover:text-red-400 flex items-center justify-center transition-colors shadow-2xs cursor-pointer"
+          pTooltip="Cerrar manual (Esc)"
+          tooltipPosition="bottom"
+          (click)="onVisibleChange(false)">
+          <svg lucideX size="14"></svg>
+        </button>
+      </div>
+    </div>
+  </ng-template>
+
+  <!-- Cuerpo tipo Página Web -->
+  <div class="flex-1 overflow-y-auto px-4 sm:px-6 pb-6 flex flex-col gap-5 text-xs text-gray-700 dark:text-gray-300">
+
+    <!-- Barra Sticky: Navegación segmentada + Buscador -->
+    <div class="sticky top-0 z-10 -mx-4 sm:-mx-6 px-4 sm:px-6 pt-2.5 pb-3 bg-white/95 dark:bg-gray-900/95 backdrop-blur-xs border-b border-gray-200 dark:border-gray-800 flex flex-col gap-2.5">
+      <nav
+        aria-label="Secciones del manual de catálogo"
+        class="p-1 rounded-xl bg-gray-100/90 dark:bg-gray-800/80 border border-gray-200/80 dark:border-gray-700/80 grid grid-cols-2 sm:grid-cols-5 gap-1">
+        @for (tab of tabs; track tab.id) {
+          <button
+            type="button"
+            (click)="selectSection(tab.id)"
+            class="flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold transition-all duration-150 cursor-pointer whitespace-nowrap"
+            [class]="activeSection() === tab.id
+              ? 'bg-white dark:bg-gray-900 text-brand-700 dark:text-brand-300 shadow-xs border border-gray-200/90 dark:border-gray-700'
+              : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-100 border border-transparent'">
+            @switch (tab.id) {
+              @case ('all') {
+                <svg lucideBookOpen size="13" class="shrink-0"></svg>
+              }
+              @case ('pricing') {
+                <svg lucideDollarSign size="13" class="shrink-0"></svg>
+              }
+              @case ('stock') {
+                <svg lucidePackage size="13" class="shrink-0"></svg>
+              }
+              @case ('marketing') {
+                <svg lucideShare2 size="13" class="shrink-0"></svg>
+              }
+              @case ('workflow') {
+                <svg lucideSparkles size="13" class="shrink-0"></svg>
+              }
+            }
+            <span>{{ tab.label }}</span>
+            @if (tab.count !== undefined) {
+              <span
+                class="px-1.5 py-0.2 rounded-full text-[9px] font-mono font-bold"
+                [class]="activeSection() === tab.id
+                  ? 'bg-brand-50 dark:bg-brand-950/60 text-brand-700 dark:text-brand-300'
+                  : 'bg-gray-200/80 dark:bg-gray-700 text-gray-600 dark:text-gray-300'">
+                {{ tab.count }}
+              </span>
+            }
+          </button>
+        }
+      </nav>
+
+      <div class="flex flex-col md:flex-row md:items-center gap-2 justify-between">
+        <div class="relative flex-1 min-w-0">
+          <p-iconfield iconPosition="left" class="w-full">
+            <p-inputicon class="pi pi-search"></p-inputicon>
+            <input
+              type="text"
+              pInputText
+              [ngModel]="searchQuery()"
+              (ngModelChange)="searchQuery.set($event)"
+              placeholder="Buscar: Piso, Publicado, Ubicación, WhatsApp..."
+              class="w-full text-xs pr-8!" />
+          </p-iconfield>
+          @if (searchQuery()) {
+            <button
+              type="button"
+              (click)="clearSearch()"
+              class="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 cursor-pointer"
+              title="Limpiar búsqueda">
+              <svg lucideX size="13"></svg>
+            </button>
+          }
+        </div>
+
+        <div class="flex items-center gap-1 flex-wrap shrink-0">
+          <span class="text-[10px] font-medium text-gray-400 mr-0.5">Frecuentes:</span>
+          @for (term of quickTerms; track term) {
+            <button
+              type="button"
+              (click)="applyQuickTerm(term)"
+              class="px-2 py-0.5 rounded-md text-[10px] font-semibold border transition-colors cursor-pointer"
+              [class]="searchQuery().toLowerCase() === term.toLowerCase()
+                ? 'bg-brand-600 text-white border-brand-600'
+                : 'bg-gray-50 dark:bg-gray-800 text-gray-600 dark:text-gray-300 border-gray-200 dark:border-gray-700 hover:border-brand-400 hover:text-brand-700 dark:hover:text-brand-300'">
+              {{ term }}
+            </button>
+          }
+        </div>
+      </div>
+
+      @if (searchQuery()) {
+        <div class="text-[11px] text-gray-500 dark:text-gray-400 flex items-center justify-between pt-0.5">
+          <span>
+            Coincidencias para <strong class="text-gray-800 dark:text-gray-200">"{{ searchQuery() }}"</strong>: {{ totalMatches() }} resultado(s)
+          </span>
+          @if (activeSection() !== 'all') {
+            <button
+              type="button"
+              (click)="selectSection('all')"
+              class="text-brand-700 dark:text-brand-300 font-semibold underline cursor-pointer">
+              Buscar en toda la guía
+            </button>
+          }
+        </div>
+      }
+    </div>
+
+    <!-- Hero Introductorio -->
+    @if (activeSection() === 'all' && !searchQuery()) {
+      <section class="rounded-xl border border-brand-200 dark:border-brand-800/70 bg-linear-to-br from-brand-50/70 via-white to-amber-50/50 dark:from-brand-950/30 dark:via-gray-900 dark:to-amber-950/20 p-4 flex items-start gap-3">
+        <div class="w-9 h-9 rounded-lg bg-brand-600 text-white flex items-center justify-center shrink-0 mt-0.5 shadow-2xs">
+          <svg lucideCompass size="18"></svg>
+        </div>
+        <div class="min-w-0 flex-1">
+          <h3 class="text-sm font-bold text-gray-900 dark:text-gray-100 m-0">
+            Para qué sirve el Catálogo Maestro
+          </h3>
+          <p class="m-0 mt-1 text-xs leading-relaxed text-gray-700 dark:text-gray-300">
+            Es la <strong>identidad comercial única</strong> de cada producto (`#1`, `#2`...): concentra sus fotos, descripción,
+            <strong>3 niveles de precio en Bs.</strong> y checklist de redes, mientras consolida automáticamente el stock físico que entra por <strong>Lotes y Cajas</strong>.
+          </p>
+        </div>
+      </section>
+    }
+
+    <!-- SECCIÓN 1: ESTRATEGIA DE 3 PRECIOS -->
+    @if (showPricing()) {
+      <section class="flex flex-col gap-3">
+        <div class="flex items-center justify-between border-b border-gray-200 dark:border-gray-800 pb-1.5">
+          <div class="flex items-center gap-2">
+            <svg lucideDollarSign size="16" class="text-emerald-600 dark:text-emerald-400"></svg>
+            <h3 class="text-sm font-bold text-gray-900 dark:text-gray-100 m-0">
+              1. Estrategia de Precios Protegidos (Bs.)
+            </h3>
+          </div>
+          <span class="text-[11px] text-gray-400">Oficial · Publicado · Piso</span>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+          @for (card of filteredPricing(); track card.id) {
+            <article class="p-3.5 rounded-xl border flex flex-col gap-2" [class]="card.accentClass">
+              <div class="flex items-center justify-between gap-2 flex-wrap">
+                <h4 class="text-xs font-bold text-gray-900 dark:text-gray-100 m-0">{{ card.title }}</h4>
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold" [class]="card.badgeClass">
+                  {{ card.badgeLabel }}
+                </span>
+              </div>
+
+              @if (card.formula) {
+                <div class="px-2 py-1 rounded bg-white/85 dark:bg-gray-900/75 border border-gray-200/80 dark:border-gray-700/70 font-mono text-[10px] text-gray-800 dark:text-gray-200">
+                  {{ card.formula }}
+                </div>
+              }
+
+              <p class="m-0 text-[11px] leading-relaxed text-gray-700 dark:text-gray-300 flex-1">
+                {{ card.explanation }}
+              </p>
+
+              <div class="pt-1.5 border-t border-gray-200/70 dark:border-gray-700/60 flex items-start gap-1.5 text-[11px] text-gray-600 dark:text-gray-400">
+                <svg lucideLightbulb size="12" class="shrink-0 mt-0.5 text-amber-600 dark:text-amber-400"></svg>
+                <span>{{ card.tip }}</span>
+              </div>
+            </article>
+          }
+        </div>
+      </section>
+    }
+
+    <!-- SECCIÓN 2: STOCK CONSOLIDADO Y UBICACIÓN FÍSICA -->
+    @if (showStock()) {
+      <section class="flex flex-col gap-3">
+        <div class="flex items-center justify-between border-b border-gray-200 dark:border-gray-800 pb-1.5">
+          <div class="flex items-center gap-2">
+            <svg lucidePackage size="16" class="text-sky-600 dark:text-sky-400"></svg>
+            <h3 class="text-sm font-bold text-gray-900 dark:text-gray-100 m-0">
+              2. Stock Físico Consolidado y Ubicación Física
+            </h3>
+          </div>
+          <span class="text-[11px] text-gray-400">Sincronizado con Lotes y Cajas</span>
+        </div>
+
+        <div class="grid grid-cols-1 gap-3">
+          @for (card of filteredStock(); track card.id) {
+            <article class="p-3.5 rounded-xl border flex flex-col gap-2" [class]="card.accentClass">
+              <div class="flex items-center justify-between gap-2 flex-wrap">
+                <h4 class="text-xs font-bold text-gray-900 dark:text-gray-100 m-0">{{ card.title }}</h4>
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold" [class]="card.badgeClass">
+                  {{ card.badgeLabel }}
+                </span>
+              </div>
+
+              @if (card.formula) {
+                <div class="px-2.5 py-1 rounded bg-white/85 dark:bg-gray-900/75 border border-gray-200/80 dark:border-gray-700/70 font-mono text-[11px] text-gray-800 dark:text-gray-200">
+                  {{ card.formula }}
+                </div>
+              }
+
+              <p class="m-0 text-xs leading-relaxed text-gray-700 dark:text-gray-300">
+                {{ card.explanation }}
+              </p>
+
+              <div class="pt-1 border-t border-gray-200/70 dark:border-gray-700/60 flex items-start gap-1.5 text-[11px] text-gray-600 dark:text-gray-400">
+                <svg lucideArrowRight size="12" class="shrink-0 mt-0.5 text-sky-600 dark:text-sky-400"></svg>
+                <span>{{ card.tip }}</span>
+              </div>
+            </article>
+          }
+        </div>
+      </section>
+    }
+
+    <!-- SECCIÓN 3: CHECKLIST MARKETING 4/4 -->
+    @if (showMarketing()) {
+      <section class="flex flex-col gap-3">
+        <div class="flex items-center justify-between border-b border-gray-200 dark:border-gray-800 pb-1.5">
+          <div class="flex items-center gap-2">
+            <svg lucideShare2 size="16" class="text-indigo-600 dark:text-indigo-400"></svg>
+            <h3 class="text-sm font-bold text-gray-900 dark:text-gray-100 m-0">
+              3. Checklist de Marketing y Redes (Progreso 0/4 a 4/4)
+            </h3>
+          </div>
+          <span class="text-[11px] text-gray-400">Clic en Marketing abre directo su ceja</span>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+          @for (item of filteredMarketing(); track item.key) {
+            <div class="p-3 rounded-xl border border-gray-200 dark:border-gray-800 bg-gray-50/50 dark:bg-gray-800/30 flex flex-col gap-1.5">
+              <div class="flex items-center justify-between gap-2">
+                <div class="font-bold text-xs text-gray-900 dark:text-gray-100 flex items-center gap-1.5">
+                  @switch (item.key) {
+                    @case ('has_video') {
+                      <svg lucideVideo size="13" class="text-indigo-600 dark:text-indigo-400 shrink-0"></svg>
+                    }
+                    @case ('is_published_marketplace') {
+                      <i class="pi pi-facebook text-xs text-blue-600 dark:text-blue-400 shrink-0" aria-hidden="true"></i>
+                    }
+                    @case ('is_reviewed') {
+                      <svg lucideCircleCheck size="13" class="text-emerald-600 dark:text-emerald-400 shrink-0"></svg>
+                    }
+                    @case ('is_whatsapp_published') {
+                      <i class="pi pi-whatsapp text-xs text-emerald-600 dark:text-emerald-400 shrink-0" aria-hidden="true"></i>
+                    }
+                  }
+                  <span>{{ item.name }}</span>
+                </div>
+                <span class="text-[10px] font-medium px-1.5 py-0.5 rounded bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 text-gray-500">
+                  {{ item.whereConfigured }}
+                </span>
+              </div>
+              <p class="m-0 text-[11px] leading-relaxed text-gray-600 dark:text-gray-300">
+                {{ item.whyItMatters }}
+              </p>
+            </div>
+          }
+        </div>
+      </section>
+    }
+
+    <!-- SECCIÓN 4: FLUJO DIARIO Y ACCIONES RÁPIDAS -->
+    @if (showWorkflow()) {
+      <section class="flex flex-col gap-3">
+        <div class="flex items-center justify-between border-b border-gray-200 dark:border-gray-800 pb-1.5">
+          <div class="flex items-center gap-2">
+            <svg lucideSparkles size="16" class="text-purple-600 dark:text-purple-400"></svg>
+            <h3 class="text-sm font-bold text-gray-900 dark:text-gray-100 m-0">
+              4. Flujo Recomendado de Operación y Ventas
+            </h3>
+          </div>
+          <span class="text-[11px] text-gray-400">Vista Tabla ↔ Tarjetas + Copiloto IA</span>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+          @for (step of filteredWorkflow(); track step.step) {
+            <div class="p-3 rounded-xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 flex flex-col gap-1">
+              <span class="text-[10px] font-bold uppercase tracking-wide text-brand-700 dark:text-brand-300">
+                {{ step.step }}
+              </span>
+              <h4 class="text-xs font-bold text-gray-900 dark:text-gray-100 m-0">{{ step.title }}</h4>
+              <p class="m-0 text-[11px] leading-relaxed text-gray-600 dark:text-gray-300">
+                {{ step.detail }}
+              </p>
+            </div>
+          }
+        </div>
+      </section>
+    }
+
+    @if (!hasContent()) {
+      <div class="p-8 rounded-xl border border-dashed border-gray-300 dark:border-gray-700 text-center flex flex-col items-center gap-2">
+        <svg lucideSearch size="22" class="text-gray-400"></svg>
+        <p class="m-0 font-semibold text-gray-700 dark:text-gray-200">
+          No se encontraron coincidencias para "{{ searchQuery() }}"
+        </p>
+        <p-button
+          label="Ver manual completo"
+          severity="secondary"
+          [outlined]="true"
+          size="small"
+          (onClick)="searchQuery.set(''); activeSection.set('all')" />
+      </div>
+    }
+  </div>
+
+  <!-- Pie del Drawer -->
+  <ng-template #footer>
+    <div class="flex items-center justify-between w-full pt-2 border-t border-gray-200 dark:border-gray-700 text-[11px] text-gray-500 dark:text-gray-400">
+      <span>Tip: también puedes cambiar entre Vista Tabla y Vista Tarjetas según estés administrando o vendiendo.</span>
+      <p-button
+        label="Entendido, cerrar"
+        icon="pi pi-check"
+        size="small"
+        severity="primary"
+        (onClick)="onVisibleChange(false)" />
+    </div>
+  </ng-template>
+</p-drawer>

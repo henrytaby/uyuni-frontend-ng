@@ -36,7 +36,7 @@ export class ProductMasterFormStore {
   readonly name = signal<string>('');
   readonly description = signal<string>('');
   readonly categoryId = signal<string | null>(null);
-  readonly liveBasketId = signal<string | null>(null);
+  readonly storageLocationId = signal<string | null>(null);
   readonly brand = signal<string>('');
   readonly modelName = signal<string>('');
 
@@ -161,7 +161,7 @@ export class ProductMasterFormStore {
       name: (this.name() || '').trim(),
       description: (this.description() || '').trim(),
       categoryId: this.categoryId(),
-      liveBasketId: this.liveBasketId(),
+      storageLocationId: this.storageLocationId(),
       brand: (this.brand() || '').trim(),
       modelName: (this.modelName() || '').trim(),
       officialPrice: Number(this.officialPrice() || 0),
@@ -187,7 +187,7 @@ export class ProductMasterFormStore {
       this.name.set(prod.name || '');
       this.description.set(prod.description || '');
       this.categoryId.set(prod.category_id || null);
-      this.liveBasketId.set(prod.live_basket_id || null);
+      this.storageLocationId.set(prod.storage_location_id || null);
       this.brand.set(prod.brand || '');
       this.modelName.set(prod.model || '');
       this.officialPrice.set(prod.official_price || 0);
@@ -220,7 +220,7 @@ export class ProductMasterFormStore {
       this.name.set('');
       this.description.set('');
       this.categoryId.set(null);
-      this.liveBasketId.set(null);
+      this.storageLocationId.set(null);
       this.brand.set('');
       this.modelName.set('');
       this.officialPrice.set(0);
@@ -262,7 +262,7 @@ export class ProductMasterFormStore {
       name: this.name().trim(),
       description: this.description().trim() || null,
       category_id: this.categoryId(),
-      live_basket_id: this.liveBasketId(),
+      storage_location_id: this.storageLocationId(),
       brand: this.brand().trim() || null,
       model: this.modelName().trim() || null,
       official_price: this.officialPrice(),
@@ -291,7 +291,7 @@ export class ProductMasterFormStore {
       name: this.name().trim(),
       description: this.description().trim() || null,
       category_id: this.categoryId(),
-      live_basket_id: this.liveBasketId(),
+      storage_location_id: this.storageLocationId(),
       brand: this.brand().trim() || null,
       model: this.modelName().trim() || null,
       official_price: this.officialPrice(),

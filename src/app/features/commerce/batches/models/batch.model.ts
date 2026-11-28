@@ -234,6 +234,103 @@ export function getRecoveryProgressBarClass(percent?: number | null): string {
   return 'bg-sky-500 dark:bg-sky-400';
 }
 
+export interface BatchInventoryAudit {
+  isConsistent: boolean;
+  difference: number;
+  initialMismatch: number;
+  badgeLabel: string;
+  messages: string[];
+  summaryText: string;
+}
+
+/**
+ * Audita la consistencia física del inventario de una caja:
+ * 1) Inicial - Merma === Vendible
+ * 2) Disponibles + Salidas (incl. cortesías) === Vendible
+ */
+export function auditBatchInventory(data: {
+  initial_items_count?: number | null;
+  merma_items_count?: number | null;
+  sellable_items_count?: number | null;
+  available_items?: number | null;
+  sold_items?: number | null;
+  courtesy_items?: number | null;
+} | null | undefined): BatchInventoryAudit {
+  if (!data) {
+    return {
+      isConsistent: true,
+      difference: 0,
+      initialMismatch: 0,
+      badgeLabel: '',
+      messages: [],
+      summaryText: ''
+    };
+  }
+
+  const initial = Number(data.initial_items_count ?? 0);
+  const merma = Number(data.merma_items_count ?? 0);
+  const sellable = Number(data.sellable_items_count ?? 0);
+  const hasMovement =
+    data.available_items !== null &&
+    data.available_items !== undefined &&
+    data.sold_items !== null &&
+    data.sold_items !== undefined;
+  const available = hasMovement ? Number(data.available_items) : 0;
+  const sold = hasMovement ? Number(data.sold_items) : 0;
+  const courtesy = Number(data.courtesy_items ?? 0);
+
+  const initialMismatch = initial - merma - sellable;
+  const accounted = available + sold;
+  const difference = hasMovement ? accounted - sellable : 0;
+  const messages: string[] = [];
+
+  if (initial < 0 || merma < 0 || sellable < 0 || (hasMovement && (available < 0 || sold < 0))) {
+    messages.push('Conteo negativo detectado en los campos de inventario.');
+  }
+
+  if (initialMismatch !== 0) {
+    messages.push(
+      `Desfase base: Inicial (${initial}) - Merma (${merma}) = ${initial - merma}, pero figura Vendible = ${sellable}.`
+    );
+  }
+
+  if (hasMovement && difference !== 0) {
+    if (difference > 0) {
+      messages.push(
+        `Sobran ${difference} u.: Disponibles (${available}) + Salidas (${sold}) suman ${accounted}, pero Vendible = ${sellable}. Verifica si se registró una venta mayor al stock del producto (ej. producto con cantidad 1 vendido 2 veces) o productos duplicados.`
+      );
+    } else {
+      messages.push(
+        `Faltan ${Math.abs(difference)} u.: Disponibles (${available}) + Salidas (${sold}) suman ${accounted} frente a Vendible = ${sellable}. Verifica productos pendientes de desempacar, mermas no registradas o recalcula totales.`
+      );
+    }
+  }
+
+  if (hasMovement && courtesy > sold) {
+    messages.push(`Cortesías (${courtesy}) supera el total de salidas registradas (${sold}).`);
+  }
+
+  const isConsistent = messages.length === 0;
+  let badgeLabel = '';
+  if (!isConsistent) {
+    if (difference !== 0) {
+      const sign = difference > 0 ? '+' : '';
+      badgeLabel = `Descuadre (${sign}${difference} u.)`;
+    } else {
+      badgeLabel = 'Revisar stock';
+    }
+  }
+
+  return {
+    isConsistent,
+    difference,
+    initialMismatch,
+    badgeLabel,
+    messages,
+    summaryText: messages.join(' ')
+  };
+}
+
 /**
  * Normaliza etiquetas y severidades para estados financieros de cajas (soporta variantes ES/EN).
  */

@@ -28,6 +28,7 @@ import {
   LucidePackage,
   LucidePencil,
   LucideTrendingUp,
+  LucideTriangleAlert,
   LucideWallet,
   LucideX
 } from '@lucide/angular';
@@ -39,7 +40,9 @@ import { BatchDrawerComponent } from '../../components/batch-drawer/batch-drawer
 import { BatchFilterDrawerComponent } from '../../components/batch-filter-drawer/batch-filter-drawer.component';
 import { BatchPortfolioGuideDrawerComponent } from '../../components/batch-portfolio-guide-drawer/batch-portfolio-guide-drawer.component';
 import {
+  auditBatchInventory,
   Batch,
+  BatchInventoryAudit,
   BatchMetrics,
   BatchPortfolioParams,
   BatchPortfolioReport,
@@ -75,6 +78,7 @@ import { resolvePortfolioSummary } from '../batch-portfolio-report/batch-portfol
     LucideClock,
     LucidePackage,
     LucidePencil,
+    LucideTriangleAlert,
     LucideListFilter,
     LucideX,
     BatchDrawerComponent,
@@ -111,6 +115,17 @@ export class BatchListComponent implements OnInit {
       if (item.code) map.set(item.code, item);
     }
     return map;
+  });
+  readonly inconsistentBatches = computed<{ batch: Batch; audit: BatchInventoryAudit }[]>(() => {
+    const result: { batch: Batch; audit: BatchInventoryAudit }[] = [];
+    for (const batch of this.batchList()) {
+      const metrics = this.getRowMetrics(batch);
+      const audit = auditBatchInventory(metrics ?? batch);
+      if (!audit.isConsistent) {
+        result.push({ batch, audit });
+      }
+    }
+    return result;
   });
 
   // Search Debouncing
@@ -243,12 +258,18 @@ export class BatchListComponent implements OnInit {
     return getRecoveryProgressBarClass(percent);
   }
 
+  getInventoryAudit(data: Batch | BatchMetrics | null | undefined): BatchInventoryAudit {
+    return auditBatchInventory(data);
+  }
+
   getExistenciasTooltip(batch: Batch, metrics?: BatchMetrics): string {
+    const audit = auditBatchInventory(metrics ?? batch);
+    const alertSuffix = audit.isConsistent ? '' : ` | ⚠ ${audit.summaryText}`;
     if (!metrics) {
-      return `Vendibles: ${batch.sellable_items_count} | Iniciales: ${batch.initial_items_count} | Merma: ${batch.merma_items_count}`;
+      return `Vendibles: ${batch.sellable_items_count} | Iniciales: ${batch.initial_items_count} | Merma: ${batch.merma_items_count}${alertSuffix}`;
     }
     const courtesyNote = metrics.courtesy_items > 0 ? ` (incl. ${metrics.courtesy_items} cortesías)` : '';
-    return `Inicial: ${metrics.initial_items_count} | Merma: ${metrics.merma_items_count} | Vendibles: ${metrics.sellable_items_count} | Disponibles: ${metrics.available_items} | Salidas: ${metrics.sold_items}${courtesyNote}`;
+    return `Inicial: ${metrics.initial_items_count} | Merma: ${metrics.merma_items_count} | Vendibles: ${metrics.sellable_items_count} | Disponibles: ${metrics.available_items} | Salidas: ${metrics.sold_items}${courtesyNote}${alertSuffix}`;
   }
 
   formatCurrency(currency?: string | null): string {

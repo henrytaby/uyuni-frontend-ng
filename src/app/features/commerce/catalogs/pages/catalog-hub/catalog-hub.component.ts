@@ -14,6 +14,7 @@ import { Button } from 'primeng/button';
 import { IconField } from 'primeng/iconfield';
 import { InputIcon } from 'primeng/inputicon';
 import { InputText } from 'primeng/inputtext';
+import { Select } from 'primeng/select';
 import { TableModule } from 'primeng/table';
 import { Tab, TabList, TabPanel, TabPanels, Tabs } from 'primeng/tabs';
 import { Tag } from 'primeng/tag';
@@ -21,22 +22,25 @@ import { Tooltip } from 'primeng/tooltip';
 import { Subject } from 'rxjs';
 import { debounceTime, distinctUntilChanged } from 'rxjs/operators';
 import {
+  LucideMapPin,
   LucideSearch,
   LucideShare2,
   LucideSlidersHorizontal,
-  LucideTag,
-  LucideVideo
+  LucideTag
 } from '@lucide/angular';
 
+import { CatalogItem } from '@core/models/catalog.model';
 import { LoggerService } from '@core/services/logger.service';
 
 import { CategoryDialogComponent } from '../../components/category-dialog/category-dialog.component';
 import { ChannelDialogComponent } from '../../components/channel-dialog/channel-dialog.component';
-import { LiveBasketDialogComponent } from '../../components/live-basket-dialog/live-basket-dialog.component';
+import { StorageLocationDialogComponent } from '../../components/storage-location-dialog/storage-location-dialog.component';
 import {
   CommerceCategory,
   CommerceChannel,
-  CommerceLiveBasket
+  DEFAULT_STORAGE_LOCATION_TYPE_OPTIONS,
+  StorageLocation,
+  StorageLocationType
 } from '../../models/commerce-catalog.model';
 import { CommerceCatalogService } from '../../services/commerce-catalog.service';
 
@@ -57,15 +61,16 @@ import { CommerceCatalogService } from '../../services/commerce-catalog.service'
     InputText,
     IconField,
     InputIcon,
+    Select,
     Tooltip,
     LucideSlidersHorizontal,
     LucideTag,
     LucideShare2,
-    LucideVideo,
+    LucideMapPin,
     LucideSearch,
     CategoryDialogComponent,
     ChannelDialogComponent,
-    LiveBasketDialogComponent
+    StorageLocationDialogComponent
   ],
   templateUrl: './catalog-hub.component.html',
   styleUrls: ['./catalog-hub.component.css'],
@@ -86,8 +91,8 @@ export class CatalogHubComponent implements OnInit {
   private readonly channelSearch$ = new Subject<string>();
   readonly channelSearch = signal<string>('');
 
-  private readonly basketSearch$ = new Subject<string>();
-  readonly basketSearch = signal<string>('');
+  private readonly locationSearch$ = new Subject<string>();
+  readonly locationSearch = signal<string>('');
 
   // 1. Categories State
   readonly categories = signal<CommerceCategory[]>([]);
@@ -105,13 +110,15 @@ export class CatalogHubComponent implements OnInit {
   readonly selectedChannel = signal<CommerceChannel | null>(null);
   readonly channelMode = signal<'create' | 'edit'>('create');
 
-  // 3. Live Baskets State
-  readonly liveBaskets = signal<CommerceLiveBasket[]>([]);
-  readonly totalLiveBaskets = signal<number>(0);
-  readonly isLoadingBaskets = signal<boolean>(false);
-  readonly basketDialogVisible = signal<boolean>(false);
-  readonly selectedBasket = signal<CommerceLiveBasket | null>(null);
-  readonly basketMode = signal<'create' | 'edit'>('create');
+  // 3. Storage Locations State
+  readonly storageLocations = signal<StorageLocation[]>([]);
+  readonly storageLocationTypes = signal<CatalogItem[]>(DEFAULT_STORAGE_LOCATION_TYPE_OPTIONS);
+  readonly selectedLocationType = signal<StorageLocationType | null>(null);
+  readonly totalStorageLocations = signal<number>(0);
+  readonly isLoadingLocations = signal<boolean>(false);
+  readonly locationDialogVisible = signal<boolean>(false);
+  readonly selectedLocation = signal<StorageLocation | null>(null);
+  readonly locationMode = signal<'create' | 'edit'>('create');
 
   constructor() {
     this.categorySearch$
@@ -122,15 +129,16 @@ export class CatalogHubComponent implements OnInit {
       .pipe(debounceTime(350), distinctUntilChanged(), takeUntilDestroyed())
       .subscribe(term => this.fetchChannels(term));
 
-    this.basketSearch$
+    this.locationSearch$
       .pipe(debounceTime(350), distinctUntilChanged(), takeUntilDestroyed())
-      .subscribe(term => this.fetchLiveBaskets(term));
+      .subscribe(term => this.fetchStorageLocations(term));
   }
 
   ngOnInit(): void {
     this.fetchCategories();
     this.fetchChannels();
-    this.fetchLiveBaskets();
+    this.fetchStorageLocationTypes();
+    this.fetchStorageLocations();
   }
 
   onTabChange(tab: string | number | undefined): void {
@@ -268,63 +276,100 @@ export class CatalogHubComponent implements OnInit {
   }
 
   // =========================================================================
-  // 3. CANASTAS LIVE
+  // 3. UBICACIONES FÍSICAS (STORAGE LOCATIONS)
   // =========================================================================
 
-  fetchLiveBaskets(search = this.basketSearch()): void {
-    this.isLoadingBaskets.set(true);
-    this.catalogService.loadLiveBasketsPage({ offset: 0, limit: 100, search }).subscribe({
-      next: res => {
-        this.liveBaskets.set(res.data);
-        this.totalLiveBaskets.set(res.total);
-        this.isLoadingBaskets.set(false);
-      },
+  fetchStorageLocationTypes(): void {
+    this.catalogService.getStorageLocationTypes().subscribe({
+      next: types => this.storageLocationTypes.set(types),
       error: err => {
-        this.logger.error('Error fetching live baskets', err, 'CatalogHubComponent');
-        this.isLoadingBaskets.set(false);
+        this.logger.warn('Fallback to default storage location types', err, 'CatalogHubComponent');
       }
     });
   }
 
-  onBasketSearch(term: string): void {
-    this.basketSearch.set(term);
-    this.basketSearch$.next(term);
+  fetchStorageLocations(search = this.locationSearch()): void {
+    this.isLoadingLocations.set(true);
+    this.catalogService
+      .loadStorageLocationsPage({
+        offset: 0,
+        limit: 100,
+        sort_by: 'code',
+        sort_order: 'asc',
+        search,
+        location_type: this.selectedLocationType() || undefined
+      })
+      .subscribe({
+        next: res => {
+          this.storageLocations.set(res.data);
+          this.totalStorageLocations.set(res.total);
+          this.isLoadingLocations.set(false);
+        },
+        error: err => {
+          this.logger.error('Error fetching storage locations', err, 'CatalogHubComponent');
+          this.isLoadingLocations.set(false);
+        }
+      });
   }
 
-  openCreateBasket(): void {
-    this.selectedBasket.set(null);
-    this.basketMode.set('create');
-    this.basketDialogVisible.set(true);
+  onLocationSearch(term: string): void {
+    this.locationSearch.set(term);
+    this.locationSearch$.next(term);
   }
 
-  openEditBasket(lb: CommerceLiveBasket): void {
-    this.selectedBasket.set(lb);
-    this.basketMode.set('edit');
-    this.basketDialogVisible.set(true);
+  onLocationTypeFilterChange(type: StorageLocationType | null): void {
+    this.selectedLocationType.set(type);
+    this.fetchStorageLocations();
   }
 
-  onBasketSaved(): void {
-    this.fetchLiveBaskets();
+  getLocationTypeLabel(type: StorageLocationType | string | null | undefined): string {
+    if (!type) return 'Otro';
+    const found = this.storageLocationTypes().find(item => String(item.value) === String(type));
+    return found?.label || String(type);
   }
 
-  confirmDeleteBasket(lb: CommerceLiveBasket): void {
+  openCreateLocation(): void {
+    this.selectedLocation.set(null);
+    this.locationMode.set('create');
+    this.locationDialogVisible.set(true);
+  }
+
+  openEditLocation(loc: StorageLocation): void {
+    this.selectedLocation.set(loc);
+    this.locationMode.set('edit');
+    this.locationDialogVisible.set(true);
+  }
+
+  onLocationSaved(): void {
+    this.fetchStorageLocations();
+  }
+
+  confirmDeleteLocation(loc: StorageLocation): void {
     this.confirmationService.confirm({
-      message: `¿Eliminar la canasta de subastas "${lb.label}"?`,
-      header: 'Confirmar Eliminación de Canasta Live',
+      message: `¿Eliminar la ubicación física "${loc.label}"?`,
+      header: 'Confirmar Eliminación de Ubicación Física',
       icon: 'pi pi-exclamation-triangle',
       acceptLabel: 'Sí, Eliminar',
       rejectLabel: 'Cancelar',
       acceptButtonStyleClass: 'p-button-danger p-button-sm',
       rejectButtonStyleClass: 'p-button-text p-button-secondary p-button-sm',
       accept: () => {
-        this.catalogService.deleteLiveBasket(lb.id).subscribe({
+        this.catalogService.deleteStorageLocation(loc.id).subscribe({
           next: () => {
-            this.messageService.add({ severity: 'success', summary: 'Canasta Eliminada', detail: `Canasta "${lb.label}" eliminada.` });
-            this.fetchLiveBaskets();
+            this.messageService.add({
+              severity: 'success',
+              summary: 'Ubicación Eliminada',
+              detail: `Ubicación "${loc.label}" eliminada.`
+            });
+            this.fetchStorageLocations();
           },
           error: err => {
-            this.logger.error('Error deleting live basket', err, 'CatalogHubComponent');
-            this.messageService.add({ severity: 'error', summary: 'Error al Eliminar', detail: err?.error?.detail || 'No se pudo eliminar.' });
+            this.logger.error('Error deleting storage location', err, 'CatalogHubComponent');
+            this.messageService.add({
+              severity: 'error',
+              summary: 'Error al Eliminar',
+              detail: err?.error?.detail || 'No se pudo eliminar.'
+            });
           }
         });
       }

@@ -37,5 +37,5 @@ export class ProductMasterCommercialTabComponent {
   readonly store = inject(ProductMasterFormStore);
 
   readonly categories = input<CatalogItem[]>([]);
-  readonly liveBaskets = input<CatalogItem[]>([]);
+  readonly storageLocations = input<CatalogItem[]>([]);
 }

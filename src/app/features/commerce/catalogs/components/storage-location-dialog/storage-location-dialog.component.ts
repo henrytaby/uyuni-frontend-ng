@@ -16,19 +16,24 @@ import { MessageService } from 'primeng/api';
 import { Button } from 'primeng/button';
 import { Dialog } from 'primeng/dialog';
 import { InputText } from 'primeng/inputtext';
+import { Select } from 'primeng/select';
 import { Textarea } from 'primeng/textarea';
+import { ToggleSwitch } from 'primeng/toggleswitch';
 
+import { CatalogItem } from '@core/models/catalog.model';
 import { LoggerService } from '@core/services/logger.service';
 
 import {
-  CommerceLiveBasket,
-  LiveBasketCreatePayload,
-  LiveBasketUpdatePayload
+  DEFAULT_STORAGE_LOCATION_TYPE_OPTIONS,
+  StorageLocation,
+  StorageLocationCreatePayload,
+  StorageLocationType,
+  StorageLocationUpdatePayload
 } from '../../models/commerce-catalog.model';
 import { CommerceCatalogService } from '../../services/commerce-catalog.service';
 
 @Component({
-  selector: 'app-live-basket-dialog',
+  selector: 'app-storage-location-dialog',
   standalone: true,
   imports: [
     CommonModule,
@@ -36,138 +41,147 @@ import { CommerceCatalogService } from '../../services/commerce-catalog.service'
     Dialog,
     Button,
     InputText,
-    Textarea
+    Select,
+    Textarea,
+    ToggleSwitch
   ],
-  templateUrl: './live-basket-dialog.component.html',
-  styleUrls: ['./live-basket-dialog.component.css'],
+  templateUrl: './storage-location-dialog.component.html',
+  styleUrls: ['./storage-location-dialog.component.css'],
   changeDetection: ChangeDetectionStrategy.OnPush
 })
-export class LiveBasketDialogComponent {
+export class StorageLocationDialogComponent {
   private readonly catalogService = inject(CommerceCatalogService);
   private readonly logger = inject(LoggerService);
   private readonly messageService = inject(MessageService);
 
   readonly visible = model<boolean>(false);
-  readonly basket = input<CommerceLiveBasket | null>(null);
+  readonly location = input<StorageLocation | null>(null);
   readonly mode = input<'create' | 'edit'>('create');
+  readonly locationTypes = input<CatalogItem[]>(DEFAULT_STORAGE_LOCATION_TYPE_OPTIONS);
 
-  readonly saved = output<CommerceLiveBasket>();
+  readonly saved = output<StorageLocation>();
 
   // State
   readonly isSubmitting = signal<boolean>(false);
   readonly code = signal<string>('');
   readonly name = signal<string>('');
   readonly label = signal<string>('');
+  readonly locationType = signal<StorageLocationType>('OTHER');
   readonly description = signal<string>('');
-  readonly priceRange = signal<string>('');
-  readonly targetAudience = signal<string>('');
+  readonly isActive = signal<boolean>(true);
+
+  readonly effectiveLocationTypes = computed<CatalogItem[]>(() => {
+    const items = this.locationTypes();
+    return items.length > 0 ? items : DEFAULT_STORAGE_LOCATION_TYPE_OPTIONS;
+  });
 
   // Validations
   readonly isFormValid = computed<boolean>(() => {
-    return this.code().trim().length > 0 && this.name().trim().length > 0;
+    return (
+      this.code().trim().length > 0 &&
+      this.name().trim().length > 0 &&
+      this.label().trim().length > 0
+    );
   });
 
   constructor() {
     effect(() => {
       const isVis = this.visible();
-      const current = this.basket();
+      const current = this.location();
 
       if (isVis) {
         if (current) {
           this.code.set(current.code || '');
           this.name.set(current.name || '');
           this.label.set(current.label || '');
+          this.locationType.set(current.location_type || 'OTHER');
           this.description.set(current.description || '');
-          this.priceRange.set(current.price_range || '');
-          this.targetAudience.set(current.target_audience || '');
+          this.isActive.set(current.is_active ?? true);
         } else {
           this.code.set('');
           this.name.set('');
           this.label.set('');
+          this.locationType.set('OTHER');
           this.description.set('');
-          this.priceRange.set('');
-          this.targetAudience.set('');
+          this.isActive.set(true);
         }
       }
     });
   }
 
-  saveBasket(): void {
+  saveLocation(): void {
     if (!this.isFormValid()) return;
 
     this.isSubmitting.set(true);
 
-    const generatedLabel = this.label().trim() || `${this.code().trim()} - ${this.name().trim()}`;
-
     if (this.mode() === 'create') {
-      const payload: LiveBasketCreatePayload = {
+      const payload: StorageLocationCreatePayload = {
         code: this.code().trim().toUpperCase(),
         name: this.name().trim(),
-        label: generatedLabel,
+        label: this.label().trim(),
+        location_type: this.locationType(),
         description: this.description().trim() || null,
-        price_range: this.priceRange().trim() || null,
-        target_audience: this.targetAudience().trim() || null
+        is_active: this.isActive()
       };
 
-      this.catalogService.createLiveBasket(payload).subscribe({
+      this.catalogService.createStorageLocation(payload).subscribe({
         next: created => {
           this.isSubmitting.set(false);
           this.messageService.add({
             severity: 'success',
-            summary: 'Canasta Creada',
-            detail: `Canasta "${created.label}" registrada exitosamente.`
+            summary: 'Ubicación Creada',
+            detail: `Ubicación "${created.label}" registrada exitosamente.`
           });
           this.saved.emit(created);
           this.visible.set(false);
         },
         error: err => {
           this.isSubmitting.set(false);
-          this.logger.error('Error creating live basket', err, 'LiveBasketDialogComponent');
+          this.logger.error('Error creating storage location', err, 'StorageLocationDialogComponent');
           this.messageService.add({
             severity: 'error',
             summary: 'Error al Crear',
-            detail: err?.error?.detail || 'No se pudo crear la canasta live.'
+            detail: err?.error?.detail || 'No se pudo crear la ubicación física.'
           });
         }
       });
     } else {
-      const current = this.basket();
+      const current = this.location();
       if (!current?.id) {
         this.isSubmitting.set(false);
         return;
       }
 
-      const payload: LiveBasketUpdatePayload = {
+      const payload: StorageLocationUpdatePayload = {
         code: this.code().trim().toUpperCase(),
         name: this.name().trim(),
-        label: generatedLabel,
+        label: this.label().trim(),
+        location_type: this.locationType(),
         description: this.description().trim() || null,
-        price_range: this.priceRange().trim() || null,
-        target_audience: this.targetAudience().trim() || null
+        is_active: this.isActive()
       };
 
-      this.catalogService.updateLiveBasket(current.id, payload).subscribe({
+      this.catalogService.updateStorageLocation(current.id, payload).subscribe({
         next: updated => {
           this.isSubmitting.set(false);
           this.messageService.add({
             severity: 'success',
-            summary: 'Canasta Actualizada',
-            detail: `Canasta "${updated.label}" actualizada.`
+            summary: 'Ubicación Actualizada',
+            detail: `Ubicación "${updated.label}" actualizada.`
           });
           this.saved.emit(updated);
           this.visible.set(false);
         },
         error: err => {
           this.isSubmitting.set(false);
-          this.logger.error('Error updating live basket', err, 'LiveBasketDialogComponent');
+          this.logger.error('Error updating storage location', err, 'StorageLocationDialogComponent');
           this.messageService.add({
             severity: 'error',
             summary: 'Error al Actualizar',
-            detail: err?.error?.detail || 'No se pudo actualizar la canasta.'
+            detail: err?.error?.detail || 'No se pudo actualizar la ubicación física.'
           });
         }
       });
     }
   }
 }
-

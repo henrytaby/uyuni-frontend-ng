@@ -74,16 +74,24 @@ describe('ProductMasterLinksComponent', () => {
   });
 
   describe('Portal badge configuration', () => {
-    it('should return correct badge for FACEBOOK', () => {
+    it('should return correct badge and brand icon for FACEBOOK', () => {
       const info = component.getPortalInfo('FACEBOOK');
       expect(info.name).toBe('Facebook');
       expect(info.badgeClass).toContain('text-blue-600');
+      expect(info.iconClass).toBe('pi pi-facebook');
+    });
+
+    it('should return WhatsApp brand icon for WHATSAPP', () => {
+      const info = component.getPortalInfo('WHATSAPP');
+      expect(info.name).toBe('WhatsApp');
+      expect(info.iconClass).toBe('pi pi-whatsapp');
     });
 
     it('should return correct badge for AMAZON', () => {
       const info = component.getPortalInfo('AMAZON');
       expect(info.name).toBe('Amazon');
       expect(info.badgeClass).toContain('text-amber-700');
+      expect(info.iconClass).toBe('pi pi-shopping-bag');
     });
 
     it('should return fallback badge for unknown portal', () => {

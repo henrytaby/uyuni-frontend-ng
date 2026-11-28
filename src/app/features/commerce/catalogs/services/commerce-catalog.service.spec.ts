@@ -2,7 +2,10 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 
+import { of } from 'rxjs';
+
 import { ConfigService } from '@core/config/config.service';
+import { CatalogService } from '@core/services/catalog.service';
 import { LoggerService } from '@core/services/logger.service';
 
 import {
@@ -11,8 +14,8 @@ import {
   ChannelCreatePayload,
   CommerceCategory,
   CommerceChannel,
-  CommerceLiveBasket,
-  LiveBasketCreatePayload
+  StorageLocation,
+  StorageLocationCreatePayload
 } from '../models/commerce-catalog.model';
 import { CommerceCatalogService } from './commerce-catalog.service';
 
@@ -31,13 +34,20 @@ describe('CommerceCatalogService', () => {
     error: jest.fn()
   };
 
+  const mockCatalogService = {
+    getBulkCatalogs: jest.fn()
+  };
+
   beforeEach(() => {
+    mockCatalogService.getBulkCatalogs.mockReset();
+
     TestBed.configureTestingModule({
       providers: [
         CommerceCatalogService,
         provideHttpClient(),
         provideHttpClientTesting(),
         { provide: ConfigService, useValue: mockConfigService },
+        { provide: CatalogService, useValue: mockCatalogService },
         { provide: LoggerService, useValue: mockLogger }
       ]
     });
@@ -150,49 +160,83 @@ describe('CommerceCatalogService', () => {
     });
   });
 
-  // 3. Live Baskets
-  describe('Live Baskets', () => {
-    const sampleBasket: CommerceLiveBasket = {
-      id: 'lb-1',
+  // 3. Storage Locations
+  describe('Storage Locations', () => {
+    const sampleLocation: StorageLocation = {
+      id: 'sl-1',
       code: 'C1',
       name: 'Taller & Auto',
       label: 'Canasta 1 - Taller & Auto',
+      location_type: 'BASKET',
       description: 'Herramientas',
-      price_range: 'Bs. 40 - 200',
-      target_audience: 'Mecánicos'
+      is_active: true
     };
 
-    it('should fetch live baskets', () => {
-      service.getLiveBaskets({ offset: 0, limit: 10 }).subscribe(res => {
-        expect(res).toEqual([sampleBasket]);
-      });
+    it('should fetch storage locations with filters and count', () => {
+      service
+        .loadStorageLocationsPage({
+          offset: 0,
+          limit: 10,
+          location_type: 'BASKET',
+          is_active: true
+        })
+        .subscribe(res => {
+          expect(res.data).toEqual([sampleLocation]);
+          expect(res.total).toBe(1);
+        });
 
-      const req = httpMock.expectOne('http://localhost:8000/api/commerce/live-baskets/?offset=0&limit=10');
-      expect(req.request.method).toBe('GET');
-      req.flush([sampleBasket]);
+      const reqList = httpMock.expectOne(
+        'http://localhost:8000/api/commerce/storage-locations/?offset=0&limit=10&location_type=BASKET&is_active=true'
+      );
+      expect(reqList.request.method).toBe('GET');
+      reqList.flush([sampleLocation]);
+
+      const reqCount = httpMock.expectOne(
+        'http://localhost:8000/api/commerce/storage-locations/count?location_type=BASKET&is_active=true'
+      );
+      expect(reqCount.request.method).toBe('GET');
+      reqCount.flush({ total: 1 });
     });
 
-    it('should create a live basket', () => {
-      const payload: LiveBasketCreatePayload = {
+    it('should fetch storage location types from bulk catalogs', () => {
+      mockCatalogService.getBulkCatalogs.mockReturnValue(
+        of({
+          commerce_storage_location_types: [{ value: 'SHELF', label: 'Estante' }]
+        })
+      );
+
+      service.getStorageLocationTypes().subscribe(res => {
+        expect(res).toEqual([{ value: 'SHELF', label: 'Estante' }]);
+      });
+
+      expect(mockCatalogService.getBulkCatalogs).toHaveBeenCalledWith({
+        commerce_storage_location_types: {}
+      });
+    });
+
+    it('should create a storage location', () => {
+      const payload: StorageLocationCreatePayload = {
         code: 'C1',
         name: 'Taller & Auto',
-        label: 'Canasta 1 - Taller & Auto'
+        label: 'Canasta 1 - Taller & Auto',
+        location_type: 'BASKET',
+        is_active: true
       };
-      service.createLiveBasket(payload).subscribe(res => {
-        expect(res).toEqual(sampleBasket);
+      service.createStorageLocation(payload).subscribe(res => {
+        expect(res).toEqual(sampleLocation);
       });
 
-      const req = httpMock.expectOne('http://localhost:8000/api/commerce/live-baskets/');
+      const req = httpMock.expectOne('http://localhost:8000/api/commerce/storage-locations/');
       expect(req.request.method).toBe('POST');
-      req.flush(sampleBasket);
+      req.flush(sampleLocation);
     });
 
-    it('should delete a live basket', () => {
-      service.deleteLiveBasket('lb-1').subscribe(res => {
+    it('should delete a storage location', () => {
+      service.deleteStorageLocation('sl-1').subscribe(res => {
         expect(res.message).toBe('Deleted');
       });
 
-      const req = httpMock.expectOne('http://localhost:8000/api/commerce/live-baskets/lb-1');
+      const req = httpMock.expectOne('http://localhost:8000/api/commerce/storage-locations/sl-1');
       expect(req.request.method).toBe('DELETE');
       req.flush({ message: 'Deleted' });
     });

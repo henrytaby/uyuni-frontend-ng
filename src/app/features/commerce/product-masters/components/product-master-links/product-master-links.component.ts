@@ -34,6 +34,7 @@ import { ProductMasterService } from '../../services/product-master.service';
 interface PortalBadgeInfo {
   name: string;
   badgeClass: string;
+  iconClass?: string;
 }
 
 @Component({
@@ -499,67 +500,80 @@ export class ProductMasterLinksComponent {
       case 'FACEBOOK':
         return {
           name: 'Facebook',
-          badgeClass: 'bg-blue-500/10 text-blue-600 dark:text-blue-400 border-blue-500/20'
+          badgeClass: 'bg-blue-500/10 text-blue-600 dark:text-blue-400 border-blue-500/20',
+          iconClass: 'pi pi-facebook'
         };
       case 'AMAZON':
         return {
           name: 'Amazon',
-          badgeClass: 'bg-amber-500/10 text-amber-700 dark:text-amber-400 border-amber-500/20'
+          badgeClass: 'bg-amber-500/10 text-amber-700 dark:text-amber-400 border-amber-500/20',
+          iconClass: 'pi pi-shopping-bag'
         };
       case 'EBAY':
         return {
           name: 'eBay',
-          badgeClass: 'bg-sky-500/10 text-sky-600 dark:text-sky-400 border-sky-500/20'
+          badgeClass: 'bg-sky-500/10 text-sky-600 dark:text-sky-400 border-sky-500/20',
+          iconClass: 'pi pi-shopping-bag'
         };
       case 'ALIEXPRESS':
         return {
           name: 'AliExpress',
-          badgeClass: 'bg-red-500/10 text-red-600 dark:text-red-400 border-red-500/20'
+          badgeClass: 'bg-red-500/10 text-red-600 dark:text-red-400 border-red-500/20',
+          iconClass: 'pi pi-shopping-bag'
         };
       case 'ALIBABA':
         return {
           name: 'Alibaba',
-          badgeClass: 'bg-orange-500/10 text-orange-600 dark:text-orange-400 border-orange-500/20'
+          badgeClass: 'bg-orange-500/10 text-orange-600 dark:text-orange-400 border-orange-500/20',
+          iconClass: 'pi pi-shopping-bag'
         };
       case 'MERCADOLIBRE':
         return {
           name: 'MercadoLibre',
-          badgeClass: 'bg-yellow-500/10 text-yellow-800 dark:text-yellow-400 border-yellow-500/20'
+          badgeClass: 'bg-yellow-500/10 text-yellow-800 dark:text-yellow-400 border-yellow-500/20',
+          iconClass: 'pi pi-shopping-bag'
         };
       case 'YOUTUBE':
         return {
           name: 'YouTube',
-          badgeClass: 'bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-500/20'
+          badgeClass: 'bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-500/20',
+          iconClass: 'pi pi-youtube'
         };
       case 'TIKTOK':
         return {
           name: 'TikTok',
-          badgeClass: 'bg-zinc-500/10 text-zinc-700 dark:text-zinc-300 border-zinc-500/20'
+          badgeClass: 'bg-zinc-500/10 text-zinc-700 dark:text-zinc-300 border-zinc-500/20',
+          iconClass: 'pi pi-tiktok'
         };
       case 'INSTAGRAM':
         return {
           name: 'Instagram',
-          badgeClass: 'bg-pink-500/10 text-pink-600 dark:text-pink-400 border-pink-500/20'
+          badgeClass: 'bg-pink-500/10 text-pink-600 dark:text-pink-400 border-pink-500/20',
+          iconClass: 'pi pi-instagram'
         };
       case 'WHATSAPP':
         return {
           name: 'WhatsApp',
-          badgeClass: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20'
+          badgeClass: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20',
+          iconClass: 'pi pi-whatsapp'
         };
       case 'SHEIN':
         return {
           name: 'SHEIN',
-          badgeClass: 'bg-zinc-800/10 text-zinc-800 dark:text-zinc-200 border-zinc-800/20'
+          badgeClass: 'bg-zinc-800/10 text-zinc-800 dark:text-zinc-200 border-zinc-800/20',
+          iconClass: 'pi pi-shopping-bag'
         };
       case 'TEMU':
         return {
           name: 'Temu',
-          badgeClass: 'bg-orange-600/10 text-orange-600 dark:text-orange-400 border-orange-600/20'
+          badgeClass: 'bg-orange-600/10 text-orange-600 dark:text-orange-400 border-orange-600/20',
+          iconClass: 'pi pi-shopping-bag'
         };
       default:
         return {
           name: portal || 'Web',
-          badgeClass: 'bg-gray-500/10 text-gray-600 dark:text-gray-400 border-gray-500/20'
+          badgeClass: 'bg-gray-500/10 text-gray-600 dark:text-gray-400 border-gray-500/20',
+          iconClass: 'pi pi-globe'
         };
     }
   }
