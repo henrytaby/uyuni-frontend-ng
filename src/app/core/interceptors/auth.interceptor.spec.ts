@@ -30,6 +30,7 @@ describe('authInterceptor', () => {
     // Create mocks
     mockAuthService = {
       getToken: jest.fn(),
+      setAccessToken: jest.fn(),
       activeRole: jest.fn(),
       logout: jest.fn(),
     } as unknown as jest.Mocked<AuthService>;
@@ -301,6 +302,7 @@ describe('authInterceptor', () => {
       result$.subscribe({
         next: () => {
           expect(mockTokenRefreshService.refreshToken).toHaveBeenCalled();
+          expect(mockAuthService.setAccessToken).toHaveBeenCalledWith('new-token');
           expect(mockLoggerService.info).toHaveBeenCalledWith(
             'Starting token refresh due to 401',
             undefined,
@@ -340,12 +342,46 @@ describe('authInterceptor', () => {
         next: () => {
           expect(mockTokenRefreshService.waitForToken).toHaveBeenCalled();
           expect(mockTokenRefreshService.refreshToken).not.toHaveBeenCalled();
+          expect(mockAuthService.setAccessToken).toHaveBeenCalledWith('new-token');
           expect(mockLoggerService.debug).toHaveBeenCalledWith(
             'Token refresh in progress, waiting...',
             undefined,
             'AuthInterceptor'
           );
           done();
+        },
+        error: done.fail
+      });
+    });
+
+    it('should sync AuthService token so subsequent requests use refreshed token without looping', (done) => {
+      let currentToken = 'expired-token';
+      mockAuthService.getToken.mockImplementation(() => currentToken);
+      mockAuthService.setAccessToken.mockImplementation((token: string) => {
+        currentToken = token;
+      });
+      mockAuthService.activeRole.mockReturnValue(null);
+      mockTokenRefreshService.isRefreshing.mockReturnValue(false);
+      mockTokenRefreshService.refreshToken.mockReturnValue(of('refreshed-token'));
+
+      mockHandler.mockImplementation((req: HttpRequest<unknown>) => {
+        if (req.headers.get('Authorization') === 'Bearer expired-token') {
+          return throwError(() => new HttpErrorResponse({ status: 401 }));
+        }
+        return of({} as HttpEvent<unknown>);
+      });
+
+      TestBed.runInInjectionContext(() => authInterceptor(createRequest('/api/first'), mockHandler)).subscribe({
+        next: () => {
+          TestBed.runInInjectionContext(() => authInterceptor(createRequest('/api/second'), mockHandler)).subscribe({
+            next: () => {
+              const secondRequest = mockHandler.mock.calls[2][0] as HttpRequest<unknown>;
+              expect(secondRequest.headers.get('Authorization')).toBe('Bearer refreshed-token');
+              expect(mockTokenRefreshService.refreshToken).toHaveBeenCalledTimes(1);
+              done();
+            },
+            error: done.fail
+          });
         },
         error: done.fail
       });

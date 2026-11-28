@@ -86,11 +86,15 @@ describe('TokenRefreshService', () => {
       );
     });
 
-    it('should store new tokens on success', fakeAsync(() => {
+    it('should store new tokens and emit tokenRefreshed$ on success', fakeAsync(() => {
       localStorage.setItem('refresh_token', 'old-refresh');
       httpMock.post.mockReturnValue(of({ access_token: 'new-access', refresh_token: 'new-refresh' }));
 
       let result: string | undefined;
+      let broadcasted: string | undefined;
+      service.tokenRefreshed$.subscribe(token => {
+        broadcasted = token;
+      });
       service.refreshToken().subscribe(token => {
         result = token;
       });
@@ -99,6 +103,7 @@ describe('TokenRefreshService', () => {
       expect(localStorage.getItem('access_token')).toBe('new-access');
       expect(localStorage.getItem('refresh_token')).toBe('new-refresh');
       expect(result).toBe('new-access');
+      expect(broadcasted).toBe('new-access');
     }));
 
     it('should set isRefreshing to true during refresh', () => {

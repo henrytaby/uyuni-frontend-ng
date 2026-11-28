@@ -1,7 +1,7 @@
-import { HttpErrorResponse, HttpEvent, HttpHandlerFn,HttpInterceptorFn, HttpRequest } from '@angular/common/http';
+import { HttpErrorResponse, HttpEvent, HttpHandlerFn, HttpInterceptorFn, HttpRequest } from '@angular/common/http';
 import { inject } from '@angular/core';
 
-import { catchError, Observable,switchMap, throwError } from 'rxjs';
+import { catchError, Observable, switchMap, throwError } from 'rxjs';
 
 import { AuthService } from '@core/auth/auth.service';
 import { LoggerService } from '@core/services/logger.service';
@@ -93,15 +93,11 @@ function handle401Error(
   // If already refreshing, wait for the new token
   if (tokenRefreshService.isRefreshing()) {
     logger.debug('Token refresh in progress, waiting...', undefined, 'AuthInterceptor');
-    
+
     return tokenRefreshService.waitForToken().pipe(
       switchMap(token => {
         logger.debug('Received refreshed token, retrying request', undefined, 'AuthInterceptor');
-        return next(request.clone({
-          setHeaders: {
-            Authorization: `Bearer ${token}`
-          }
-        }));
+        return retryRequestWithToken(request, next, authService, token);
       })
     );
   }
@@ -112,17 +108,32 @@ function handle401Error(
   return tokenRefreshService.refreshToken().pipe(
     switchMap(token => {
       logger.info('Token refreshed successfully, retrying request', undefined, 'AuthInterceptor');
-      return next(request.clone({
-        setHeaders: {
-          Authorization: `Bearer ${token}`
-        }
-      }));
+      return retryRequestWithToken(request, next, authService, token);
     }),
     catchError((err) => {
       logger.error('Token refresh failed, logging out', err, 'AuthInterceptor');
       tokenRefreshService.reset();
       authService.logout();
       return throwError(() => err);
+    })
+  );
+}
+
+/**
+ * Sync the refreshed token into AuthService and retry the failed request
+ */
+function retryRequestWithToken(
+  request: HttpRequest<unknown>,
+  next: HttpHandlerFn,
+  authService: AuthService,
+  token: string
+): Observable<HttpEvent<unknown>> {
+  authService.setAccessToken?.(token);
+  return next(
+    request.clone({
+      setHeaders: {
+        Authorization: `Bearer ${token}`
+      }
     })
   );
 }

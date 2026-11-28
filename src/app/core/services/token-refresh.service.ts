@@ -1,7 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Injectable, signal } from '@angular/core';
 
-import { BehaviorSubject, catchError, filter, Observable, of,switchMap, take, tap, throwError } from 'rxjs';
+import { BehaviorSubject, catchError, filter, Observable, of, Subject, switchMap, take, tap, throwError } from 'rxjs';
 
 import { ConfigService } from '@core/config/config.service';
 
@@ -44,7 +44,13 @@ export class TokenRefreshService {
    * Using BehaviorSubject to queue requests during refresh
    */
   private refreshTokenSubject = new BehaviorSubject<string | null>(null);
-  
+  private readonly tokenRefreshedSubject = new Subject<string>();
+
+  /**
+   * Stream emitted whenever an access token is successfully refreshed
+   */
+  readonly tokenRefreshed$ = this.tokenRefreshedSubject.asObservable();
+
   /**
    * Signal-based state for UI observation
    */
@@ -80,6 +86,7 @@ export class TokenRefreshService {
           localStorage.setItem('access_token', response.access_token);
           localStorage.setItem('refresh_token', response.refresh_token);
           this.refreshTokenSubject.next(response.access_token);
+          this.tokenRefreshedSubject.next(response.access_token);
           this.isRefreshing.set(false);
           this.logger.debug('Token refreshed successfully', undefined, 'TokenRefreshService');
         },

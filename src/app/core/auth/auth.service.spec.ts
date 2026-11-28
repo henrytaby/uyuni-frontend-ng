@@ -2,7 +2,7 @@ import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { fakeAsync, TestBed, tick } from '@angular/core/testing';
 import { Router } from '@angular/router';
 
-import { of, throwError } from 'rxjs';
+import { of, Subject, throwError } from 'rxjs';
 
 import { AppConfig } from '@core/config/config.model';
 import { ConfigService } from '@core/config/config.service';
@@ -23,6 +23,7 @@ describe('AuthService', () => {
   let loadingServiceMock: jest.Mocked<LoadingService>;
   let loggerMock: jest.Mocked<LoggerService>;
   let tokenRefreshMock: jest.Mocked<TokenRefreshService>;
+  let tokenRefreshed$: Subject<string>;
 
   const mockUser: User = {
     id: 1,
@@ -96,8 +97,10 @@ describe('AuthService', () => {
       error: jest.fn()
     } as unknown as jest.Mocked<LoggerService>;
 
+    tokenRefreshed$ = new Subject<string>();
     tokenRefreshMock = {
-      reset: jest.fn()
+      reset: jest.fn(),
+      tokenRefreshed$: tokenRefreshed$.asObservable()
     } as unknown as jest.Mocked<TokenRefreshService>;
 
     // Clear localStorage
@@ -481,6 +484,19 @@ describe('AuthService', () => {
   describe('getToken', () => {
     it('should return null when no token', () => {
       expect(service.getToken()).toBeNull();
+    });
+
+    it('should update tokenSignal and storage via setAccessToken', () => {
+      service.setAccessToken('fresh-access-token');
+
+      expect(service.getToken()).toBe('fresh-access-token');
+      expect(localStorage.getItem('access_token')).toBe('fresh-access-token');
+    });
+
+    it('should sync tokenSignal when TokenRefreshService emits tokenRefreshed$', () => {
+      tokenRefreshed$.next('auto-refreshed-token');
+
+      expect(service.getToken()).toBe('auto-refreshed-token');
     });
   });
 

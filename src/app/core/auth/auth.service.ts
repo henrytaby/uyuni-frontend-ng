@@ -1,5 +1,6 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { computed, inject, Injectable, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
 
 import { catchError, map, Observable, of, tap, throwError } from 'rxjs';
@@ -55,6 +56,13 @@ export class AuthService {
   readonly isLoadingRoles = this.loadingRolesSignal.asReadonly();
 
   constructor() {
+    // Keep in-memory tokenSignal synchronized whenever TokenRefreshService refreshes a token
+    this.tokenRefreshService.tokenRefreshed$
+      ?.pipe(takeUntilDestroyed())
+      .subscribe(newToken => {
+        this.tokenSignal.set(newToken);
+      });
+
     // Attempt to restore session if token exists and is valid.
     // ConfigService is guaranteed to be ready because it uses HttpBackend and is loaded via APP_INITIALIZER
     if (this.tokenSignal() && !isJwtExpired(this.tokenSignal())) {
@@ -122,7 +130,7 @@ export class AuthService {
   restoreSession(): Observable<boolean> {
     return this.tokenRefreshService.refreshToken().pipe(
       tap(newToken => {
-        this.tokenSignal.set(newToken);
+        this.setAccessToken(newToken);
         this.refreshProfile();
       }),
       map(() => true),
@@ -336,6 +344,14 @@ export class AuthService {
         this.menuSignal.set([]);
       }
     });
+  }
+
+  /**
+   * Store refreshed access token in storage and sync in-memory signal
+   */
+  setAccessToken(accessToken: string): void {
+    localStorage.setItem('access_token', accessToken);
+    this.tokenSignal.set(accessToken);
   }
 
   /**
