@@ -198,6 +198,10 @@
 
   <!-- VISTA 1: TABLA ADMINISTRATIVA DE ALTA DENSIDAD (ERP) -->
   @if (viewMode() === 'table') {
+  @if (isLoading() && productList().length === 0) {
+  <app-data-skeleton variant="table" [rows]="8" [columns]="8" />
+  }
+  <div [class.hidden]="isLoading() && productList().length === 0">
   <p-table [value]="productList()" [lazy]="true" (onLazyLoad)="loadData($event)" [paginator]="true" [rows]="rows()"
     [first]="first()" [totalRecords]="totalRecords()" [loading]="isLoading()" [sortField]="sortField()"
     [sortOrder]="sortOrder()" [showCurrentPageReport]="true" [rowsPerPageOptions]="[15, 20, 30, 50]"
@@ -463,6 +467,7 @@
       </tr>
     </ng-template>
   </p-table>
+  </div>
   }
 
   <!-- VISTA 2: CUADRÍCULA DE TARJETAS COMERCIALES (LIVE / WHATSAPP / PWA) -->
@@ -481,11 +486,8 @@
     </div>
   </div>
 
-  @if (isLoading()) {
-  <div class="flex items-center justify-center p-12 text-gray-400 gap-2">
-    <i class="pi pi-spin pi-spinner text-lg text-brand-600"></i>
-    <span class="text-xs">Cargando catálogo comercial...</span>
-  </div>
+  @if (isLoading() && productList().length === 0) {
+  <app-data-skeleton variant="cards" [rows]="8" />
   } @else if (productList().length === 0) {
   <div
     class="text-center p-10 border border-dashed border-gray-200 dark:border-gray-800 rounded-xl my-4 text-gray-500 text-xs">

@@ -38,6 +38,7 @@ import { AuthService } from '@core/auth/auth.service';
 import { LoggerService } from '@core/services/logger.service';
 
 import { PageBreadcrumbComponent } from '@shared/components/common/page-breadcrumb/page-breadcrumb.component';
+import { DataSkeletonComponent } from '@shared/components/ui/data-skeleton/data-skeleton.component';
 
 import { AvatarCropperDialogComponent } from '../../components/avatar-cropper-dialog/avatar-cropper-dialog.component';
 import {
@@ -55,6 +56,7 @@ import { ProfileService } from '../../services/profile.service';
     CommonModule,
     FormsModule,
     PageBreadcrumbComponent,
+    DataSkeletonComponent,
     AvatarCropperDialogComponent,
     Button,
     InputText,

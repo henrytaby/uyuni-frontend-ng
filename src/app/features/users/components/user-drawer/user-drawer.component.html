@@ -31,29 +31,34 @@
           }
         </div>
         <div class="flex flex-col min-w-0 flex-1">
-          <div class="flex items-center gap-1.5 sm:gap-2 flex-wrap">
-            <h2 class="text-sm sm:text-base font-bold text-gray-900 dark:text-gray-100 m-0 leading-tight truncate">
-              {{ currentDisplayUser()?.first_name }} {{ currentDisplayUser()?.last_name }}
-            </h2>
-            @if (isLoadingDetails()) {
-              <i class="pi pi-spin pi-spinner text-xs text-brand-600 dark:text-brand-400" pTooltip="Sincronizando datos..." tooltipPosition="top"></i>
-            }
-            <div class="flex items-center gap-1 shrink-0">
-              <p-tag [value]="currentDisplayUser()?.is_active ? 'Activo' : 'Inactivo'"
-                [severity]="currentDisplayUser()?.is_active ? 'success' : 'danger'" [rounded]="true" class="text-xs"></p-tag>
-              @if (currentDisplayUser()?.is_superuser) {
-                <p-tag severity="warn" [rounded]="true" class="text-xs">
-                  <span class="flex items-center gap-1">
-                    <svg lucideShield size="11"></svg>
-                    <span>Superusuario</span>
-                  </span>
-                </p-tag>
-              }
+          @if (isLoadingDetails()) {
+            <div class="flex items-center gap-2 py-0.5">
+              <p-skeleton width="9rem" height="1rem" />
+              <p-skeleton width="4rem" height="1.15rem" borderRadius="999px" />
             </div>
-          </div>
-          <span class="text-xs text-gray-500 dark:text-gray-400 truncate">
-            @{{ currentDisplayUser()?.username }} · {{ currentDisplayUser()?.email }}
-          </span>
+            <p-skeleton width="12rem" height="0.75rem" class="mt-1" />
+          } @else {
+            <div class="flex items-center gap-1.5 sm:gap-2 flex-wrap">
+              <h2 class="text-sm sm:text-base font-bold text-gray-900 dark:text-gray-100 m-0 leading-tight truncate">
+                {{ currentDisplayUser()?.first_name }} {{ currentDisplayUser()?.last_name }}
+              </h2>
+              <div class="flex items-center gap-1 shrink-0">
+                <p-tag [value]="currentDisplayUser()?.is_active ? 'Activo' : 'Inactivo'"
+                  [severity]="currentDisplayUser()?.is_active ? 'success' : 'danger'" [rounded]="true" class="text-xs"></p-tag>
+                @if (currentDisplayUser()?.is_superuser) {
+                  <p-tag severity="warn" [rounded]="true" class="text-xs">
+                    <span class="flex items-center gap-1">
+                      <svg lucideShield size="11"></svg>
+                      <span>Superusuario</span>
+                    </span>
+                  </p-tag>
+                }
+              </div>
+            </div>
+            <span class="text-xs text-gray-500 dark:text-gray-400 truncate">
+              @{{ currentDisplayUser()?.username }} · {{ currentDisplayUser()?.email }}
+            </span>
+          }
         </div>
       }
     </div>
@@ -375,7 +380,9 @@
                 Detalle de Roles Activos
               </h4>
 
-              @if (selectedRolesDetails().length > 0) {
+              @if (isLoadingRoles() && roleOptions().length === 0) {
+                <app-data-skeleton variant="list" [rows]="3" />
+              } @else if (selectedRolesDetails().length > 0) {
                 <div class="grid grid-cols-1 gap-2">
                   @for (role of selectedRolesDetails(); track role.slug) {
                     <div class="flex items-start justify-between p-3 rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-50/60 dark:bg-gray-800/40 hover:border-brand-300 dark:hover:border-brand-700 transition-colors">
@@ -431,6 +438,10 @@
               }
             </div>
 
+            @if (isLoadingLogins() && loginLogs().length === 0) {
+              <app-data-skeleton variant="table" [rows]="6" [columns]="4" />
+            }
+            <div [class.hidden]="isLoadingLogins() && loginLogs().length === 0">
             <p-table [value]="loginLogs()" [lazy]="true" (onLazyLoad)="onLoginLazyLoad($event)" [paginator]="true"
               [rows]="loginRows()" [first]="loginFirst()" [totalRecords]="loginTotal()" [loading]="isLoadingLogins()"
               [showCurrentPageReport]="true" [rowsPerPageOptions]="[10, 20, 50]" class="text-xs dense-table w-full"
@@ -518,6 +529,7 @@
                 </tr>
               </ng-template>
             </p-table>
+            </div>
 
           </div>
         </p-tabpanel>

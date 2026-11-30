@@ -29,6 +29,8 @@ import {
 
 import { LoggerService } from '@core/services/logger.service';
 
+import { DataSkeletonComponent } from '@shared/components/ui/data-skeleton/data-skeleton.component';
+
 import { RoundDrawerComponent } from '../../components/round-drawer/round-drawer.component';
 import {
   CommerceRound,
@@ -54,6 +56,7 @@ import { RoundService } from '../../services/round.service';
     LucideCalendar,
     LucideCoins,
     LucideShieldCheck,
+    DataSkeletonComponent,
     RoundDrawerComponent
   ],
   templateUrl: './round-list.component.html',

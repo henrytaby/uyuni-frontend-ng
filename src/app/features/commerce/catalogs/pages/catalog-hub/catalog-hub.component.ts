@@ -32,6 +32,8 @@ import {
 import { CatalogItem } from '@core/models/catalog.model';
 import { LoggerService } from '@core/services/logger.service';
 
+import { DataSkeletonComponent } from '@shared/components/ui/data-skeleton/data-skeleton.component';
+
 import { CategoryDialogComponent } from '../../components/category-dialog/category-dialog.component';
 import { ChannelDialogComponent } from '../../components/channel-dialog/channel-dialog.component';
 import { StorageLocationDialogComponent } from '../../components/storage-location-dialog/storage-location-dialog.component';
@@ -68,6 +70,7 @@ import { CommerceCatalogService } from '../../services/commerce-catalog.service'
     LucideShare2,
     LucideMapPin,
     LucideSearch,
+    DataSkeletonComponent,
     CategoryDialogComponent,
     ChannelDialogComponent,
     StorageLocationDialogComponent

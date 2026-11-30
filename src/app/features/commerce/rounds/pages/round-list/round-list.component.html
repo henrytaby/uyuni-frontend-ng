@@ -94,6 +94,10 @@
     </div>
 
     <!-- Tabla Rondas -->
+    @if (isLoading() && rounds().length === 0) {
+    <app-data-skeleton variant="table" [rows]="8" [columns]="7" />
+    }
+    <div [class.hidden]="isLoading() && rounds().length === 0">
     <p-table
       class="dense-table"
       [value]="rounds()"
@@ -101,7 +105,7 @@
       [paginator]="true"
       [rows]="10"
       responsiveLayout="scroll">
-      <ng-template #header>
+      <ng-template pTemplate="header">
         <tr class="text-xs text-gray-600 dark:text-gray-300 border-b border-gray-200 dark:border-gray-800 bg-gray-50/50 dark:bg-gray-800/30">
           <th style="width: 7.5rem;">Código</th>
           <th style="min-width: 14rem;">Ronda de Inversión</th>
@@ -113,7 +117,7 @@
         </tr>
       </ng-template>
 
-      <ng-template #body let-rnd>
+      <ng-template pTemplate="body" let-rnd>
         <tr class="text-xs hover:bg-gray-50/80 dark:hover:bg-gray-800/50 border-b border-gray-100 dark:border-gray-800/60">
           <td>
             <span class="font-mono font-bold text-teal-700 dark:text-teal-300 bg-teal-50 dark:bg-teal-950/40 border border-teal-200 dark:border-teal-800 px-2 py-0.5 rounded text-[11px] tracking-wide inline-block">
@@ -176,12 +180,13 @@
         </tr>
       </ng-template>
 
-      <ng-template #emptymessage>
+      <ng-template pTemplate="emptymessage">
         <tr>
           <td colspan="7" class="text-center py-6 text-gray-400">No se encontraron rondas de inversión.</td>
         </tr>
       </ng-template>
     </p-table>
+    </div>
   </div>
 
   <!-- Drawer Lateral de Rondas -->

@@ -21,6 +21,7 @@ import { InputText } from 'primeng/inputtext';
 import { MultiSelect } from 'primeng/multiselect';
 import { Password } from 'primeng/password';
 import { Select } from 'primeng/select';
+import { SkeletonModule } from 'primeng/skeleton';
 import { TableLazyLoadEvent, TableModule } from 'primeng/table';
 import { Tab, TabList, TabPanel, TabPanels, Tabs } from 'primeng/tabs';
 import { Tag } from 'primeng/tag';
@@ -46,6 +47,8 @@ import {
 } from '@lucide/angular';
 
 import { LoggerService } from '@core/services/logger.service';
+
+import { DataSkeletonComponent } from '@shared/components/ui/data-skeleton/data-skeleton.component';
 
 import {
   RoleCatalogItem,
@@ -81,11 +84,13 @@ export interface RoleOption {
     ToggleSwitch,
     MultiSelect,
     Select,
+    SkeletonModule,
     Textarea,
     TableModule,
     Tag,
     Avatar,
     Tooltip,
+    DataSkeletonComponent,
     LucideCircleAlert,
     LucideUser,
     LucideUserPlus,

@@ -1,7 +1,10 @@
 <!-- Miga de Pan (Breadcrumb corregido sin duplicar 'Inicio') -->
 <app-page-breadcrumb pageTitle="Mi Perfil" [items]="[{ label: 'Usuario' }, { label: 'Mi Perfil' }]" />
 
-<div class="space-y-5 pb-10">
+@if (isLoading() && !profile()) {
+<app-data-skeleton variant="cards" [rows]="3" />
+}
+<div [class.hidden]="isLoading() && !profile()" class="space-y-5 pb-10">
 
   <!-- Tarjeta de Identidad Superior (Banner Estilo Facebook Corporativo: Desktop horizontal, Mobile centrado vertical) -->
   <div class="rounded-2xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 p-5 sm:p-6 shadow-xs">

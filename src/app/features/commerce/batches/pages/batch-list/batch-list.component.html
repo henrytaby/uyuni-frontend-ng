@@ -320,6 +320,10 @@
   }
 
   <!-- TABLA ADMINISTRATIVA DE ALTA DENSIDAD (ERP) -->
+  @if (isLoading() && batchList().length === 0) {
+  <app-data-skeleton variant="table" [rows]="8" [columns]="10" />
+  }
+  <div [class.hidden]="isLoading() && batchList().length === 0">
   <p-table
     [value]="batchList()"
     [lazy]="true"
@@ -627,6 +631,7 @@
     </ng-template>
 
   </p-table>
+  </div>
 
   <!-- Drawer de Lotes y Cajas -->
   <app-batch-drawer

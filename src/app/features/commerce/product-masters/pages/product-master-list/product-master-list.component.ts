@@ -40,6 +40,7 @@ import {
 import { CatalogItem } from '@core/models/catalog.model';
 import { LoggerService } from '@core/services/logger.service';
 
+import { DataSkeletonComponent } from '@shared/components/ui/data-skeleton/data-skeleton.component';
 import { CloudinaryUrlPipe } from '@shared/pipe/cloudinary-url.pipe';
 
 import { CommerceAssistantDrawerComponent } from '../../../assistant/components/commerce-assistant-drawer/commerce-assistant-drawer.component';
@@ -85,6 +86,7 @@ import { ProductMasterFilterService, ProductMasterFilterState } from '../../serv
     LucideExternalLink,
     LucideCopy,
     LucideMapPin,
+    DataSkeletonComponent,
     CloudinaryUrlPipe,
     ProductMasterDrawerComponent,
     ProductMasterFilterDrawerComponent,

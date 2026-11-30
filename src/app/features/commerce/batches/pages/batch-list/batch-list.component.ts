@@ -36,6 +36,8 @@ import {
 import { CatalogItem } from '@core/models/catalog.model';
 import { LoggerService } from '@core/services/logger.service';
 
+import { DataSkeletonComponent } from '@shared/components/ui/data-skeleton/data-skeleton.component';
+
 import { BatchDrawerComponent } from '../../components/batch-drawer/batch-drawer.component';
 import { BatchFilterDrawerComponent } from '../../components/batch-filter-drawer/batch-filter-drawer.component';
 import { BatchPortfolioGuideDrawerComponent } from '../../components/batch-portfolio-guide-drawer/batch-portfolio-guide-drawer.component';
@@ -81,6 +83,7 @@ import { resolvePortfolioSummary } from '../batch-portfolio-report/batch-portfol
     LucideTriangleAlert,
     LucideListFilter,
     LucideX,
+    DataSkeletonComponent,
     BatchDrawerComponent,
     BatchFilterDrawerComponent,
     BatchPortfolioGuideDrawerComponent

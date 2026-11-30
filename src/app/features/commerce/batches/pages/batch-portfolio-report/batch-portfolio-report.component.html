@@ -302,7 +302,11 @@
   }
 
   <!-- TABLA TIPO EXCEL CON SCROLL HORIZONTAL Y FILA FIJA DE TOTALES -->
-  <div class="rounded-lg border border-gray-200 dark:border-gray-800 overflow-hidden min-w-0 w-full">
+  @if (isLoading() && items().length === 0) {
+  <app-data-skeleton variant="table" [rows]="10" [columns]="6" />
+  }
+  <div [class.hidden]="isLoading() && items().length === 0"
+    class="rounded-lg border border-gray-200 dark:border-gray-800 overflow-hidden min-w-0 w-full">
     <p-table
       [value]="items()"
       [scrollable]="true"

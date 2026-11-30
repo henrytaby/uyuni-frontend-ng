@@ -95,6 +95,10 @@
             </div>
 
             <!-- Tabla Categorías -->
+            @if (isLoadingCategories() && categories().length === 0) {
+            <app-data-skeleton variant="table" [rows]="8" [columns]="5" />
+            }
+            <div [class.hidden]="isLoadingCategories() && categories().length === 0">
             <p-table
               class="dense-table"
               [value]="categories()"
@@ -102,7 +106,7 @@
               [paginator]="true"
               [rows]="10"
               responsiveLayout="scroll">
-              <ng-template #header>
+              <ng-template pTemplate="header">
                 <tr class="text-xs text-gray-600 dark:text-gray-300 border-b border-gray-200 dark:border-gray-800 bg-gray-50/50 dark:bg-gray-800/30">
                   <th style="width: 7rem;">Código</th>
                   <th style="min-width: 14rem;">Nombre de la Categoría</th>
@@ -112,7 +116,7 @@
                 </tr>
               </ng-template>
 
-              <ng-template #body let-cat>
+              <ng-template pTemplate="body" let-cat>
                 <tr class="text-xs hover:bg-gray-50/80 dark:hover:bg-gray-800/50 border-b border-gray-100 dark:border-gray-800/60">
                   <td>
                     <span class="font-mono font-bold text-indigo-700 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-950/40 border border-indigo-200 dark:border-indigo-800 px-1.5 py-0.5 rounded text-[11px]">
@@ -131,12 +135,13 @@
                 </tr>
               </ng-template>
 
-              <ng-template #emptymessage>
+              <ng-template pTemplate="emptymessage">
                 <tr>
                   <td colspan="5" class="text-center py-6 text-gray-400">No se encontraron categorías registradas.</td>
                 </tr>
               </ng-template>
             </p-table>
+            </div>
           </div>
         </p-tabpanel>
 
@@ -179,6 +184,10 @@
             </div>
 
             <!-- Tabla Canales -->
+            @if (isLoadingChannels() && channels().length === 0) {
+            <app-data-skeleton variant="table" [rows]="8" [columns]="5" />
+            }
+            <div [class.hidden]="isLoadingChannels() && channels().length === 0">
             <p-table
               class="dense-table"
               [value]="channels()"
@@ -186,7 +195,7 @@
               [paginator]="true"
               [rows]="10"
               responsiveLayout="scroll">
-              <ng-template #header>
+              <ng-template pTemplate="header">
                 <tr class="text-xs text-gray-600 dark:text-gray-300 border-b border-gray-200 dark:border-gray-800 bg-gray-50/50 dark:bg-gray-800/30">
                   <th style="width: 7rem;">Código</th>
                   <th style="min-width: 14rem;">Canal de Venta</th>
@@ -196,7 +205,7 @@
                 </tr>
               </ng-template>
 
-              <ng-template #body let-ch>
+              <ng-template pTemplate="body" let-ch>
                 <tr class="text-xs hover:bg-gray-50/80 dark:hover:bg-gray-800/50 border-b border-gray-100 dark:border-gray-800/60">
                   <td>
                     <span class="font-mono font-bold text-amber-700 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 px-1.5 py-0.5 rounded text-[11px]">
@@ -220,12 +229,13 @@
                 </tr>
               </ng-template>
 
-              <ng-template #emptymessage>
+              <ng-template pTemplate="emptymessage">
                 <tr>
                   <td colspan="5" class="text-center py-6 text-gray-400">No se encontraron canales de venta.</td>
                 </tr>
               </ng-template>
             </p-table>
+            </div>
           </div>
         </p-tabpanel>
 
@@ -281,6 +291,10 @@
             </div>
 
             <!-- Tabla Ubicaciones Físicas -->
+            @if (isLoadingLocations() && storageLocations().length === 0) {
+            <app-data-skeleton variant="table" [rows]="8" [columns]="6" />
+            }
+            <div [class.hidden]="isLoadingLocations() && storageLocations().length === 0">
             <p-table
               class="dense-table"
               [value]="storageLocations()"
@@ -340,6 +354,7 @@
                 </tr>
               </ng-template>
             </p-table>
+            </div>
           </div>
         </p-tabpanel>
 
