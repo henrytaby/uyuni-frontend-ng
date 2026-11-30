@@ -1,13 +1,5 @@
-<!-- Global HTTP Loader (Blocking) -->
-@if (isLoading()) {
-<p-blockUI [blocked]="true">
-    <div class="fixed inset-0 flex flex-col items-center justify-center z-999991">
-        <p-progressSpinner class="w-16 h-16" strokeWidth="4" fill="transparent" animationDuration=".5s" />
-    </div>
-</p-blockUI>
-}
-
 <p-toast position="top-right"></p-toast>
+
 <p-confirmdialog
   [breakpoints]="{ '960px': '75vw', '640px': '90vw' }"
   [style]="{ width: '420px', maxWidth: '90vw' }">

@@ -41,6 +41,8 @@ export class SigninFormComponent {
   isFormValid = computed(() => this.username().trim().length > 0 && this.password().trim().length > 0);
 
   onSignIn() {
+    if (this.isLoading()) return;
+
     if (!this.username() || !this.password()) {
        this.localError.set('Por favor, ingrese su usuario y contraseña.');
        return;

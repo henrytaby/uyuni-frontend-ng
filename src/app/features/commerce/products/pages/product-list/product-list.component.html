@@ -116,6 +116,10 @@
 
   <!-- VISTA 1: TABLA ADMINISTRATIVA COMPUESTA (ERP DE ALTA DENSIDAD) -->
   @if (viewMode() === 'table') {
+  @if (isLoading() && productList().length === 0) {
+  <app-data-skeleton variant="table" [rows]="8" [columns]="6" />
+  }
+  <div [class.hidden]="isLoading() && productList().length === 0">
   <p-table [value]="productList()" [lazy]="true" (onLazyLoad)="loadData($event)" [paginator]="true" [rows]="rows()"
     [rowHover]="true" [first]="first()" [totalRecords]="totalRecords()" [loading]="isLoading()"
     [showCurrentPageReport]="true" [rowsPerPageOptions]="[15, 20, 30, 50]" paginatorStyleClass="justify-content-end"
@@ -393,15 +397,13 @@
       </tr>
     </ng-template>
   </p-table>
+  </div>
   }
 
   <!-- VISTA 2: CUADRÍCULA DE TARJETAS COMERCIALES DE EXISTENCIAS -->
   @if (viewMode() === 'cards') {
-  @if (isLoading()) {
-  <div class="flex items-center justify-center p-12 text-gray-400 gap-2">
-    <i class="pi pi-spin pi-spinner text-lg text-brand-600"></i>
-    <span class="text-xs">Cargando existencias físicas...</span>
-  </div>
+  @if (isLoading() && productList().length === 0) {
+  <app-data-skeleton variant="cards" [rows]="8" />
   } @else if (productList().length === 0) {
   <div
     class="text-center p-10 border border-dashed border-gray-200 dark:border-gray-800 rounded-xl my-4 text-gray-500 text-xs">

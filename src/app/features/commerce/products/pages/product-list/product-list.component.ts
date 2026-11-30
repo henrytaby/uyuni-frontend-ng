@@ -34,6 +34,7 @@ import {
 import { CatalogItem } from '@core/models/catalog.model';
 import { LoggerService } from '@core/services/logger.service';
 
+import { DataSkeletonComponent } from '@shared/components/ui/data-skeleton/data-skeleton.component';
 import { CloudinaryUrlPipe } from '@shared/pipe/cloudinary-url.pipe';
 
 import { ProductDrawerComponent } from '../../components/product-drawer/product-drawer.component';
@@ -65,6 +66,7 @@ import { ProductFilterService, ProductFilterState } from '../../services/product
     LucideListFilter,
     LucideX,
     CloudinaryUrlPipe,
+    DataSkeletonComponent,
     ProductDrawerComponent,
     ProductFilterDrawerComponent
   ],

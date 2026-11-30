@@ -27,7 +27,7 @@ export class CommerceAssistantService {
 
   /**
    * Envía un mensaje al Asistente Comercial IA con contexto e historial.
-   * Utiliza 'X-Skip-Loader' para no bloquear la interfaz global con la pantalla oscura.
+   * Utiliza 'X-Skip-Loader' porque el streaming gestiona su propio indicador local.
    */
   sendMessage(payload: ChatAssistantRequest): Observable<ChatAssistantResponse> {
     this.logger.info(

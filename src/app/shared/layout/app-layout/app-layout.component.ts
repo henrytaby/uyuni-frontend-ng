@@ -4,13 +4,13 @@ import { Event, NavigationEnd, Router, RouterModule } from '@angular/router';
 
 import { ButtonModule } from 'primeng/button';
 import { DialogModule } from 'primeng/dialog';
-import { ProgressBarModule } from 'primeng/progressbar';
 import { filter } from 'rxjs';
 import { LucideServerCrash, LucideWifi, LucideWifiOff, LucideX } from '@lucide/angular';
 
 import { LoadingService } from '@core/services/loading.service';
 import { NetworkErrorService } from '@core/services/network-error.service';
 
+import { GlobalProgressBarComponent } from '@shared/components/ui/global-progress-bar/global-progress-bar.component';
 import { AppHeaderComponent } from '@shared/layout/app-header/app-header.component';
 import { AppSidebarComponent } from '@shared/layout/app-sidebar/app-sidebar.component';
 import { BackdropComponent } from '@shared/layout/backdrop/backdrop.component';
@@ -26,14 +26,14 @@ import { SidebarService } from '@shared/services/sidebar.service';
     AppHeaderComponent,
     AppSidebarComponent,
     BackdropComponent,
-    ProgressBarModule,
     DialogModule,
     ButtonModule,
     LucideWifi,
     LucideWifiOff,
     LucideServerCrash,
     LucideX,
-    UiSkeletonPageComponent
+    UiSkeletonPageComponent,
+    GlobalProgressBarComponent
   ],
   templateUrl: './app-layout.component.html',
 })

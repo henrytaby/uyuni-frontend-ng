@@ -1,39 +1,54 @@
-import { HttpInterceptorFn } from '@angular/common/http';
+import { HttpInterceptorFn, HttpRequest } from '@angular/common/http';
 import { inject } from '@angular/core';
 
-import { finalize } from 'rxjs';
+import { finalize, timeout } from 'rxjs';
 
+import { READ_REQUEST_TIMEOUT_MS } from '@core/models/loading.model';
+import { LoaderPolicyService } from '@core/services/loader-policy.service';
 import { LoadingService } from '@core/services/loading.service';
 
+import { SKIP_GLOBAL_LOADER } from './http-context.tokens';
+
+/**
+ * Encabezado legado para excluir una petición de los indicadores globales.
+ * @deprecated Preferir `skipGlobalLoader()` sobre `HttpContext`.
+ */
 export const SKIP_LOADER_HEADER = 'X-Skip-Loader';
 
-export const loadingInterceptor: HttpInterceptorFn = (req, next) => {
+/**
+ * Adaptador delgado entre HTTP y el estado de carga.
+ * La clasificación de peticiones vive en `LoaderPolicyService`.
+ */
+export const loadingInterceptor: HttpInterceptorFn = (request, next) => {
+  const policy = inject(LoaderPolicyService);
   const loadingService = inject(LoadingService);
 
-  // 1. Omitir loader global para peticiones con encabezado explícito 'X-Skip-Loader'
-  if (req.headers.has(SKIP_LOADER_HEADER) || req.headers.has('x-skip-loader')) {
-    const cleanReq = req.clone({
-      headers: req.headers.delete(SKIP_LOADER_HEADER).delete('x-skip-loader')
-    });
-    return next(cleanReq);
+  const normalizedRequest = normalizeSkipHeader(request);
+  const kind = policy.resolve(normalizedRequest);
+
+  if (!kind) {
+    return next(normalizedRequest);
   }
 
-  // 2. Omitir loader global para endpoints con su propio indicador local (ej. Copiloto IA de Comercio)
-  if (req.url.includes('/commerce/assistant/')) {
-    return next(req);
-  }
+  const release = loadingService.trackRequest(kind);
+  const response$ = next(normalizedRequest);
+  const guarded$ = kind === 'read'
+    ? response$.pipe(timeout({ each: READ_REQUEST_TIMEOUT_MS }))
+    : response$;
 
-  // 3. No bloquear la UI para peticiones de assets estáticos (svg, png, json, etc)
-  const assetRegex = /\.(svg|png|jpg|jpeg|gif|ico|webp|mp4|webm|css|js|json|woff2?|map|manifest)(\?.*|#.*)?$/i;
-  const isAsset = req.url.includes('/assets/') || assetRegex.test(req.url);
-
-  if (isAsset) {
-    return next(req);
-  }
-
-  loadingService.showLoader();
-
-  return next(req).pipe(
-    finalize(() => loadingService.hideLoader())
-  );
+  return guarded$.pipe(finalize(release));
 };
+
+function normalizeSkipHeader(request: HttpRequest<unknown>): HttpRequest<unknown> {
+  const hasSkipHeader =
+    request.headers.has(SKIP_LOADER_HEADER) || request.headers.has('x-skip-loader');
+
+  if (!hasSkipHeader) {
+    return request;
+  }
+
+  return request.clone({
+    headers: request.headers.delete(SKIP_LOADER_HEADER).delete('x-skip-loader'),
+    context: request.context.set(SKIP_GLOBAL_LOADER, true)
+  });
+}

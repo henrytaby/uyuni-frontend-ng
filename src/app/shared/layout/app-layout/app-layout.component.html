@@ -1,10 +1,6 @@
-<div class="min-h-screen xl:flex">
-  <!-- Top Progress Bar (Navigation) -->
-  @if (isNavigating()) {
-  <p-progressBar mode="indeterminate"
-    [style]="{ height: '3px', position: 'fixed', top: '0', left: '0', 'z-index': '999999', width: '100%' }" />
-  }
+<app-global-progress-bar />
 
+<div class="min-h-screen xl:flex">
   <div>
     <app-sidebar></app-sidebar>
     <app-backdrop></app-backdrop>

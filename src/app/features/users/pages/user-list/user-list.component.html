@@ -59,6 +59,10 @@
   </div>
 
   <!-- Tabla Principal de Usuarios -->
+  @if (isLoading() && userList().length === 0) {
+  <app-data-skeleton variant="table" [rows]="8" [columns]="6" />
+  }
+  <div [class.hidden]="isLoading() && userList().length === 0">
   <p-table [value]="userList()" [lazy]="true" (onLazyLoad)="loadData($event)" [paginator]="true" [rows]="rows()"
     [rowHover]="true" [first]="first()" [totalRecords]="totalRecords()" [loading]="isLoading()"
     [showCurrentPageReport]="true" [rowsPerPageOptions]="[15, 20, 30, 50]" paginatorStyleClass="justify-content-end"
@@ -217,6 +221,7 @@
       </tr>
     </ng-template>
   </p-table>
+  </div>
 
   <!-- Slide-Over Drawer Responsive para Creación y Edición -->
   <app-user-drawer

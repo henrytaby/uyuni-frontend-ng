@@ -32,6 +32,8 @@ import {
 import { CatalogItem } from '@core/models/catalog.model';
 import { LoggerService } from '@core/services/logger.service';
 
+import { DataSkeletonComponent } from '@shared/components/ui/data-skeleton/data-skeleton.component';
+
 import { SaleDrawerComponent } from '../../components/sale-drawer/sale-drawer.component';
 import { SaleFilterDrawerComponent } from '../../components/sale-filter-drawer/sale-filter-drawer.component';
 import { Sale } from '../../models/sale.model';
@@ -58,6 +60,7 @@ import { SaleFilterService, SaleFilterState } from '../../services/sale-filter.s
     LucideListFilter,
     LucideX,
     LucidePhone,
+    DataSkeletonComponent,
     SaleDrawerComponent,
     SaleFilterDrawerComponent
   ],

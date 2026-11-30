@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy,Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy,Component, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 
 import { AuthService } from '@core/auth/auth.service';
@@ -32,12 +32,18 @@ export class SignInComponent {
   private logger = inject(LoggerService);
 
   isLoading = signal(false);
+  isRedirecting = signal(false);
   errorMessage = signal<string | null>(null);
+
+  /** Bloqueo total del formulario: durante la petición de login y hasta que la navegación al dashboard termine. */
+  isBusy = computed(() => this.isLoading() || this.isRedirecting());
 
   /**
    * Handle sign in form submission
    */
   handleSignIn(credentials: { username: string; password: string }): void {
+    if (this.isBusy()) return;
+
     this.isLoading.set(true);
     this.errorMessage.set(null);
 
@@ -46,9 +52,10 @@ export class SignInComponent {
       password: credentials.password
     }).subscribe({
       next: () => {
-        this.isLoading.set(false);
         this.logger.info('User logged in successfully', { username: credentials.username }, 'SignInComponent');
-        this.router.navigate(['/']);
+        this.isRedirecting.set(true);
+        this.isLoading.set(false);
+        this.router.navigate(['/']).finally(() => this.isRedirecting.set(false));
       },
       error: (error) => {
         this.isLoading.set(false);

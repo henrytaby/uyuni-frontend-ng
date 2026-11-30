@@ -421,9 +421,10 @@ Order: Angular → PrimeNG/RxJS → Third-party → @core → @shared → @featu
 - Config file: `public/assets/config/config.json` (gitignored, copy from `config.example.json`)
 
 ### LoadingService (`@core/services/loading.service.ts`)
-- Signals: `isLoading`, `loadingCount`
-- Methods: `show()`, `hide()`, `forceHide()`
-- Features: 300ms debounce, 6s fail-safe timeout, navigation auto-reset
+- Signals: `isNavigating`, `isFetching`, `isSaving`, `isStalled`, `hasPendingRequests`
+- Methods: `trackRequest(kind)`, `releaseRequest(kind)`, `forceReset()`
+- Categories: `read` (global non-blocking bar) / `write` (local control only)
+- Features: 200ms debounce, 400ms minimum visible, 20s watchdog (logs, never hides real state), 60s read timeout
 
 ### LoggerService (`@core/services/logger.service.ts`)
 - Methods: `debug()`, `info()`, `warn()`, `error()`, `setLevel()`
@@ -448,10 +449,29 @@ Order: Angular → PrimeNG/RxJS → Third-party → @core → @shared → @featu
 
 ### Interceptors
 - `authInterceptor`: Token injection, 401/403 handling, silent refresh, `X-Active-Role` header
-- `loadingInterceptor`: Global loading state, asset filtering (regex for images/fonts)
+- `loadingInterceptor`: Adaptador HTTP → `LoadingService`; delega la clasificación en `LoaderPolicyService`
 
 ### Guards
 - `authGuard`: Redirects to `/signin` if not authenticated
+
+## Loading UX Standard
+
+**Prohibido bloquear la aplicación con una máscara modal para peticiones HTTP.** La carga se comunica por niveles:
+
+| Escenario | Señal visual | Bloquea |
+|-----------|--------------|---------|
+| Navegación entre rutas | `app-global-progress-bar` + `app-ui-skeleton-page` | No |
+| Lectura de datos (GET) | `app-data-skeleton` en el panel que espera datos | No |
+| Mutación (POST/PUT/PATCH/DELETE) | `p-button [loading]` + formulario deshabilitado | Solo el control |
+| Proceso largo | Estado local explicativo y cancelable | No |
+| Login / bootstrap de sesión | Modal explicativo | Sí, excepcional |
+
+Reglas:
+1. `read` alimenta la barra global no bloqueante; `write` solo se refleja en el control que dispara la acción.
+2. Clasificar peticiones con `HttpContext` (`skipGlobalLoader()`, `withLoaderKind()`), no con heurísticas de URL.
+3. Toda tabla o listado con carga inicial debe mostrar `app-data-skeleton` con la variante adecuada (`table`, `cards`, `list`).
+4. Nunca ocultar un estado de carga real por timeout: el watchdog solo registra una advertencia (`isStalled`).
+5. La estructura de la app (sidebar, header, filtros, breadcrumbs) permanece visible e interactiva durante la carga.
 
 ## Authentication
 
@@ -837,3 +857,14 @@ Para evitar duplicación de código entre módulos (header, footer, cierre segur
   - **Subcomponentes por Ceja (`SaleCustomerLogisticsTabComponent`, `SaleItemsTabComponent`)**: Encapsulan únicamente la UI y lógica de su pestaña, comunicándose con el orquestador vía signals `model()` (two-way binding), `input()` y `output()` (`dirtyChange` / `itemsChanged`).
   - **Si el formulario crece a 4+ cejas**: Usar un servicio Store scoped al drawer (`providers: [FeatureFormStore]`) en lugar de pasar decenas de inputs.
 
+
+## Angular 21
+- Usa siempre Standalone Components (nunca NgModules).
+- Usa Signals (`signal`, `computed`, `input()`, `output()`, `model()`).
+- Usa el control flow nativo (`@if`, `@for`, `@switch`), nunca `*ngIf` ni `*ngFor`.
+- Inyección de dependencias con `inject()` en lugar de constructor.
+
+## Reglas de respuesta
+- Responde de forma ultra concisa, sin saludos ni explicaciones obvias.
+- No repitas bloques de código que no cambiaron; muestra solo el diff o la función modificada.
+- Antes de leer archivos completos, usa búsqueda para ubicar solo las líneas relevantes.

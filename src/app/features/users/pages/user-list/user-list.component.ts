@@ -24,6 +24,8 @@ import {
 
 import { LoggerService } from '@core/services/logger.service';
 
+import { DataSkeletonComponent } from '@shared/components/ui/data-skeleton/data-skeleton.component';
+
 import { UserDrawerComponent } from '../../components/user-drawer/user-drawer.component';
 import { User } from '../../models/user.model';
 import { UserService } from '../../services/user.service';
@@ -49,6 +51,7 @@ import { UserFilterService, UserFilterState } from '../../services/user-filter.s
     LucideShield,
     LucideCircleCheck,
     LucideCircleAlert,
+    DataSkeletonComponent,
     UserDrawerComponent
   ],
   templateUrl: './user-list.component.html',

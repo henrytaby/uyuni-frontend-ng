@@ -116,6 +116,10 @@
 
   <!-- VISTA 1: TABLA ADMINISTRATIVA DE ALTA DENSIDAD (ERP) -->
   @if (viewMode() === 'table') {
+  @if (isLoading() && salesList().length === 0) {
+  <app-data-skeleton variant="table" [rows]="8" [columns]="8" />
+  }
+  <div [class.hidden]="isLoading() && salesList().length === 0">
   <p-table [value]="salesList()" [lazy]="true" (onLazyLoad)="onLazyLoad($event)" [paginator]="true" [rows]="rows()"
     [first]="first()" [totalRecords]="totalRecords()" [loading]="isLoading()" [showCurrentPageReport]="true"
     sortField="sale_number" [sortOrder]="-1" [rowsPerPageOptions]="[15, 20, 30, 50]"
@@ -265,11 +269,14 @@
       </tr>
     </ng-template>
   </p-table>
+  </div>
   }
 
   <!-- VISTA 2: GALERÍA DE TARJETAS COMERCIALES (CARDS) -->
   @if (viewMode() === 'cards') {
-  @if (salesList().length === 0 && !isLoading()) {
+  @if (isLoading() && salesList().length === 0) {
+  <app-data-skeleton variant="cards" [rows]="8" />
+  } @else if (salesList().length === 0) {
   <div
     class="text-center p-10 border border-dashed border-gray-200 dark:border-gray-800 rounded-xl my-4 text-gray-500 text-xs">
     <div class="flex flex-col items-center justify-center gap-2">

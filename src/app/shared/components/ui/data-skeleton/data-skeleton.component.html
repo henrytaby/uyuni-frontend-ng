@@ -1,0 +1,55 @@
+<div aria-hidden="true" class="animate-pulse">
+  @switch (variant()) {
+    @case ('table') {
+      <div class="overflow-hidden rounded-xl border border-gray-200 dark:border-gray-800">
+        <div class="flex items-center gap-3 border-b border-gray-200 bg-gray-50 px-4 py-2.5 dark:border-gray-800 dark:bg-white/5">
+          @for (column of columnIndexes(); track column) {
+            <p-skeleton [width]="column === 0 ? '22%' : '12%'" height="0.75rem" />
+          }
+        </div>
+        @for (row of rowIndexes(); track row) {
+          <div class="flex items-center gap-3 border-b border-gray-100 px-4 py-2.5 last:border-0 dark:border-gray-800/60">
+            <p-skeleton shape="circle" size="1.75rem" />
+            @for (column of columnIndexes(); track column) {
+              <p-skeleton [width]="column === 0 ? '24%' : '12%'" height="0.8rem" />
+            }
+          </div>
+        }
+      </div>
+    }
+
+    @case ('cards') {
+      <div class="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+        @for (card of rowIndexes(); track card) {
+          <div class="space-y-2.5 rounded-xl border border-gray-200 p-3 dark:border-gray-800">
+            <div class="flex items-center justify-between gap-3">
+              <p-skeleton width="40%" height="0.8rem" />
+              <p-skeleton width="20%" height="0.8rem" />
+            </div>
+            <p-skeleton width="70%" height="1.1rem" />
+            <p-skeleton width="55%" height="0.8rem" />
+            <div class="flex gap-2 pt-1">
+              <p-skeleton width="30%" height="1.6rem" borderRadius="6px" />
+              <p-skeleton width="30%" height="1.6rem" borderRadius="6px" />
+            </div>
+          </div>
+        }
+      </div>
+    }
+
+    @case ('list') {
+      <div class="space-y-2">
+        @for (row of rowIndexes(); track row) {
+          <div class="flex items-center gap-3 rounded-lg border border-gray-200 px-4 py-3 dark:border-gray-800">
+            <p-skeleton shape="circle" size="2rem" />
+            <div class="flex-1 space-y-1.5">
+              <p-skeleton width="45%" height="0.9rem" />
+              <p-skeleton width="30%" height="0.75rem" />
+            </div>
+            <p-skeleton width="8%" height="1.5rem" borderRadius="4px" />
+          </div>
+        }
+      </div>
+    }
+  }
+</div>
