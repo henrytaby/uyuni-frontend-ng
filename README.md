@@ -79,7 +79,7 @@ Asegúrate de tener instalado:
     | `loggingLevel` | `string` | Nivel de logging: `debug`, `info`, `warn`, `error` |
     | `featureFlags.enableSignup` | `boolean` | Habilita la pantalla de registro `/signup` |
     | `featureFlags.maintenanceMode` | `boolean` | Activa el modo mantenimiento |
-    | `featureFlags.mockAuth` | `boolean` | Si es `true`, omite la autenticación real y usa datos mock (ideal para desarrollo local sin backend) |
+    | `featureFlags.mockAuth` | `boolean` | Si es `true`, omite la autenticación real y usa datos mock. **Solo se aplica en builds de desarrollo**: en producción se ignora (fail-closed) aunque esté en `true` |
 
     ##### Ejemplo para desarrollo local (sin backend real)
 

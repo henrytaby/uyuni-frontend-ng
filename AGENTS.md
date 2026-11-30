@@ -479,7 +479,7 @@ Reglas:
 - **Tokens**: Access (~30min) + Refresh (~7 days) in localStorage
 - **Refresh**: Silent token refresh on 401, request queuing during refresh
 - **Multi-tenant**: `X-Active-Role` header injected per request
-- **Mock mode**: `config.json` → `mockAuth: true` bypasses real auth
+- **Mock mode**: `config.json` → `mockAuth: true` bypasses real auth **solo en builds de desarrollo**. En producción se ignora (fail-closed) y se registra un error; nunca habilitarlo en producción.
 
 ## UI/UX Design System
 

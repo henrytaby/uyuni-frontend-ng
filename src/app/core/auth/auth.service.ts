@@ -1,5 +1,5 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
-import { computed, inject, Injectable, signal } from '@angular/core';
+import { computed, inject, Injectable, InjectionToken, isDevMode, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
 
@@ -14,6 +14,15 @@ import { TokenRefreshService } from '@core/services/token-refresh.service';
 import { TokenResponse, User, UserRole } from '@features/auth/models/auth.models';
 
 import { isJwtExpired } from './jwt.utils';
+
+/**
+ * Permite sustituir la detección de modo desarrollo en pruebas.
+ * Por defecto delega en `isDevMode()` de Angular.
+ */
+export const DEV_MODE_CHECK = new InjectionToken<() => boolean>('DEV_MODE_CHECK', {
+  providedIn: 'root',
+  factory: () => isDevMode
+});
 
 /**
  * AuthService manages user authentication state and operations.
@@ -36,6 +45,7 @@ export class AuthService {
   private loadingService = inject(LoadingService);
   private logger = inject(LoggerService);
   private tokenRefreshService = inject(TokenRefreshService);
+  private devModeCheck = inject(DEV_MODE_CHECK);
 
   // State Signals
   private userSignal = signal<User | null>(null);
@@ -147,9 +157,21 @@ export class AuthService {
    */
   login(credentials: { username: string; password: string }): Observable<TokenResponse> {
     const config = this.configService.config();
-    
+    const mockAuthRequested = !!config?.featureFlags?.mockAuth;
+    // Fail-closed: el modo mock solo se permite en builds de desarrollo.
+    // Evita que un config.json desplegado con mockAuth:true omita la autenticación real.
+    const allowMockAuth = mockAuthRequested && this.devModeCheck();
+
+    if (mockAuthRequested && !allowMockAuth) {
+      this.logger.error(
+        'mockAuth está habilitado fuera de un build de desarrollo; se ignora y se usa autenticación real',
+        { mockAuth: true },
+        'AuthService'
+      );
+    }
+
     // Mock Auth for development if enabled
-    if (config?.featureFlags?.mockAuth) {
+    if (allowMockAuth) {
       this.setSession('mock-access-token', 'mock-refresh-token');
       this.userSignal.set({ 
         id: 1, 

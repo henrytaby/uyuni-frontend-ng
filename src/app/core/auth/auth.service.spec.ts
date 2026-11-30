@@ -13,7 +13,7 @@ import { TokenRefreshService } from '@core/services/token-refresh.service';
 
 import { TokenResponse,User, UserRole } from '@features/auth/models/auth.models';
 
-import { AuthService } from './auth.service';
+import { AuthService, DEV_MODE_CHECK } from './auth.service';
 
 describe('AuthService', () => {
   let service: AuthService;
@@ -24,6 +24,7 @@ describe('AuthService', () => {
   let loggerMock: jest.Mocked<LoggerService>;
   let tokenRefreshMock: jest.Mocked<TokenRefreshService>;
   let tokenRefreshed$: Subject<string>;
+  let devModeValue: boolean;
 
   const mockUser: User = {
     id: 1,
@@ -105,6 +106,7 @@ describe('AuthService', () => {
 
     // Clear localStorage
     localStorage.clear();
+    devModeValue = true;
 
     TestBed.configureTestingModule({
       providers: [
@@ -114,7 +116,8 @@ describe('AuthService', () => {
         { provide: Router, useValue: routerMock },
         { provide: LoadingService, useValue: loadingServiceMock },
         { provide: LoggerService, useValue: loggerMock },
-        { provide: TokenRefreshService, useValue: tokenRefreshMock }
+        { provide: TokenRefreshService, useValue: tokenRefreshMock },
+        { provide: DEV_MODE_CHECK, useValue: () => devModeValue }
       ]
     });
 
@@ -189,6 +192,37 @@ describe('AuthService', () => {
       expect(loggerMock.info).toHaveBeenCalledWith(
         'Mock login successful',
         { username: 'testuser' },
+        'AuthService'
+      );
+    }));
+
+    it('should ignore mock auth outside development mode and use real authentication', fakeAsync(() => {
+      devModeValue = false;
+      const mockConfigWithMockAuth: AppConfig = {
+        ...defaultConfig,
+        featureFlags: { mockAuth: true, enableSignup: true, maintenanceMode: false }
+      };
+      configServiceMock.config.mockReturnValue(mockConfigWithMockAuth);
+      httpMock.post.mockReturnValue(of(mockTokenResponse));
+      httpMock.get.mockReturnValue(of(mockUser));
+
+      let result: TokenResponse | undefined;
+      service.login({ username: 'testuser', password: 'testpass' }).subscribe({
+        next: (response) => result = response
+      });
+      tick();
+
+      expect(httpMock.post).toHaveBeenCalled();
+      expect(result).toEqual(mockTokenResponse);
+      expect(localStorage.getItem('access_token')).toBe('test-access-token');
+      expect(loggerMock.error).toHaveBeenCalledWith(
+        'mockAuth está habilitado fuera de un build de desarrollo; se ignora y se usa autenticación real',
+        { mockAuth: true },
+        'AuthService'
+      );
+      expect(loggerMock.info).not.toHaveBeenCalledWith(
+        'Mock login successful',
+        expect.anything(),
         'AuthService'
       );
     }));

@@ -28,7 +28,8 @@
 
     <!-- Alerta de Error Unificada -->
     @if (errorMessage() || localError()) {
-      <div class="mb-5 p-3 rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900/50 flex items-center gap-2.5 text-xs sm:text-sm text-red-700 dark:text-red-300">
+      <div role="alert" aria-live="assertive"
+        class="mb-5 p-3 rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900/50 flex items-center gap-2.5 text-xs sm:text-sm text-red-700 dark:text-red-300">
         <svg lucideCircleAlert size="16" class="shrink-0 text-red-600 dark:text-red-400"></svg>
         <span>{{ errorMessage() || localError() }}</span>
       </div>
@@ -57,10 +58,10 @@
             <span>Contraseña</span>
           </span>
         </label>
-        <p-password id="password"
+        <p-password inputId="password"
           [ngModel]="password()" (ngModelChange)="password.set($event); clearError()"
           name="password" [toggleMask]="true" [feedback]="false" [fluid]="true"
-          placeholder="••••••••••••" inputClass="w-full text-sm" [disabled]="isLoading()"
+          placeholder="••••••••••••" class="w-full text-sm" [disabled]="isLoading()"
           required autocomplete="current-password" />
       </div>
 

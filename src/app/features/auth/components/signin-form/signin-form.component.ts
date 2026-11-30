@@ -34,26 +34,24 @@ export class SigninFormComponent {
   readonly isLoading = input<boolean>(false);
   readonly errorMessage = input<string | null>(null);
 
-  username = signal('');
-  password = signal('');
-  localError = signal<string | null>(null);
+  readonly username = signal('');
+  readonly password = signal('');
+  readonly localError = signal<string | null>(null);
 
-  isFormValid = computed(() => this.username().trim().length > 0 && this.password().trim().length > 0);
+  readonly isFormValid = computed(() => this.username().trim().length > 0 && this.password().trim().length > 0);
 
-  onSignIn() {
+  onSignIn(): void {
     if (this.isLoading()) return;
 
-    if (!this.username() || !this.password()) {
-       this.localError.set('Por favor, ingrese su usuario y contraseña.');
-       return;
+    if (!this.isFormValid()) {
+      this.localError.set('Por favor, ingrese su usuario y contraseña.');
+      return;
     }
-    
-    if (this.username() && this.password()) {
-      this.signIn.emit({ username: this.username(), password: this.password() });
-    }
+
+    this.signIn.emit({ username: this.username(), password: this.password() });
   }
 
-  clearError() {
+  clearError(): void {
     this.localError.set(null);
     this.errorCleared.emit();
   }

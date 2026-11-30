@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy,Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 
 import { AuthService } from '@core/auth/auth.service';
@@ -22,21 +22,22 @@ import { SigninFormComponent } from '@features/auth/components/signin-form/signi
     AuthPageLayoutComponent,
     SigninFormComponent,
   ],
-  templateUrl: './sign-in.component.html',
-  styles: ``
+  templateUrl: './sign-in.component.html'
 })
 export class SignInComponent {
-  private authService = inject(AuthService);
-  private router = inject(Router);
-  private authErrorHandler = inject(AuthErrorHandlerService);
-  private logger = inject(LoggerService);
+  private readonly authService = inject(AuthService);
+  private readonly router = inject(Router);
+  private readonly authErrorHandler = inject(AuthErrorHandlerService);
+  private readonly logger = inject(LoggerService);
 
-  isLoading = signal(false);
-  isRedirecting = signal(false);
-  errorMessage = signal<string | null>(null);
+  private readonly isLoading = signal(false);
+  private readonly isRedirecting = signal(false);
+  private readonly errorMessageSignal = signal<string | null>(null);
+
+  readonly errorMessage = this.errorMessageSignal.asReadonly();
 
   /** Bloqueo total del formulario: durante la petición de login y hasta que la navegación al dashboard termine. */
-  isBusy = computed(() => this.isLoading() || this.isRedirecting());
+  readonly isBusy = computed(() => this.isLoading() || this.isRedirecting());
 
   /**
    * Handle sign in form submission
@@ -45,34 +46,53 @@ export class SignInComponent {
     if (this.isBusy()) return;
 
     this.isLoading.set(true);
-    this.errorMessage.set(null);
+    this.errorMessageSignal.set(null);
 
     this.authService.login({
       username: credentials.username,
       password: credentials.password
     }).subscribe({
       next: () => {
-        this.logger.info('User logged in successfully', { username: credentials.username }, 'SignInComponent');
         this.isRedirecting.set(true);
         this.isLoading.set(false);
-        this.router.navigate(['/']).finally(() => this.isRedirecting.set(false));
+        void this.redirectToDashboard(credentials.username);
       },
-      error: (error) => {
+      error: (error: unknown) => {
         this.isLoading.set(false);
-        
+
         // Use AuthErrorHandlerService for consistent error handling
         const authError = this.authErrorHandler.handleLoginError(error);
-        
+
         this.logger.warn('Login failed', { code: authError.code }, 'SignInComponent');
-        this.errorMessage.set(authError.message);
+        this.errorMessageSignal.set(authError.message);
       }
     });
+  }
+
+  /**
+   * Navega al dashboard manteniendo el formulario bloqueado hasta que la navegación termina.
+   * Si un guard cancela la navegación o esta falla, se informa al usuario sin dejarlo en un estado ambiguo.
+   */
+  private async redirectToDashboard(username: string): Promise<void> {
+    try {
+      const navigated = await this.router.navigate(['/']);
+
+      if (!navigated) {
+        this.logger.warn('La navegación al panel fue cancelada por un guard', { username }, 'SignInComponent');
+        this.errorMessageSignal.set('Sesión iniciada, pero no se pudo abrir el panel. Recargue la página.');
+      }
+    } catch (error: unknown) {
+      this.logger.error('La navegación al panel falló tras el login', error, 'SignInComponent');
+      this.errorMessageSignal.set('Sesión iniciada, pero no se pudo abrir el panel. Recargue la página.');
+    } finally {
+      this.isRedirecting.set(false);
+    }
   }
 
   /**
    * Clear the error message
    */
   clearErrorMessage(): void {
-    this.errorMessage.set(null);
+    this.errorMessageSignal.set(null);
   }
 }
