@@ -5,7 +5,6 @@ import {
   computed,
   effect,
   inject,
-  input,
   model,
   output,
   signal
@@ -82,8 +81,8 @@ export class RoundDrawerComponent {
   private readonly messageService = inject(MessageService);
 
   readonly visible = model<boolean>(false);
-  readonly round = input<CommerceRound | null>(null);
-  readonly mode = input<'create' | 'edit'>('create');
+  readonly round = model<CommerceRound | null>(null);
+  readonly mode = model<'create' | 'edit'>('create');
 
   readonly saved = output<CommerceRound>();
   readonly deleted = output<string>();
@@ -217,20 +216,15 @@ export class RoundDrawerComponent {
             detail: `Ronda "${created.name}" creada exitosamente.`
           });
 
-          this.currentRound.set(created);
-          this.code.set(created.code || '');
-          this.initialCode = created.code || '';
-          this.initialName = created.name || '';
-          const parsed = parseDateString(created.disbursement_date);
-          this.disbursementDate.set(parsed);
-          this.initialDisbursementDate = formatDateToIsoString(parsed) || '';
-          this.initialObservations = created.observations || '';
-          this.isDirty.set(false);
-
-          this.saved.emit(created);
+          this.syncSavedRound(created);
 
           if (closeAfterSave) {
+            this.saved.emit(created);
             this.visible.set(false);
+          } else {
+            this.mode.set('edit');
+            this.round.set(created);
+            this.saved.emit(created);
           }
         },
         error: err => {
@@ -269,20 +263,14 @@ export class RoundDrawerComponent {
             detail: `Ronda "${updated.name}" actualizada.`
           });
 
-          this.currentRound.set(updated);
-          this.code.set(updated.code || '');
-          this.initialCode = updated.code || '';
-          this.initialName = updated.name || '';
-          const parsed = parseDateString(updated.disbursement_date);
-          this.disbursementDate.set(parsed);
-          this.initialDisbursementDate = formatDateToIsoString(parsed) || '';
-          this.initialObservations = updated.observations || '';
-          this.isDirty.set(false);
-
-          this.saved.emit(updated);
+          this.syncSavedRound(updated);
 
           if (closeAfterSave) {
+            this.saved.emit(updated);
             this.visible.set(false);
+          } else {
+            this.round.set(updated);
+            this.saved.emit(updated);
           }
         },
         error: err => {
@@ -297,6 +285,18 @@ export class RoundDrawerComponent {
         }
       });
     }
+  }
+
+  private syncSavedRound(roundData: CommerceRound): void {
+    this.currentRound.set(roundData);
+    this.code.set(roundData.code || '');
+    this.initialCode = roundData.code || '';
+    this.initialName = roundData.name || '';
+    const parsed = parseDateString(roundData.disbursement_date);
+    this.disbursementDate.set(parsed);
+    this.initialDisbursementDate = formatDateToIsoString(parsed) || '';
+    this.initialObservations = roundData.observations || '';
+    this.isDirty.set(false);
   }
 
   executeDelete(): void {

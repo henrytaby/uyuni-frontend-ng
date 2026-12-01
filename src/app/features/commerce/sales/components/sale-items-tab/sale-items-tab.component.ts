@@ -272,13 +272,20 @@ export class SaleItemsTabComponent implements OnInit {
           this.displayProducts.set(withReleased);
         }
         // Enriquecer ítems del carrito con item_number/code si no vinieron del backend
-        this.saleItems.update(rows =>
-          rows.map(r => {
+        const currentRows = this.saleItems();
+        if (currentRows.some(r => r.item_number == null && !r.code)) {
+          let anyUpdated = false;
+          const enriched = currentRows.map(r => {
             if (r.item_number != null || r.code) return r;
             const match = mapped.find(p => p.id === r.product_id);
-            return match ? { ...r, item_number: match.item_number ?? null, code: match.code ?? null } : r;
-          })
-        );
+            if (!match) return r;
+            anyUpdated = true;
+            return { ...r, item_number: match.item_number ?? null, code: match.code ?? null };
+          });
+          if (anyUpdated) {
+            this.saleItems.set(enriched);
+          }
+        }
         this.isSearchingProducts.set(false);
       },
       error: err => {

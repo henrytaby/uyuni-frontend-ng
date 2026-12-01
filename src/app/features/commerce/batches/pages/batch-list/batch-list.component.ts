@@ -429,6 +429,8 @@ export class BatchListComponent implements OnInit {
 
   onBatchSaved(batch: Batch): void {
     this.logger.info('Batch saved successfully', { id: batch.id, code: batch.code }, 'BatchListComponent');
+    this.selectedBatch.set(batch);
+    this.drawerMode.set('edit');
     this.fetchData(this.searchValue());
     this.loadPortfolioMetrics();
   }

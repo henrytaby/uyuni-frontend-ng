@@ -314,6 +314,42 @@ describe('ProductDrawerComponent', () => {
       expect(component.visible()).toBe(false);
     });
 
+    it('should create product, switch to edit mode, and subsequent save should call updateProduct and not createProduct', () => {
+      productService.createProduct.mockReturnValue(of(sampleProduct));
+      productService.updateProduct.mockReturnValue(of(sampleProduct));
+
+      fixture.componentRef.setInput('mode', 'create');
+      fixture.componentRef.setInput('visible', true);
+      fixture.detectChanges();
+
+      component.masterProductId.set(sampleMaster.id);
+      component.selectedMasterProduct.set(sampleMaster);
+      component.batchId.set(sampleBatchAmazon.id);
+      component.selectedBatch.set(sampleBatchAmazon);
+      component.costPrice.set(46);
+      component.publishedPrice.set(150);
+      component.minimumPrice.set(120);
+      component.initialQuantity.set(5);
+
+      // Primer guardado sin cerrar
+      component.saveProduct(false);
+
+      expect(productService.createProduct).toHaveBeenCalledTimes(1);
+      expect(component.visible()).toBe(true);
+      expect(component.mode()).toBe('edit');
+      expect(component.product()).toEqual(sampleProduct);
+
+      // Segundo guardado sin cerrar: debe actualizar y NO volver a crear
+      component.publishedPrice.set(155);
+      component.saveProduct(false);
+
+      expect(productService.createProduct).toHaveBeenCalledTimes(1); // No incrementa llamadas de creación
+      expect(productService.updateProduct).toHaveBeenCalledWith(
+        sampleProduct.id,
+        expect.objectContaining({ published_price: 155 })
+      );
+    });
+
     it('should delete product on executeDelete', () => {
       const deletedSpy = jest.fn();
       component.productDeleted.subscribe(deletedSpy);

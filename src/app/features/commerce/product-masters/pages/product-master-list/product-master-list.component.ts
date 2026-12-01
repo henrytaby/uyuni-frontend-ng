@@ -292,6 +292,8 @@ export class ProductMasterListComponent implements OnInit {
 
   onProductSaved(saved: ProductMaster): void {
     this.logger.info('Product master saved, reloading table', { id: saved.id }, 'ProductMasterListComponent');
+    this.selectedProduct.set(saved);
+    this.drawerMode.set('edit');
     this.loadData({ first: this.first(), rows: this.rows() });
   }
 

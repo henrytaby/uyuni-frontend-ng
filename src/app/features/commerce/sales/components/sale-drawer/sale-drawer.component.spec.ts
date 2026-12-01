@@ -16,6 +16,16 @@ describe('SaleDrawerComponent', () => {
   let fixture: ComponentFixture<SaleDrawerComponent>;
   let saleService: jest.Mocked<SaleService>;
 
+  beforeAll(() => {
+    if (typeof globalThis.ResizeObserver === 'undefined') {
+      globalThis.ResizeObserver = class ResizeObserver {
+        observe = jest.fn();
+        unobserve = jest.fn();
+        disconnect = jest.fn();
+      };
+    }
+  });
+
   const mockLogger = {
     debug: jest.fn(),
     info: jest.fn(),
@@ -136,6 +146,7 @@ describe('SaleDrawerComponent', () => {
 
   it('should save and close when saveSale(true) is called', () => {
     component.visible.set(true);
+    fixture.detectChanges();
     component.saleItems.set([sampleRow]);
 
     component.saveSale(true);
@@ -144,15 +155,52 @@ describe('SaleDrawerComponent', () => {
     expect(component.visible()).toBe(false);
   });
 
-  it('should save and stay when saveSale(false) is called', () => {
+  it('should save, stay open, switch to edit mode, and update on subsequent save when saveSale(false) is called', () => {
+    const createdWithItems: Sale = {
+      ...sampleSale,
+      items: [
+        {
+          id: 'item-1',
+          product_id: 'prod-1',
+          item_number: 101,
+          code: 'P-101',
+          product_name: 'Proyector LED',
+          quantity: 2,
+          unit_price: 250,
+          total_price: 500
+        }
+      ]
+    };
+    saleService.createSale.mockReturnValueOnce(of(createdWithItems));
+    saleService.updateSale.mockReturnValueOnce(of({ ...createdWithItems, customer_name: 'Cliente Editado' }));
+
     component.visible.set(true);
+    fixture.detectChanges();
     component.saleItems.set([sampleRow]);
 
     component.saveSale(false);
 
-    expect(saleService.createSale).toHaveBeenCalled();
+    expect(saleService.createSale).toHaveBeenCalledTimes(1);
+    expect(saleService.getSaleById).toHaveBeenCalledTimes(0);
     expect(component.visible()).toBe(true);
+    expect(component.mode()).toBe('edit');
+    expect(component.sale()).toEqual(createdWithItems);
+    expect(component.freshSale()).toEqual(createdWithItems);
+    expect(component.customerName()).toBe('Carlos Sanchez');
+    expect(component.originalSaleItemQuantities()).toEqual({ 'prod-1': 2 });
+    expect(component.originalSaleProducts().length).toBe(1);
+    expect(component.saleItems().length).toBe(1);
     expect(component.isDirty()).toBe(false);
+
+    // Segundo guardado consecutivo debe actualizar y NO volver a crear
+    component.customerName.set('Cliente Editado');
+    component.saveSale(false);
+
+    expect(saleService.createSale).toHaveBeenCalledTimes(1);
+    expect(saleService.updateSale).toHaveBeenCalledWith(
+      createdWithItems.id,
+      expect.objectContaining({ customer_name: 'Cliente Editado' })
+    );
   });
 
   it('should calculate cash change correctly and include amount_tendered and change_given in payload when paymentMethod is CASH', () => {

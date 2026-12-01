@@ -62,8 +62,8 @@ export class SaleDrawerComponent {
 
   // Two-way and inputs
   readonly visible = model<boolean>(false);
-  readonly sale = input<Sale | null>(null);
-  readonly mode = input<'create' | 'edit'>('create');
+  readonly sale = model<Sale | null>(null);
+  readonly mode = model<'create' | 'edit'>('create');
   readonly salesChannels = input<CatalogItem[]>([]);
   readonly paymentStatuses = input<CatalogItem[]>([]);
   readonly paymentMethods = input<CatalogItem[]>([]);
@@ -358,6 +358,10 @@ export class SaleDrawerComponent {
   }
 
   saveSale(closeAfterSave = true): void {
+    if (this.isSubmitting()) {
+      return;
+    }
+
     if (!this.isFormValid()) {
       this.messageService.add({
         severity: 'warn',
@@ -419,13 +423,19 @@ export class SaleDrawerComponent {
             summary: 'Venta Registrada',
             detail: `La venta #${created.sale_number} fue creada exitosamente.`
           });
-          this.saleSaved.emit(created);
-
           if (closeAfterSave) {
             this.visible.set(false);
+            this.saleSaved.emit(created);
           } else {
+            this.lastVisibleState = true;
+            this.lastOpenedSaleId = created.id;
             this.freshSale.set(created);
+            this.initForm(created);
+            this.itemsDirty.set(false);
             this.itemsTab()?.loadInitialProducts();
+            this.mode.set('edit');
+            this.sale.set(created);
+            this.saleSaved.emit(created);
           }
         },
         error: err => {
@@ -488,14 +498,17 @@ export class SaleDrawerComponent {
             summary: 'Venta Actualizada',
             detail: `La venta #${updated.sale_number} fue modificada correctamente.`
           });
-          this.saleSaved.emit(updated);
-
           if (closeAfterSave) {
             this.visible.set(false);
+            this.saleSaved.emit(updated);
           } else {
+            this.lastVisibleState = true;
+            this.lastOpenedSaleId = updated.id;
             this.freshSale.set(updated);
             this.initForm(updated);
             this.itemsTab()?.loadInitialProducts();
+            this.sale.set(updated);
+            this.saleSaved.emit(updated);
           }
         },
         error: err => {

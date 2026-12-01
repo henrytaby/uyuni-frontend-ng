@@ -110,17 +110,60 @@ describe('ProductMasterFormStore', () => {
       expect(store.priceValidation().isValid).toBe(false);
 
       store.officialPrice.set(100);
+      store.publishedPrice.set(120);
+      store.minimumPrice.set(80);
       expect(store.priceValidation().isValid).toBe(true);
     });
 
-    it('debe alertar con warning si el precio mínimo es mayor al precio publicado', () => {
+    it('debe invalidar si el precio mínimo es mayor al precio publicado o al precio oficial', () => {
       store.officialPrice.set(300);
       store.publishedPrice.set(200);
       store.minimumPrice.set(250); // Mínimo mayor a publicado
 
       const validation = store.priceValidation();
-      expect(validation.isValid).toBe(true);
-      expect(validation.warning).toBe('El precio mínimo protegido es mayor al precio publicado de venta');
+      expect(validation.isValid).toBe(false);
+      expect(validation.error).toBe('El precio publicado no puede ser menor al precio mínimo protegido (250 BOB)');
+
+      // Ahora precio publicado válido pero precio oficial menor al mínimo
+      store.publishedPrice.set(300);
+      store.officialPrice.set(220); // 220 < 250
+      const validationOfficial = store.priceValidation();
+      expect(validationOfficial.isValid).toBe(false);
+      expect(validationOfficial.error).toBe('El precio oficial no puede ser menor al precio mínimo protegido (250 BOB)');
+    });
+
+    it('debe validar que la categoría sea obligatoria', () => {
+      store.categoryId.set(null);
+      expect(store.categoryValidation().isValid).toBe(false);
+      expect(store.categoryValidation().error).toBe('La categoría es obligatoria');
+
+      store.categoryId.set('   ');
+      expect(store.categoryValidation().isValid).toBe(false);
+
+      store.categoryId.set('cat-1');
+      expect(store.categoryValidation().isValid).toBe(true);
+    });
+
+    it('debe validar que la descripción corta sea obligatoria y no exceda 1000 caracteres', () => {
+      store.description.set('');
+      expect(store.descriptionValidation().isValid).toBe(false);
+      expect(store.descriptionValidation().error).toBe('La descripción corta es obligatoria');
+
+      store.description.set('a'.repeat(1001));
+      expect(store.descriptionValidation().isValid).toBe(false);
+      expect(store.descriptionValidation().error).toBe('La descripción corta no puede superar los 1000 caracteres');
+
+      store.description.set('Descripción corta válida para catálogo');
+      expect(store.descriptionValidation().isValid).toBe(true);
+    });
+
+    it('debe validar que el precio publicado sea obligatorio y mayor a 0', () => {
+      store.publishedPrice.set(0);
+      expect(store.publishedPriceValidation().isValid).toBe(false);
+      expect(store.publishedPriceValidation().error).toBe('El precio publicado es obligatorio y debe ser mayor a 0');
+
+      store.publishedPrice.set(100);
+      expect(store.publishedPriceValidation().isValid).toBe(true);
     });
   });
 
@@ -164,6 +207,7 @@ describe('ProductMasterFormStore', () => {
       store.minimumPrice.set(100);
 
       const payload = store.buildCreatePayload();
+      expect('item_number' in payload).toBe(false);
       expect(payload.name).toBe('Nuevo Producto');
       expect(payload.official_price).toBe(150);
       expect(payload.published_price).toBe(120);

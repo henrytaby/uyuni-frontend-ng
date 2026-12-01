@@ -636,8 +636,8 @@
   <!-- Drawer de Lotes y Cajas -->
   <app-batch-drawer
     [(visible)]="drawerVisible"
-    [batch]="selectedBatch()"
-    [mode]="drawerMode()"
+    [(batch)]="selectedBatch"
+    [(mode)]="drawerMode"
     [investmentRounds]="investmentRounds()"
     [statuses]="statuses()"
     [financialStatuses]="financialStatuses()"

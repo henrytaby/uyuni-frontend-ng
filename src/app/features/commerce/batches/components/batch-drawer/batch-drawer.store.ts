@@ -342,6 +342,10 @@ export class BatchDrawerStore {
   }
 
   saveBatch(closeAfterSave = true): void {
+    if (this.isSubmitting()) {
+      return;
+    }
+
     if (!this.isFormValid()) {
       this.messageService.add({
         severity: 'warn',
@@ -389,9 +393,12 @@ export class BatchDrawerStore {
             detail: `La caja "${created.name}" fue registrada correctamente.`
           });
           if (!closeAfterSave) {
+            this.mode.set('edit');
+            this.batchInput.set(created);
             this.freshBatch.set(created);
             this.initForm(created);
             this.loadBatchProducts(created.id);
+            this.loadBatchMetrics(created.id);
           }
           this.callbacks.onSaved?.(created, closeAfterSave);
         },
@@ -445,6 +452,7 @@ export class BatchDrawerStore {
             detail: `La caja "${updated.name}" fue actualizada exitosamente.`
           });
           if (!closeAfterSave) {
+            this.batchInput.set(updated);
             this.freshBatch.set(updated);
             this.initForm(updated);
             this.loadBatchMetrics(updated.id);

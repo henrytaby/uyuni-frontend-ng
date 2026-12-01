@@ -192,9 +192,9 @@
   <!-- Drawer Lateral de Rondas -->
   <app-round-drawer
     [(visible)]="dialogVisible"
-    [round]="selectedRound()"
-    [mode]="dialogMode()"
-    (saved)="onRoundSaved()"
+    [(round)]="selectedRound"
+    [(mode)]="dialogMode"
+    (saved)="onRoundSaved($event)"
     (deleted)="onRoundDeleted()" />
 
 </div>

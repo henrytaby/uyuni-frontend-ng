@@ -82,8 +82,8 @@ export class ProductMasterDrawerComponent {
 
   // Two-way e Inputs
   readonly visible = model<boolean>(false);
-  readonly product = input<ProductMaster | null>(null);
-  readonly mode = input<'create' | 'edit'>('create');
+  readonly product = model<ProductMaster | null>(null);
+  readonly mode = model<'create' | 'edit'>('create');
   readonly initialTab = input<string>('0');
   readonly categories = input<CatalogItem[]>([]);
   readonly storageLocations = input<CatalogItem[]>([]);
@@ -187,6 +187,10 @@ export class ProductMasterDrawerComponent {
   }
 
   saveProduct(closeAfterSave = false): void {
+    if (this.store.isSubmitting()) {
+      return;
+    }
+
     if (!this.store.isFormValid()) {
       this.messageService.add({
         severity: 'warn',
@@ -211,15 +215,20 @@ export class ProductMasterDrawerComponent {
             summary: 'Ficha Creada',
             detail: `Ficha maestra #${created.item_number} "${created.name}" creada exitosamente.`
           });
-          this.productSaved.emit(created);
 
           if (closeAfterSave) {
             this.store.resetSnapshot();
             this.visible.set(false);
+            this.productSaved.emit(created);
           } else {
             // Permanece abierto y pasa automáticamente a modo edición para continuar o subir fotos
+            this.lastVisibleState = true;
+            this.lastOpenedProductId = created.id;
             this.store.initForm(created, 'edit');
             this.store.markClean();
+            this.mode.set('edit');
+            this.product.set(created);
+            this.productSaved.emit(created);
           }
         },
         error: err => {
@@ -260,6 +269,9 @@ export class ProductMasterDrawerComponent {
             this.visible.set(false);
           } else {
             // Actualiza el producto actual conservando la vista activa y mostrando "Todo guardado"
+            this.lastVisibleState = true;
+            this.lastOpenedProductId = updated.id;
+            this.product.set(updated);
             if (this.store.freshProduct()) {
               this.store.freshProduct.set(updated);
             } else {

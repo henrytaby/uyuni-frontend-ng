@@ -122,6 +122,7 @@
   <div [class.hidden]="isLoading() && productList().length === 0">
   <p-table [value]="productList()" [lazy]="true" (onLazyLoad)="loadData($event)" [paginator]="true" [rows]="rows()"
     [rowHover]="true" [first]="first()" [totalRecords]="totalRecords()" [loading]="isLoading()"
+    [sortField]="sortField()" [sortOrder]="sortOrder()"
     [showCurrentPageReport]="true" [rowsPerPageOptions]="[15, 20, 30, 50]" paginatorStyleClass="justify-content-end"
     currentPageReportTemplate="Mostrando {first} a {last} de {totalRecords} unidades" class="text-sm dense-table">
 
@@ -174,7 +175,15 @@
           </div>
         </th>
 
-        <!-- Col 7: Acciones -->
+        <!-- Col 7: Fecha de Creación -->
+        <th pSortableColumn="created_at" style="width: 8.5rem">
+          <div class="flex items-center gap-1.5 whitespace-nowrap">
+            <span>Creado</span>
+            <p-sortIcon field="created_at"></p-sortIcon>
+          </div>
+        </th>
+
+        <!-- Col 8: Acciones -->
         <th style="width: 3.2rem"></th>
       </tr>
     </ng-template>
@@ -380,7 +389,19 @@
           </div>
         </td>
 
-        <!-- Columna 7: Acciones -->
+        <!-- Columna 7: Fecha de Creación -->
+        <td class="vertical-align-middle whitespace-nowrap">
+          @if (prod.created_at) {
+          <div class="flex flex-col text-[11px] font-mono text-gray-500 dark:text-gray-400">
+            <span class="font-medium text-gray-900 dark:text-gray-200">{{ prod.created_at | date:'dd/MM/yyyy' }}</span>
+            <span>{{ prod.created_at | date:'HH:mm' }}</span>
+          </div>
+          } @else {
+          <span class="text-xs text-gray-400 italic">—</span>
+          }
+        </td>
+
+        <!-- Columna 8: Acciones -->
         <td class="text-center vertical-align-middle">
           <p-button icon="pi pi-pencil" [text]="true" [rounded]="true" size="small" severity="secondary"
             pTooltip="Editar Producto Físico" tooltipPosition="left" (click)="openEditProduct(prod)">
@@ -391,7 +412,7 @@
 
     <ng-template pTemplate="emptymessage">
       <tr>
-        <td colspan="7" class="text-center p-6 text-gray-500 dark:text-gray-400">
+        <td colspan="8" class="text-center p-6 text-gray-500 dark:text-gray-400">
           No se encontraron productos físicos con los criterios de búsqueda seleccionados.
         </td>
       </tr>
@@ -584,7 +605,7 @@
   }
 
   <!-- Slide-Over Drawer para Creación y Edición de Producto -->
-  <app-product-drawer [(visible)]="drawerVisible" [product]="selectedProduct()" [mode]="drawerMode()"
+  <app-product-drawer [(visible)]="drawerVisible" [(product)]="selectedProduct" [(mode)]="drawerMode"
     [masterProducts]="masterProducts()" [batches]="batches()" [statuses]="statuses()"
     (productSaved)="onProductSaved($event)" (productDeleted)="onProductDeleted($event)">
   </app-product-drawer>

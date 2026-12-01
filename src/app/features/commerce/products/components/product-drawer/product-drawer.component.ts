@@ -84,8 +84,8 @@ export class ProductDrawerComponent {
 
   // Two-way and inputs
   readonly visible = model<boolean>(false);
-  readonly product = input<Product | null>(null);
-  readonly mode = input<'create' | 'edit'>('create');
+  readonly product = model<Product | null>(null);
+  readonly mode = model<'create' | 'edit'>('create');
   readonly masterProducts = input<CatalogItem[]>([]);
   readonly batches = input<CatalogItem[]>([]);
   readonly statuses = input<CatalogItem[]>([]);
@@ -498,6 +498,10 @@ export class ProductDrawerComponent {
   }
 
   saveProduct(closeAfterSave = true): void {
+    if (this.isSubmitting()) {
+      return;
+    }
+
     if (!this.isFormValid()) {
       const errorMsg =
         this.masterProductValidation().error ||
@@ -545,12 +549,17 @@ export class ProductDrawerComponent {
             summary: 'Producto Registrado',
             detail: 'Producto físico registrado exitosamente en inventario.'
           });
-          this.productSaved.emit(created);
           if (closeAfterSave) {
             this.visible.set(false);
+            this.productSaved.emit(created);
           } else {
+            this.lastVisibleState = true;
+            this.lastOpenedProductId = created.id;
             this.freshProduct.set(created);
             this.initForm(created);
+            this.mode.set('edit');
+            this.product.set(created);
+            this.productSaved.emit(created);
           }
         },
         error: err => {
@@ -584,12 +593,16 @@ export class ProductDrawerComponent {
             summary: 'Producto Actualizado',
             detail: 'Existencia física actualizada exitosamente.'
           });
-          this.productSaved.emit(updated);
           if (closeAfterSave) {
             this.visible.set(false);
+            this.productSaved.emit(updated);
           } else {
+            this.lastVisibleState = true;
+            this.lastOpenedProductId = updated.id;
             this.freshProduct.set(updated);
             this.initForm(updated);
+            this.product.set(updated);
+            this.productSaved.emit(updated);
           }
         },
         error: err => {

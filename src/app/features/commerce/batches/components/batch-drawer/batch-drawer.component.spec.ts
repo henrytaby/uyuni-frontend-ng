@@ -357,7 +357,7 @@ describe('BatchDrawerComponent', () => {
       expect(component.visible()).toBe(false);
     });
 
-    it('should keep drawer open when saveBatch(false) is invoked', () => {
+    it('should keep drawer open, switch to edit mode, and update on subsequent save when saveBatch(false) is invoked', () => {
       const savedSpy = jest.spyOn(component.batchSaved, 'emit');
       component.visible.set(true);
       component.store.name.set('Caja para Continuar');
@@ -365,9 +365,21 @@ describe('BatchDrawerComponent', () => {
 
       component.store.saveBatch(false);
 
-      expect(batchService.createBatch).toHaveBeenCalled();
+      expect(batchService.createBatch).toHaveBeenCalledTimes(1);
       expect(savedSpy).toHaveBeenCalledWith(sampleBatch);
       expect(component.visible()).toBe(true);
+      expect(component.mode()).toBe('edit');
+      expect(component.batch()).toEqual(sampleBatch);
+
+      // Segundo guardado consecutivo debe actualizar y NO volver a crear
+      component.store.name.set('Caja Modificada');
+      component.store.saveBatch(false);
+
+      expect(batchService.createBatch).toHaveBeenCalledTimes(1);
+      expect(batchService.updateBatch).toHaveBeenCalledWith(
+        sampleBatch.id,
+        expect.objectContaining({ name: 'Caja Modificada' })
+      );
     });
 
     it('should reset dirty state when onDiscardChanges is called', () => {

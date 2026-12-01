@@ -143,6 +143,17 @@ describe('ProductListComponent', () => {
     expect(component.getStatusLabel('AVAILABLE')).toBe('Disponible');
   });
 
+  it('should default sort to created_at descending', () => {
+    fixture.detectChanges();
+    component.loadData({ first: 0, rows: 15 });
+
+    expect(component.sortField()).toBe('created_at');
+    expect(component.sortOrder()).toBe(-1);
+    expect(productService.loadProductPage).toHaveBeenCalledWith(
+      expect.objectContaining({ sort_by: 'created_at', sort_order: 'desc' })
+    );
+  });
+
   it('should handle paginator changes in cards view', () => {
     const loadSpy = jest.spyOn(component, 'loadData');
     component.onPaginatorChange({ first: 12, rows: 12 });

@@ -101,13 +101,7 @@ export class ProductMasterFormStore {
 
   // Validaciones
   readonly itemNumberValidation = computed<{ isValid: boolean; error: string | null }>(() => {
-    const val = this.itemNumber();
-    if (val === null || val === undefined || isNaN(val)) {
-      return { isValid: true, error: null };
-    }
-    if (val <= 0) {
-      return { isValid: false, error: 'El número debe ser un entero positivo mayor a cero' };
-    }
+    // En creación es auto-generado por el backend y en edición es inmutable
     return { isValid: true, error: null };
   });
 
@@ -122,36 +116,91 @@ export class ProductMasterFormStore {
     return { isValid: true, error: null };
   });
 
-  readonly priceValidation = computed<{ isValid: boolean; error: string | null; warning: string | null }>(() => {
+  readonly categoryValidation = computed<{ isValid: boolean; error: string | null }>(() => {
+    const val = this.categoryId();
+    if (!val || val.trim().length === 0) {
+      return { isValid: false, error: 'La categoría es obligatoria' };
+    }
+    return { isValid: true, error: null };
+  });
+
+  readonly descriptionValidation = computed<{ isValid: boolean; error: string | null }>(() => {
+    const val = this.description();
+    if (!val || val.trim().length === 0) {
+      return { isValid: false, error: 'La descripción corta es obligatoria' };
+    }
+    if (val.trim().length > 1000) {
+      return { isValid: false, error: 'La descripción corta no puede superar los 1000 caracteres' };
+    }
+    return { isValid: true, error: null };
+  });
+
+  readonly minimumPriceValidation = computed<{ isValid: boolean; error: string | null }>(() => {
+    const min = this.minimumPrice() ?? 0;
+    if (min < 0) {
+      return { isValid: false, error: 'El precio mínimo no puede ser negativo' };
+    }
+    return { isValid: true, error: null };
+  });
+
+  readonly publishedPriceValidation = computed<{ isValid: boolean; error: string | null }>(() => {
+    const published = this.publishedPrice() ?? 0;
+    const min = this.minimumPrice() ?? 0;
+
+    if (published <= 0) {
+      return { isValid: false, error: 'El precio publicado es obligatorio y debe ser mayor a 0' };
+    }
+    if (min > 0 && published < min) {
+      return {
+        isValid: false,
+        error: `El precio publicado no puede ser menor al precio mínimo protegido (${min} ${this.currency()})`
+      };
+    }
+    return { isValid: true, error: null };
+  });
+
+  readonly officialPriceValidation = computed<{ isValid: boolean; error: string | null }>(() => {
     const official = this.officialPrice() ?? 0;
     const min = this.minimumPrice() ?? 0;
-    const published = this.publishedPrice() ?? 0;
 
-    if (official < 0 || min < 0 || published < 0) {
-      return { isValid: false, error: 'Los precios no pueden ser negativos', warning: null };
+    if (official < 0) {
+      return { isValid: false, error: 'El precio oficial no puede ser negativo' };
     }
-
-    if (min > published && published > 0) {
+    if (official > 0 && min > 0 && official < min) {
       return {
-        isValid: true,
-        error: null,
-        warning: 'El precio mínimo protegido es mayor al precio publicado de venta'
+        isValid: false,
+        error: `El precio oficial no puede ser menor al precio mínimo protegido (${min} ${this.currency()})`
       };
     }
+    return { isValid: true, error: null };
+  });
 
-    if (min > official && official > 0) {
-      return {
-        isValid: true,
-        error: null,
-        warning: 'El precio mínimo protegido es mayor al precio oficial de lista'
-      };
+  readonly priceValidation = computed<{ isValid: boolean; error: string | null; warning: string | null }>(() => {
+    const minVal = this.minimumPriceValidation();
+    if (!minVal.isValid) {
+      return { isValid: false, error: minVal.error, warning: null };
+    }
+
+    const pubVal = this.publishedPriceValidation();
+    if (!pubVal.isValid) {
+      return { isValid: false, error: pubVal.error, warning: null };
+    }
+
+    const offVal = this.officialPriceValidation();
+    if (!offVal.isValid) {
+      return { isValid: false, error: offVal.error, warning: null };
     }
 
     return { isValid: true, error: null, warning: null };
   });
 
   readonly isFormValid = computed<boolean>(() => {
-    return this.itemNumberValidation().isValid && this.nameValidation().isValid && this.priceValidation().isValid;
+    return (
+      this.nameValidation().isValid &&
+      this.categoryValidation().isValid &&
+      this.descriptionValidation().isValid &&
+      this.priceValidation().isValid
+    );
   });
 
   // Métricas de Stock Físico Consolidado
@@ -279,11 +328,9 @@ export class ProductMasterFormStore {
   }
 
   buildCreatePayload(): ProductMasterCreatePayload {
-    const num = this.itemNumber();
     const codeValue = this.code().trim() ? this.code().trim() : null;
 
     return {
-      item_number: num && num > 0 ? num : null,
       code: codeValue,
       name: this.name().trim(),
       description: this.description().trim() || null,

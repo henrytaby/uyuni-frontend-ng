@@ -417,7 +417,7 @@
     (filterApplied)="onFilterApplied($event)" (filterCleared)="onFilterCleared()" />
 
   <!-- Drawer de Creación y Edición de Ventas -->
-  <app-sale-drawer [(visible)]="drawerVisible" [sale]="selectedSale()" [mode]="drawerMode()"
+  <app-sale-drawer [(visible)]="drawerVisible" [(sale)]="selectedSale" [(mode)]="drawerMode"
     [salesChannels]="salesChannels()" [paymentStatuses]="paymentStatuses()" [paymentMethods]="paymentMethods()"
     [deliveryModalities]="deliveryModalities()" [deliveryPaidBy]="deliveryPaidBy()"
     [deliveryStatuses]="deliveryStatuses()" (saleSaved)="onSaleSaved($event)" (saleDeleted)="onSaleDeleted($event)" />

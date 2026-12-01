@@ -91,6 +91,8 @@ export class ProductListComponent implements OnInit {
   readonly totalRecords = signal<number>(0);
   readonly isLoading = signal<boolean>(false);
   readonly first = signal<number>(0);
+  readonly sortField = signal<string>('created_at');
+  readonly sortOrder = signal<number>(-1);
   readonly rows = signal<number>(
     (typeof localStorage !== 'undefined' &&
       localStorage.getItem('uyuni_prod_view_mode') === 'cards')
@@ -212,6 +214,8 @@ export class ProductListComponent implements OnInit {
 
   onProductSaved(saved: Product): void {
     this.logger.info('Physical product saved, reloading table', { id: saved.id }, 'ProductListComponent');
+    this.selectedProduct.set(saved);
+    this.drawerMode.set('edit');
     this.loadData({ first: this.first(), rows: this.rows() });
   }
 
@@ -280,9 +284,14 @@ export class ProductListComponent implements OnInit {
     let sortField: string | undefined;
     let sortOrder: number | undefined;
 
-    if ('sortField' in event) {
-      sortField = event.sortField?.toString();
-      sortOrder = event.sortOrder ?? undefined;
+    if ('sortField' in event && event.sortField) {
+      sortField = event.sortField.toString();
+      sortOrder = event.sortOrder ?? -1;
+      this.sortField.set(sortField);
+      this.sortOrder.set(sortOrder);
+    } else {
+      sortField = this.sortField();
+      sortOrder = this.sortOrder();
     }
 
     const params = this.filterService.buildParams(

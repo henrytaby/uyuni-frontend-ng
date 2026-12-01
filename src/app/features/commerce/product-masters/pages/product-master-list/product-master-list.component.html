@@ -665,7 +665,7 @@
   }
 
   <!-- Slide-Over Drawer para Creación y Edición -->
-  <app-product-master-drawer [(visible)]="drawerVisible" [product]="selectedProduct()" [mode]="drawerMode()"
+  <app-product-master-drawer [(visible)]="drawerVisible" [(product)]="selectedProduct" [(mode)]="drawerMode"
     [initialTab]="drawerInitialTab()" [categories]="categories()" [storageLocations]="storageLocations()"
     (productSaved)="onProductSaved($event)" (productDeleted)="onProductDeleted($event)"
     (coverImageChanged)="onCoverImageChanged($event)" (videoLinksChanged)="onVideoLinksChanged($event)">

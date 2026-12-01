@@ -137,7 +137,9 @@ export class RoundListComponent implements OnInit {
     this.dialogVisible.set(true);
   }
 
-  onRoundSaved(): void {
+  onRoundSaved(saved: CommerceRound): void {
+    this.selectedRound.set(saved);
+    this.dialogMode.set('edit');
     this.fetchRounds();
   }
 

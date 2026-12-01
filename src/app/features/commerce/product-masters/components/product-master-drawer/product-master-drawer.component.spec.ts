@@ -134,6 +134,10 @@ describe('ProductMasterDrawerComponent', () => {
     component.visible.set(true);
     component.store.initForm(null, 'create');
     component.store.name.set('Nuevo Producto');
+    component.store.categoryId.set('cat-1');
+    component.store.description.set('Descripción corta para catálogo');
+    component.store.publishedPrice.set(150);
+    component.store.minimumPrice.set(100);
     const savedSpy = jest.spyOn(component.productSaved, 'emit');
 
     component.saveProduct(true);
@@ -147,13 +151,29 @@ describe('ProductMasterDrawerComponent', () => {
     component.visible.set(true);
     component.store.initForm(null, 'create');
     component.store.name.set('Nuevo Producto');
+    component.store.categoryId.set('cat-1');
+    component.store.description.set('Descripción corta para catálogo');
+    component.store.publishedPrice.set(150);
+    component.store.minimumPrice.set(100);
 
     component.saveProduct(false);
 
-    expect(productMasterService.createProductMaster).toHaveBeenCalled();
+    expect(productMasterService.createProductMaster).toHaveBeenCalledTimes(1);
     expect(component.visible()).toBe(true);
     expect(component.store.mode()).toBe('edit');
+    expect(component.mode()).toBe('edit');
+    expect(component.product()).toEqual(sampleProduct);
     expect(component.store.isDirty()).toBe(false);
+
+    // Si se vuelve a presionar Guardar, debe actualizar (updateProductMaster) y NO volver a crear
+    component.store.name.set('Nuevo Producto Modificado');
+    component.saveProduct(false);
+
+    expect(productMasterService.createProductMaster).toHaveBeenCalledTimes(1); // No vuelve a crear
+    expect(productMasterService.updateProductMaster).toHaveBeenCalledWith(
+      sampleProduct.id,
+      expect.objectContaining({ name: 'Nuevo Producto Modificado' })
+    );
   });
 
   it('should update product when saveProduct(true) is called in edit mode', () => {

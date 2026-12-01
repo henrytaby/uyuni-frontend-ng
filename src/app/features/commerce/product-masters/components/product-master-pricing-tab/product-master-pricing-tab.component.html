@@ -98,15 +98,19 @@
           mode="currency"
           currency="BOB"
           locale="es-BO"
+          [min]="store.minimumPrice() > 0 ? store.minimumPrice() : 0"
           [minFractionDigits]="2"
           class="w-full">
         </p-inputnumber>
         <span class="text-xs text-gray-400 block mt-0.5">Precio de referencia comercial</span>
+        @if (!store.officialPriceValidation().isValid) {
+          <span class="block text-xs text-red-500 mt-1 m-0">{{ store.officialPriceValidation().error }}</span>
+        }
       </div>
 
       <div>
         <label for="pm_published_price" class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">
-          Precio Publicado (Marketplace)
+          Precio Publicado (Marketplace) <span class="text-red-500">*</span>
         </label>
         <p-inputnumber
           inputId="pm_published_price"
@@ -115,10 +119,14 @@
           mode="currency"
           currency="BOB"
           locale="es-BO"
+          [min]="store.minimumPrice() > 0 ? store.minimumPrice() : 0"
           [minFractionDigits]="2"
           class="w-full">
         </p-inputnumber>
         <span class="text-xs text-gray-400 block mt-0.5">Mostrado en artes y redes</span>
+        @if (!store.publishedPriceValidation().isValid) {
+          <span class="block text-xs text-red-500 mt-1 m-0">{{ store.publishedPriceValidation().error }}</span>
+        }
       </div>
 
       <div>
@@ -132,15 +140,24 @@
           mode="currency"
           currency="BOB"
           locale="es-BO"
+          [min]="0"
           [minFractionDigits]="2"
           class="w-full">
         </p-inputnumber>
         <span class="text-xs text-red-500 font-medium block mt-0.5">Límite infranqueable</span>
+        @if (!store.minimumPriceValidation().isValid) {
+          <span class="block text-xs text-red-500 mt-1 m-0">{{ store.minimumPriceValidation().error }}</span>
+        }
       </div>
     </div>
 
-    <!-- Advertencia si precio mínimo > oficial o publicado -->
-    @if (store.priceValidation().warning) {
+    <!-- Error o Advertencia de Precios -->
+    @if (store.priceValidation().error) {
+      <div class="p-2.5 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-800 rounded-md text-xs text-red-700 dark:text-red-300 flex items-center gap-2">
+        <svg lucideCircleAlert size="14" class="shrink-0"></svg>
+        <span>{{ store.priceValidation().error }}</span>
+      </div>
+    } @else if (store.priceValidation().warning) {
       <div class="p-2.5 bg-yellow-50 dark:bg-yellow-950/30 border border-yellow-200 dark:border-yellow-800 rounded-md text-xs text-yellow-800 dark:text-yellow-300 flex items-center gap-2">
         <svg lucideCircleAlert size="14" class="shrink-0"></svg>
         <span>{{ store.priceValidation().warning }}</span>

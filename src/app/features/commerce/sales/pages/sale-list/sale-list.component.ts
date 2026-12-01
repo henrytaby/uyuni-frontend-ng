@@ -308,6 +308,8 @@ export class SaleListComponent implements OnInit {
 
   onSaleSaved(sale: Sale): void {
     this.logger.info('Sale saved successfully', { id: sale.id, sale_number: sale.sale_number }, 'SaleListComponent');
+    this.selectedSale.set(sale);
+    this.drawerMode.set('edit');
     this.fetchData(this.searchValue());
   }
 

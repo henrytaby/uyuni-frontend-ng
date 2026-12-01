@@ -66,8 +66,8 @@ export class BatchDrawerComponent {
 
   // Two-way and inputs
   readonly visible = model<boolean>(false);
-  readonly batch = input<Batch | null>(null);
-  readonly mode = input<'create' | 'edit'>('create');
+  readonly batch = model<Batch | null>(null);
+  readonly mode = model<'create' | 'edit'>('create');
   readonly investmentRounds = input<CatalogItem[]>([]);
   readonly statuses = input<CatalogItem[]>([]);
   readonly financialStatuses = input<CatalogItem[]>([]);
@@ -83,9 +83,15 @@ export class BatchDrawerComponent {
   constructor() {
     this.store.registerCallbacks({
       onSaved: (savedBatch, closeAfterSave) => {
-        this.batchSaved.emit(savedBatch);
         if (closeAfterSave) {
+          this.batchSaved.emit(savedBatch);
           this.visible.set(false);
+        } else {
+          this.lastVisibleState = true;
+          this.lastOpenedBatchId = savedBatch.id;
+          this.mode.set('edit');
+          this.batch.set(savedBatch);
+          this.batchSaved.emit(savedBatch);
         }
       },
       onDeleted: batchId => {

@@ -127,7 +127,7 @@ describe('RoundDrawerComponent', () => {
     expect(component.visible()).toBe(false);
   });
 
-  it('should create round and stay open when saveRound(false) is called', () => {
+  it('should create round, stay open, switch to edit mode, and update on subsequent save when saveRound(false) is called', () => {
     component.visible.set(true);
     fixture.detectChanges();
 
@@ -135,9 +135,21 @@ describe('RoundDrawerComponent', () => {
 
     component.saveRound(false);
 
-    expect(roundService.createRound).toHaveBeenCalled();
+    expect(roundService.createRound).toHaveBeenCalledTimes(1);
     expect(component.visible()).toBe(true);
+    expect(component.mode()).toBe('edit');
+    expect(component.round()).toEqual(sampleRound);
     expect(component.isDirty()).toBe(false);
+
+    // Segundo guardado consecutivo debe actualizar y NO volver a crear
+    component.name.set('Ronda Apertura Editada');
+    component.saveRound(false);
+
+    expect(roundService.createRound).toHaveBeenCalledTimes(1);
+    expect(roundService.updateRound).toHaveBeenCalledWith(
+      sampleRound.id,
+      expect.objectContaining({ name: 'Ronda Apertura Editada' })
+    );
   });
 
   it('should update round when in edit mode', () => {
