@@ -28,6 +28,7 @@ import { LoggerService } from '@core/services/logger.service';
 
 import { FormDrawerComponent } from '@shared/components/form-drawer/form-drawer.component';
 import { CloudinaryUrlPipe } from '@shared/pipe/cloudinary-url.pipe';
+import { extractApiErrorMessage } from '@shared/utils/api-error.utils';
 import { buildWhatsAppProductMessage, shareOnWhatsApp } from '@shared/utils/video-embed.utils';
 
 import { ProductMaster, ProductMasterExternalLink } from '../../models/product-master.model';
@@ -235,7 +236,7 @@ export class ProductMasterDrawerComponent {
           this.store.isSubmitting.set(false);
           this.savingAction.set(null);
           this.logger.error('Error creating product master', err, 'ProductMasterDrawerComponent');
-          const detail = err?.error?.detail || 'No se pudo crear la ficha maestra.';
+          const detail = extractApiErrorMessage(err, 'No se pudo crear la ficha maestra.');
           this.messageService.add({
             severity: 'error',
             summary: 'Error al Crear',
@@ -283,7 +284,10 @@ export class ProductMasterDrawerComponent {
           this.store.isSubmitting.set(false);
           this.savingAction.set(null);
           this.logger.error('Error updating product master', err, 'ProductMasterDrawerComponent');
-          const detail = err?.error?.detail || 'Ocurrió un error al actualizar la ficha maestra.';
+          const detail = extractApiErrorMessage(
+            err,
+            'Ocurrió un error al actualizar la ficha maestra.'
+          );
           this.messageService.add({
             severity: 'error',
             summary: 'Error al Guardar',
@@ -313,7 +317,7 @@ export class ProductMasterDrawerComponent {
       error: err => {
         this.store.isSubmitting.set(false);
         this.logger.error('Error deleting product master', err, 'ProductMasterDrawerComponent');
-        const detail = err?.error?.detail || 'No se pudo eliminar la ficha maestra.';
+        const detail = extractApiErrorMessage(err, 'No se pudo eliminar la ficha maestra.');
         this.messageService.add({
           severity: 'error',
           summary: 'Error al Eliminar',

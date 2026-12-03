@@ -34,6 +34,8 @@ import {
 
 import { LoggerService } from '@core/services/logger.service';
 
+import { extractApiErrorMessage } from '@shared/utils/api-error.utils';
+
 import { ProductMasterService } from '@features/commerce/product-masters/services/product-master.service';
 
 import {
@@ -218,7 +220,10 @@ export class CommerceAssistantDrawerComponent implements OnInit {
         error: err => {
           this.logger.error('Error from AI Assistant', err, 'CommerceAssistantDrawerComponent');
 
-          const errorDetail = err?.error?.detail || 'No se pudo contactar al asistente. Verifique la conexión o claves de API.';
+          const errorDetail = extractApiErrorMessage(
+            err,
+            'No se pudo contactar al asistente. Verifique la conexión o claves de API.'
+          );
 
           const errorMsg: ChatMessage = {
             id: `err-${Date.now()}`,

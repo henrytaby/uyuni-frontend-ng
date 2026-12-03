@@ -18,6 +18,7 @@ import { LucideCoins, LucideTrendingUp } from '@lucide/angular';
 import { LoggerService } from '@core/services/logger.service';
 
 import { FormDrawerComponent } from '@shared/components/form-drawer/form-drawer.component';
+import { extractApiErrorMessage } from '@shared/utils/api-error.utils';
 
 import {
   CommerceRound,
@@ -234,7 +235,7 @@ export class RoundDrawerComponent {
           this.messageService.add({
             severity: 'error',
             summary: 'Error al Crear',
-            detail: err?.error?.detail || 'No se pudo crear la ronda de inversión.'
+            detail: extractApiErrorMessage(err, 'No se pudo crear la ronda de inversión.')
           });
         }
       });
@@ -280,7 +281,7 @@ export class RoundDrawerComponent {
           this.messageService.add({
             severity: 'error',
             summary: 'Error al Actualizar',
-            detail: err?.error?.detail || 'No se pudo actualizar la ronda.'
+            detail: extractApiErrorMessage(err, 'No se pudo actualizar la ronda.')
           });
         }
       });
@@ -318,7 +319,7 @@ export class RoundDrawerComponent {
       error: err => {
         this.isSubmitting.set(false);
         this.logger.error('Error deleting round', err, 'RoundDrawerComponent');
-        const detail = err?.error?.detail || 'No se pudo eliminar la ronda de inversión.';
+        const detail = extractApiErrorMessage(err, 'No se pudo eliminar la ronda de inversión.');
         this.messageService.add({
           severity: 'error',
           summary: 'No se puede eliminar la Ronda',
@@ -353,7 +354,7 @@ export class RoundDrawerComponent {
         this.messageService.add({
           severity: 'error',
           summary: 'Error al Recalcular',
-          detail: err?.error?.detail || 'No se pudo recalcular el punto de equilibrio.'
+          detail: extractApiErrorMessage(err, 'No se pudo recalcular el punto de equilibrio.')
         });
       }
     });

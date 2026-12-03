@@ -61,6 +61,14 @@ describe('SaleItemsTabComponent', () => {
     messageService = TestBed.inject(MessageService);
   });
 
+  it('should treat delivery paid by customer case-insensitively', () => {
+    fixture.componentRef.setInput('deliveryCostPaidBy', ' customer ');
+    expect(component.isCustomerPaidDelivery()).toBe(true);
+
+    fixture.componentRef.setInput('deliveryCostPaidBy', 'STORE');
+    expect(component.isCustomerPaidDelivery()).toBe(false);
+  });
+
   it('should add product to sale items and emit itemsChanged', () => {
     const itemsChangedSpy = jest.spyOn(component.itemsChanged, 'emit');
     fixture.componentRef.setInput('availableProductsInput', sampleProducts);

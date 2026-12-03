@@ -21,6 +21,8 @@ import { ToggleSwitch } from 'primeng/toggleswitch';
 
 import { LoggerService } from '@core/services/logger.service';
 
+import { extractApiErrorMessage } from '@shared/utils/api-error.utils';
+
 import {
   ChannelCreatePayload,
   ChannelUpdatePayload,
@@ -118,7 +120,7 @@ export class ChannelDialogComponent {
           this.messageService.add({
             severity: 'error',
             summary: 'Error al Crear',
-            detail: err?.error?.detail || 'No se pudo crear el canal de venta.'
+            detail: extractApiErrorMessage(err, 'No se pudo crear el canal de venta.')
           });
         }
       });
@@ -153,7 +155,7 @@ export class ChannelDialogComponent {
           this.messageService.add({
             severity: 'error',
             summary: 'Error al Actualizar',
-            detail: err?.error?.detail || 'No se pudo actualizar el canal.'
+            detail: extractApiErrorMessage(err, 'No se pudo actualizar el canal.')
           });
         }
       });

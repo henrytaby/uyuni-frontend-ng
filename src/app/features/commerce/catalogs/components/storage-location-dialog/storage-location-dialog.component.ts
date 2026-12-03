@@ -23,6 +23,8 @@ import { ToggleSwitch } from 'primeng/toggleswitch';
 import { CatalogItem } from '@core/models/catalog.model';
 import { LoggerService } from '@core/services/logger.service';
 
+import { extractApiErrorMessage } from '@shared/utils/api-error.utils';
+
 import {
   DEFAULT_STORAGE_LOCATION_TYPE_OPTIONS,
   StorageLocation,
@@ -141,7 +143,7 @@ export class StorageLocationDialogComponent {
           this.messageService.add({
             severity: 'error',
             summary: 'Error al Crear',
-            detail: err?.error?.detail || 'No se pudo crear la ubicación física.'
+            detail: extractApiErrorMessage(err, 'No se pudo crear la ubicación física.')
           });
         }
       });
@@ -178,7 +180,7 @@ export class StorageLocationDialogComponent {
           this.messageService.add({
             severity: 'error',
             summary: 'Error al Actualizar',
-            detail: err?.error?.detail || 'No se pudo actualizar la ubicación física.'
+            detail: extractApiErrorMessage(err, 'No se pudo actualizar la ubicación física.')
           });
         }
       });

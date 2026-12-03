@@ -16,9 +16,11 @@
       inputId="prod_master"
       [options]="masterProducts()"
       [ngModel]="masterProductId()"
-      (ngModelChange)="masterProductChange.emit($event)"
+      (ngModelChange)="masterProductChange.emit($event); touch('master')"
       optionLabel="label"
       optionValue="value"
+      [invalid]="showError('master', masterProductValidation())"
+      [attr.aria-describedby]="showError('master', masterProductValidation()) ? 'prod_master_error' : null"
       placeholder="Seleccione la Ficha Maestra (# Ítem, Nombre)"
       [filter]="true"
       filterPlaceholder="Buscar por # o nombre..."
@@ -69,8 +71,8 @@
         </div>
       </ng-template>
     </p-select>
-    @if (!masterProductValidation().isValid) {
-      <span class="block text-xs text-red-500 mt-1 m-0">{{ masterProductValidation().error }}</span>
+    @if (showError('master', masterProductValidation())) {
+      <span role="alert" id="prod_master_error" class="block text-xs text-red-500 mt-1 m-0">{{ masterProductValidation().error }}</span>
     }
   </div>
 
@@ -102,17 +104,18 @@
   <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
     <div>
       <label for="prod_batch" class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">
-        Caja o Lote Asociado
+        Caja o Lote Asociado <span class="text-red-500">*</span>
       </label>
       <p-select
         inputId="prod_batch"
         [options]="batches()"
         [ngModel]="batchId()"
-        (ngModelChange)="batchChange.emit($event)"
+        (ngModelChange)="batchChange.emit($event); touch('batch')"
         optionLabel="label"
         optionValue="value"
-        placeholder="Sin lote (Compra Directa)"
-        [showClear]="true"
+        [invalid]="showError('batch', batchValidation())"
+        [attr.aria-describedby]="showError('batch', batchValidation()) ? 'prod_batch_error' : null"
+        placeholder="Seleccione una Caja o Lote"
         [filter]="true"
         filterPlaceholder="Buscar caja..."
         panelStyleClass="product-master-select-panel"
@@ -120,7 +123,9 @@
         appendTo="body"
         class="w-full text-xs">
       </p-select>
-      @if (selectedBatch()) {
+      @if (showError('batch', batchValidation())) {
+        <span role="alert" id="prod_batch_error" class="block text-xs text-red-500 mt-1 m-0">{{ batchValidation().error }}</span>
+      } @else if (selectedBatch()) {
         <span class="block text-[11px] text-gray-500 dark:text-gray-400 mt-0.5 m-0 font-mono">
           Método: {{ costingMethod() === 'WEIGHTED_RETAIL' ? 'Amazon (Ponderado)' : (costingMethod() === 'FLAT_AVERAGE' ? 'Promedio Plano' : 'Bazar / Reventa por Ítem') }}
         </span>

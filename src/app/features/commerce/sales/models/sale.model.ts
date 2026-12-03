@@ -150,3 +150,24 @@ export interface AvailableProductForSale {
   currency: string;
   image_url?: string | null;
 }
+
+function normalizeDeliveryPaidBy(paidBy?: string | null): string {
+  return (paidBy ?? '').trim().toUpperCase();
+}
+
+/**
+ * Determina si la opción de "Flete Pagado Por" corresponde a envío sin costo.
+ * Solo el valor explícito `FREE` exime el flete; cualquier valor desconocido
+ * o vacío se trata como "no gratuito" (fail-safe) para no registrar costo 0.
+ */
+export function isDeliveryPaidByFree(paidBy?: string | null): boolean {
+  return normalizeDeliveryPaidBy(paidBy) === 'FREE';
+}
+
+/**
+ * Determina si el flete lo paga el cliente (`CUSTOMER`), normalizando
+ * mayúsculas y espacios para que UI y validaciones coincidan.
+ */
+export function isDeliveryPaidByCustomer(paidBy?: string | null): boolean {
+  return normalizeDeliveryPaidBy(paidBy) === 'CUSTOMER';
+}

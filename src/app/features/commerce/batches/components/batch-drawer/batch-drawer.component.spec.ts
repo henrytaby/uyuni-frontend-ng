@@ -151,21 +151,46 @@ describe('BatchDrawerComponent', () => {
       expect(component.store.costingMethodOptions[2].value).toBe('FLAT_AVERAGE');
     });
 
-    it('should allow code to be optional', () => {
+    it('should allow code and purchaseDate to be optional when required fields are provided', () => {
       component.store.code.set('');
       component.store.name.set('Caja Sin Código Previo');
+      component.store.investmentRoundId.set('01a1b8dc-ddb0-71f4-bbec-6966db663300');
+      component.store.purchaseDate.set(null);
       component.store.purchasePrice.set(100);
       component.store.freightCost.set(20);
 
       expect(component.store.codeValidation().isValid).toBe(true);
       expect(component.store.nameValidation().isValid).toBe(true);
+      expect(component.store.investmentRoundValidation().isValid).toBe(true);
       expect(component.store.isFormValid()).toBe(true);
+    });
+
+    it('should require investmentRoundId', () => {
+      component.store.name.set('Caja Incompleta');
+      component.store.investmentRoundId.set(null);
+      component.store.purchaseDate.set(null);
+
+      expect(component.store.investmentRoundValidation().isValid).toBe(false);
+      expect(component.store.investmentRoundValidation().error).toBe(
+        'La ronda de inversión es obligatoria.'
+      );
+      expect(component.store.isFormValid()).toBe(false);
+
+      const messageSpy = jest.spyOn(messageService, 'add');
+      component.store.saveBatch();
+
+      expect(batchService.createBatch).not.toHaveBeenCalled();
+      expect(messageSpy).toHaveBeenCalledWith(
+        expect.objectContaining({ severity: 'warn', summary: 'Formulario Incompleto' })
+      );
     });
 
     it('should send code as null when empty during create', () => {
       const messageSpy = jest.spyOn(messageService, 'add');
       component.store.code.set('   ');
       component.store.name.set('Nueva Caja');
+      component.store.investmentRoundId.set('01a1b8dc-ddb0-71f4-bbec-6966db663300');
+      component.store.purchaseDate.set(new Date(2026, 7, 15));
       component.store.purchasePrice.set(500);
 
       component.store.saveBatch();
@@ -174,6 +199,8 @@ describe('BatchDrawerComponent', () => {
         expect.objectContaining({
           code: null,
           name: 'Nueva Caja',
+          investment_round_id: '01a1b8dc-ddb0-71f4-bbec-6966db663300',
+          purchase_date: '2026-08-15',
           costing_method: 'WEIGHTED_RETAIL'
         })
       );
@@ -185,6 +212,7 @@ describe('BatchDrawerComponent', () => {
     it('should format purchaseDate properly using datepicker Date object', () => {
       component.store.code.set('CAJA-10');
       component.store.name.set('Caja Con Fecha');
+      component.store.investmentRoundId.set('01a1b8dc-ddb0-71f4-bbec-6966db663300');
       component.store.purchaseDate.set(new Date(2026, 7, 15)); // 15 de Agosto de 2026
 
       component.store.saveBatch();
@@ -235,6 +263,8 @@ describe('BatchDrawerComponent', () => {
       expect(component.store.currency()).toBe('BOB');
 
       component.store.name.set('Caja Sin Selector Moneda');
+      component.store.investmentRoundId.set('01a1b8dc-ddb0-71f4-bbec-6966db663300');
+      component.store.purchaseDate.set(new Date(2026, 7, 15));
       component.store.purchasePrice.set(500);
       component.store.saveBatch(true);
 
@@ -348,6 +378,8 @@ describe('BatchDrawerComponent', () => {
       const savedSpy = jest.spyOn(component.batchSaved, 'emit');
       component.visible.set(true);
       component.store.name.set('Caja para Salir');
+      component.store.investmentRoundId.set('01a1b8dc-ddb0-71f4-bbec-6966db663300');
+      component.store.purchaseDate.set(new Date(2026, 7, 15));
       component.store.purchasePrice.set(200);
 
       component.store.saveBatch(true);
@@ -361,6 +393,8 @@ describe('BatchDrawerComponent', () => {
       const savedSpy = jest.spyOn(component.batchSaved, 'emit');
       component.visible.set(true);
       component.store.name.set('Caja para Continuar');
+      component.store.investmentRoundId.set('01a1b8dc-ddb0-71f4-bbec-6966db663300');
+      component.store.purchaseDate.set(new Date(2026, 7, 15));
       component.store.purchasePrice.set(300);
 
       component.store.saveBatch(false);
@@ -384,6 +418,16 @@ describe('BatchDrawerComponent', () => {
 
     it('should reset dirty state when onDiscardChanges is called', () => {
       component.store.name.set('Nombre Modificado');
+      expect(component.store.isDirty()).toBe(true);
+
+      component.store.onDiscardChanges();
+      expect(component.store.isDirty()).toBe(false);
+    });
+
+    it('should mark form as dirty in create mode when purchaseDate is set', () => {
+      expect(component.store.isDirty()).toBe(false);
+
+      component.store.purchaseDate.set(new Date(2026, 7, 15));
       expect(component.store.isDirty()).toBe(true);
 
       component.store.onDiscardChanges();

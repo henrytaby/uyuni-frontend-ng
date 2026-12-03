@@ -33,7 +33,11 @@ import {
 import { CatalogItem } from '@core/models/catalog.model';
 import { LoggerService } from '@core/services/logger.service';
 
-import { AvailableProductForSale, LocalSaleItemRow } from '../../models/sale.model';
+import {
+  AvailableProductForSale,
+  isDeliveryPaidByCustomer,
+  LocalSaleItemRow
+} from '../../models/sale.model';
 import { SaleService } from '../../services/sale.service';
 
 @Component({
@@ -72,6 +76,9 @@ export class SaleItemsTabComponent implements OnInit {
   readonly paymentMethods = input<CatalogItem[]>([]);
   readonly deliveryCost = input<number>(0);
   readonly deliveryCostPaidBy = input<string>('FREE');
+  readonly isCustomerPaidDelivery = computed<boolean>(() =>
+    isDeliveryPaidByCustomer(this.deliveryCostPaidBy())
+  );
   readonly effectiveTotalCollected = input<number>(0);
   readonly calculatedChange = input<number>(0);
   readonly paymentMethodLabel = input<string>('');

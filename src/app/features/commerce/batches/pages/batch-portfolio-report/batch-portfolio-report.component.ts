@@ -38,6 +38,7 @@ import { CatalogItem } from '@core/models/catalog.model';
 import { LoggerService } from '@core/services/logger.service';
 
 import { DataSkeletonComponent } from '@shared/components/ui/data-skeleton/data-skeleton.component';
+import { extractApiErrorMessage } from '@shared/utils/api-error.utils';
 
 import { BatchDrawerComponent } from '../../components/batch-drawer/batch-drawer.component';
 import { BatchPortfolioGuideDrawerComponent } from '../../components/batch-portfolio-guide-drawer/batch-portfolio-guide-drawer.component';
@@ -191,7 +192,9 @@ export class BatchPortfolioReportComponent implements OnInit {
       },
       error: err => {
         this.logger.error('Error fetching portfolio metrics report', err, 'BatchPortfolioReportComponent');
-        this.errorMessage.set(err?.error?.detail || 'No se pudo cargar el reporte financiero del portafolio.');
+        this.errorMessage.set(
+          extractApiErrorMessage(err, 'No se pudo cargar el reporte financiero del portafolio.')
+        );
         this.isLoading.set(false);
       }
     });

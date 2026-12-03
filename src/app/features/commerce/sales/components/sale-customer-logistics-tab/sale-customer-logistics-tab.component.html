@@ -19,10 +19,11 @@
           type="text"
           class="w-full text-xs"
           placeholder="Ej: Gonzalo Morales, Cliente Casual"
+          [attr.aria-describedby]="showError('customer', customerValidation()) ? 'sale_customer_error' : null"
           [ngModel]="customerName()"
-          (ngModelChange)="customerName.set($event); emitDirty()" />
-        @if (!customerValidation().isValid) {
-          <span class="block text-xs text-red-500 mt-1">{{ customerValidation().error }}</span>
+          (ngModelChange)="customerName.set($event); touch('customer'); emitDirty()" />
+        @if (showError('customer', customerValidation())) {
+          <span role="alert" id="sale_customer_error" class="block text-xs text-red-500 mt-1">{{ customerValidation().error }}</span>
         }
       </div>
 
@@ -45,38 +46,47 @@
     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
       <div>
         <label for="sale_channel" class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">
-          Canal de Venta
+          Canal de Venta <span class="text-red-500">*</span>
         </label>
         <p-select
           inputId="sale_channel"
           [options]="salesChannels()"
           [ngModel]="channelId()"
-          (ngModelChange)="channelId.set($event); emitDirty()"
+          (ngModelChange)="channelId.set($event); touch('channel'); emitDirty()"
           optionLabel="label"
           optionValue="value"
+          [invalid]="showError('channel', channelValidation())"
+          [attr.aria-describedby]="showError('channel', channelValidation()) ? 'sale_channel_error' : null"
           placeholder="Seleccione Canal de Venta"
           class="w-full text-xs" />
+        @if (showError('channel', channelValidation())) {
+          <span role="alert" id="sale_channel_error" class="block text-xs text-red-500 mt-1">{{ channelValidation().error }}</span>
+        }
       </div>
 
       <div>
         <label for="sale_date_input" class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">
-          Fecha y Hora de la Transacción
+          Fecha y Hora de la Transacción <span class="text-red-500">*</span>
         </label>
         <p-datepicker
           inputId="sale_date_input"
           [ngModel]="saleDate()"
-          (ngModelChange)="saleDate.set($event); emitDirty()"
+          (ngModelChange)="saleDate.set($event); touch('saleDate'); emitDirty()"
           dateFormat="dd/mm/yy"
           [showTime]="true"
           hourFormat="12"
           [showIcon]="true"
           iconDisplay="input"
-          [showClear]="true"
           [showButtonBar]="true"
           [fluid]="true"
+          [invalid]="showError('saleDate', saleDateValidation())"
+          [attr.aria-describedby]="showError('saleDate', saleDateValidation()) ? 'sale_date_error' : null"
           appendTo="body"
           placeholder="DD/MM/AAAA hh:mm"
           class="w-full text-xs" />
+        @if (showError('saleDate', saleDateValidation())) {
+          <span role="alert" id="sale_date_error" class="block text-xs text-red-500 mt-1">{{ saleDateValidation().error }}</span>
+        }
       </div>
     </div>
   </div>
@@ -93,30 +103,40 @@
     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
       <div>
         <label for="sale_pay_method" class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">
-          Método de Pago
+          Método de Pago <span class="text-red-500">*</span>
         </label>
         <p-select
           inputId="sale_pay_method"
           [options]="paymentMethods()"
           [ngModel]="paymentMethod()"
-          (ngModelChange)="paymentMethod.set($event); emitDirty()"
+          (ngModelChange)="paymentMethod.set($event); touch('paymentMethod'); emitDirty()"
           optionLabel="label"
           optionValue="value"
+          [invalid]="showError('paymentMethod', paymentMethodValidation())"
+          [attr.aria-describedby]="showError('paymentMethod', paymentMethodValidation()) ? 'sale_payment_method_error' : null"
           class="w-full text-xs" />
+        @if (showError('paymentMethod', paymentMethodValidation())) {
+          <span role="alert" id="sale_payment_method_error" class="block text-xs text-red-500 mt-1">{{ paymentMethodValidation().error }}</span>
+        }
       </div>
 
       <div>
         <label for="sale_pay_status" class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">
-          Estado de Pago
+          Estado de Pago <span class="text-red-500">*</span>
         </label>
         <p-select
           inputId="sale_pay_status"
           [options]="paymentStatuses()"
           [ngModel]="paymentStatus()"
-          (ngModelChange)="paymentStatus.set($event); emitDirty()"
+          (ngModelChange)="paymentStatus.set($event); touch('paymentStatus'); emitDirty()"
           optionLabel="label"
           optionValue="value"
+          [invalid]="showError('paymentStatus', paymentStatusValidation())"
+          [attr.aria-describedby]="showError('paymentStatus', paymentStatusValidation()) ? 'sale_payment_status_error' : null"
           class="w-full text-xs" />
+        @if (showError('paymentStatus', paymentStatusValidation())) {
+          <span role="alert" id="sale_payment_status_error" class="block text-xs text-red-500 mt-1">{{ paymentStatusValidation().error }}</span>
+        }
       </div>
     </div>
 
@@ -182,30 +202,40 @@
     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
       <div>
         <label for="sale_del_modality" class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">
-          Modalidad de Entrega
+          Modalidad de Entrega <span class="text-red-500">*</span>
         </label>
         <p-select
           inputId="sale_del_modality"
           [options]="deliveryModalities()"
           [ngModel]="deliveryModality()"
-          (ngModelChange)="deliveryModality.set($event); emitDirty()"
+          (ngModelChange)="deliveryModality.set($event); touch('deliveryModality'); emitDirty()"
           optionLabel="label"
           optionValue="value"
+          [invalid]="showError('deliveryModality', deliveryModalityValidation())"
+          [attr.aria-describedby]="showError('deliveryModality', deliveryModalityValidation()) ? 'sale_delivery_modality_error' : null"
           class="w-full text-xs" />
+        @if (showError('deliveryModality', deliveryModalityValidation())) {
+          <span role="alert" id="sale_delivery_modality_error" class="block text-xs text-red-500 mt-1">{{ deliveryModalityValidation().error }}</span>
+        }
       </div>
 
       <div>
         <label for="sale_del_status" class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">
-          Estado de Logística / Entrega
+          Estado de Logística / Entrega <span class="text-red-500">*</span>
         </label>
         <p-select
           inputId="sale_del_status"
           [options]="deliveryStatuses()"
           [ngModel]="deliveryStatus()"
-          (ngModelChange)="deliveryStatus.set($event); emitDirty()"
+          (ngModelChange)="deliveryStatus.set($event); touch('deliveryStatus'); emitDirty()"
           optionLabel="label"
           optionValue="value"
+          [invalid]="showError('deliveryStatus', deliveryStatusValidation())"
+          [attr.aria-describedby]="showError('deliveryStatus', deliveryStatusValidation()) ? 'sale_delivery_status_error' : null"
           class="w-full text-xs" />
+        @if (showError('deliveryStatus', deliveryStatusValidation())) {
+          <span role="alert" id="sale_delivery_status_error" class="block text-xs text-red-500 mt-1">{{ deliveryStatusValidation().error }}</span>
+        }
       </div>
     </div>
 
@@ -224,23 +254,8 @@
         (ngModelChange)="deliveryAddress.set($event); emitDirty()" />
     </div>
 
-    <!-- Costo de Transporte y Pagado Por -->
+    <!-- Flete Pagado Por y Costo de Transporte -->
     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-      <div>
-        <label for="sale_delivery_cost" class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">
-          Costo de Transporte / Envío (Bs)
-        </label>
-        <p-inputnumber
-          inputId="sale_delivery_cost"
-          [ngModel]="deliveryCost()"
-          (ngModelChange)="deliveryCost.set($event || 0); emitDirty()"
-          mode="decimal"
-          [minFractionDigits]="2"
-          [maxFractionDigits]="2"
-          [min]="0"
-          class="w-full text-xs" />
-      </div>
-
       <div>
         <label for="sale_delivery_paid_by" class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">
           Flete Pagado Por
@@ -249,10 +264,38 @@
           inputId="sale_delivery_paid_by"
           [options]="deliveryPaidBy()"
           [ngModel]="deliveryCostPaidBy()"
-          (ngModelChange)="deliveryCostPaidBy.set($event); emitDirty()"
+          (ngModelChange)="deliveryCostPaidBy.set($event); touch('deliveryCost'); emitDirty()"
           optionLabel="label"
           optionValue="value"
           class="w-full text-xs" />
+      </div>
+
+      <div>
+        <label for="sale_delivery_cost" class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">
+          Costo de Transporte / Envío (Bs)
+          @if (!isDeliveryCostDisabled()) {
+            <span class="text-red-500">*</span>
+          }
+        </label>
+        <p-inputnumber
+          inputId="sale_delivery_cost"
+          [ngModel]="isDeliveryCostDisabled() ? 0 : deliveryCost()"
+          (ngModelChange)="deliveryCost.set($event || 0); touch('deliveryCost'); emitDirty()"
+          mode="decimal"
+          [minFractionDigits]="2"
+          [maxFractionDigits]="2"
+          [min]="0"
+          [disabled]="isDeliveryCostDisabled()"
+          [invalid]="showError('deliveryCost', deliveryCostValidation())"
+          [ariaDescribedBy]="showError('deliveryCost', deliveryCostValidation()) ? 'sale_delivery_cost_error' : undefined"
+          class="w-full text-xs" />
+        @if (isDeliveryCostDisabled()) {
+          <span class="block text-xs text-gray-400 mt-1">
+            Sin costo: el flete se registra en 0.
+          </span>
+        } @else if (showError('deliveryCost', deliveryCostValidation())) {
+          <span role="alert" id="sale_delivery_cost_error" class="block text-xs text-red-500 mt-1">{{ deliveryCostValidation().error }}</span>
+        }
       </div>
     </div>
   </div>

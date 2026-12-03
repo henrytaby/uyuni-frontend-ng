@@ -8,7 +8,9 @@ import { LucideCheck, LucideInfo, LucideSearch } from '@lucide/angular';
 
 import { CatalogItem } from '@core/models/catalog.model';
 
+import { ValidationResult } from '@shared/models/validation.model';
 import { CloudinaryUrlPipe } from '@shared/pipe/cloudinary-url.pipe';
+import { ValidationVisibility } from '@shared/utils/validation-visibility';
 
 import { Batch } from '@features/commerce/batches/models/batch.model';
 import { ProductMaster } from '@features/commerce/product-masters/models/product-master.model';
@@ -37,10 +39,9 @@ export class ProductMasterBatchTabComponent {
   readonly selectedMasterProduct = input<ProductMaster | null>(null);
   readonly selectedBatch = input<Batch | null>(null);
   readonly costingMethod = input<string>('SPECIFIC_ITEM');
-  readonly masterProductValidation = input<{ isValid: boolean; error: string | null }>({
-    isValid: true,
-    error: null
-  });
+  readonly masterProductValidation = input<ValidationResult>({ isValid: true, error: null });
+  readonly batchValidation = input<ValidationResult>({ isValid: true, error: null });
+  readonly formSubmitted = input<boolean>(false);
 
   // Field Inputs & Models
   readonly masterProductId = input<string | null>(null);
@@ -50,6 +51,16 @@ export class ProductMasterBatchTabComponent {
   // Outputs
   readonly masterProductChange = output<string | null>();
   readonly batchChange = output<string | null>();
+
+  readonly visibility = new ValidationVisibility();
+
+  touch(field: string): void {
+    this.visibility.touch(field);
+  }
+
+  showError(field: string, validation: ValidationResult): boolean {
+    return this.visibility.shouldShow(field, validation, this.formSubmitted());
+  }
 
   /**
    * Descompone el label de una ficha maestra en número de catálogo (#xxx) y nombre

@@ -20,6 +20,33 @@ describe('ProductMasterBatchTabComponent', () => {
     expect(component).toBeTruthy();
   });
 
+  it('should hide batch validation error before the form is submitted', () => {
+    fixture.componentRef.setInput('batchValidation', {
+      isValid: false,
+      error: 'Debe asociar este producto físico a una Caja o Lote.'
+    });
+    fixture.detectChanges();
+
+    const compiled = fixture.nativeElement as HTMLElement;
+    expect(compiled.textContent).toContain('Caja o Lote Asociado *');
+    expect(compiled.textContent).not.toContain(
+      'Debe asociar este producto físico a una Caja o Lote.'
+    );
+  });
+
+  it('should display batch validation error when batchValidation is invalid and form is submitted', () => {
+    fixture.componentRef.setInput('batchValidation', {
+      isValid: false,
+      error: 'Debe asociar este producto físico a una Caja o Lote.'
+    });
+    fixture.componentRef.setInput('formSubmitted', true);
+    fixture.detectChanges();
+
+    const compiled = fixture.nativeElement as HTMLElement;
+    expect(compiled.textContent).toContain('Caja o Lote Asociado *');
+    expect(compiled.textContent).toContain('Debe asociar este producto físico a una Caja o Lote.');
+  });
+
   describe('parseMasterItem helper', () => {
     it('should parse label with # prefix correctly', () => {
       const res = component.parseMasterItem({

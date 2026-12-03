@@ -28,7 +28,10 @@ import { CatalogItem } from '@core/models/catalog.model';
 import { LoggerService } from '@core/services/logger.service';
 
 import { FormDrawerComponent } from '@shared/components/form-drawer/form-drawer.component';
+import { ValidationResult } from '@shared/models/validation.model';
 import { CloudinaryUrlPipe } from '@shared/pipe/cloudinary-url.pipe';
+import { extractApiErrorMessage } from '@shared/utils/api-error.utils';
+import { allValid, firstError, requiredValue } from '@shared/utils/validation.utils';
 
 import { Batch } from '@features/commerce/batches/models/batch.model';
 import { BatchService } from '@features/commerce/batches/services/batch.service';
@@ -97,6 +100,7 @@ export class ProductDrawerComponent {
   // State
   readonly activeTab = signal<string>('0');
   readonly isSubmitting = signal<boolean>(false);
+  readonly formSubmitted = signal<boolean>(false);
   readonly savingAction = signal<'save' | 'saveAndClose' | null>(null);
   readonly isLoadingDetails = signal<boolean>(false);
   readonly freshProduct = signal<Product | null>(null);
@@ -230,14 +234,18 @@ export class ProductDrawerComponent {
   });
 
   // Validations
-  readonly masterProductValidation = computed<{ isValid: boolean; error: string | null }>(() => {
-    if (!this.masterProductId()) {
-      return { isValid: false, error: 'Debe asociar este producto físico a una Ficha Maestra.' };
-    }
-    return { isValid: true, error: null };
-  });
+  readonly masterProductValidation = computed<ValidationResult>(() =>
+    requiredValue(
+      this.masterProductId(),
+      'Debe asociar este producto físico a una Ficha Maestra.'
+    )
+  );
 
-  readonly pricingValidation = computed<{ isValid: boolean; error: string | null }>(() => {
+  readonly batchValidation = computed<ValidationResult>(() =>
+    requiredValue(this.batchId(), 'Debe asociar este producto físico a una Caja o Lote.')
+  );
+
+  readonly pricingValidation = computed<ValidationResult>(() => {
     const pub = this.publishedPrice();
     const min = this.minimumPrice();
 
@@ -257,7 +265,7 @@ export class ProductDrawerComponent {
     return { isValid: true, error: null };
   });
 
-  readonly costPriceValidation = computed<{ isValid: boolean; error: string | null }>(() => {
+  readonly costPriceValidation = computed<ValidationResult>(() => {
     if (this.isCostPriceDisabled()) {
       return { isValid: true, error: null };
     }
@@ -271,7 +279,7 @@ export class ProductDrawerComponent {
     return { isValid: true, error: null };
   });
 
-  readonly quantityValidation = computed<{ isValid: boolean; error: string | null }>(() => {
+  readonly quantityValidation = computed<ValidationResult>(() => {
     const init = this.initialQuantity();
     const sold = this.soldQuantity();
     const merma = this.mermaQuantity();
@@ -298,14 +306,15 @@ export class ProductDrawerComponent {
     return { isValid: true, error: null };
   });
 
-  readonly isFormValid = computed<boolean>(() => {
-    return (
-      this.masterProductValidation().isValid &&
-      this.pricingValidation().isValid &&
-      this.costPriceValidation().isValid &&
-      this.quantityValidation().isValid
-    );
-  });
+  readonly validations = computed<ValidationResult[]>(() => [
+    this.masterProductValidation(),
+    this.batchValidation(),
+    this.pricingValidation(),
+    this.costPriceValidation(),
+    this.quantityValidation()
+  ]);
+
+  readonly isFormValid = computed<boolean>(() => allValid(this.validations()));
 
   private lastOpenedProductId: string | null = null;
   private lastVisibleState = false;
@@ -494,6 +503,7 @@ export class ProductDrawerComponent {
       this.selectedBatch.set(null);
       this.selectedMasterProduct.set(null);
     }
+    this.formSubmitted.set(false);
     this.initialSnapshot.set(this.generateSnapshot());
   }
 
@@ -502,12 +512,11 @@ export class ProductDrawerComponent {
       return;
     }
 
+    this.formSubmitted.set(true);
+
     if (!this.isFormValid()) {
       const errorMsg =
-        this.masterProductValidation().error ||
-        this.pricingValidation().error ||
-        this.costPriceValidation().error ||
-        this.quantityValidation().error ||
+        firstError(...this.validations()) ??
         'Por favor, revise los campos obligatorios antes de guardar.';
 
       this.messageService.add({
@@ -566,7 +575,7 @@ export class ProductDrawerComponent {
           this.isSubmitting.set(false);
           this.savingAction.set(null);
           this.logger.error('Error creating product', err, 'ProductDrawerComponent');
-          const detail = err?.error?.detail || 'No se pudo registrar el producto físico.';
+          const detail = extractApiErrorMessage(err, 'No se pudo registrar el producto físico.');
           this.messageService.add({
             severity: 'error',
             summary: 'Error al Registrar',
@@ -609,7 +618,7 @@ export class ProductDrawerComponent {
           this.isSubmitting.set(false);
           this.savingAction.set(null);
           this.logger.error('Error updating product', err, 'ProductDrawerComponent');
-          const detail = err?.error?.detail || 'No se pudo actualizar el producto físico.';
+          const detail = extractApiErrorMessage(err, 'No se pudo actualizar el producto físico.');
           this.messageService.add({
             severity: 'error',
             summary: 'Error al Actualizar',
@@ -639,7 +648,7 @@ export class ProductDrawerComponent {
       error: err => {
         this.isSubmitting.set(false);
         this.logger.error('Error deleting product', err, 'ProductDrawerComponent');
-        const detail = err?.error?.detail || 'No se pudo eliminar el producto físico.';
+        const detail = extractApiErrorMessage(err, 'No se pudo eliminar el producto físico.');
         this.messageService.add({
           severity: 'error',
           summary: 'Error al Eliminar',

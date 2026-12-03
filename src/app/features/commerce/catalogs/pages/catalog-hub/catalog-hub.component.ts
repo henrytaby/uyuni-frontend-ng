@@ -33,6 +33,7 @@ import { CatalogItem } from '@core/models/catalog.model';
 import { LoggerService } from '@core/services/logger.service';
 
 import { DataSkeletonComponent } from '@shared/components/ui/data-skeleton/data-skeleton.component';
+import { extractApiErrorMessage } from '@shared/utils/api-error.utils';
 
 import { CategoryDialogComponent } from '../../components/category-dialog/category-dialog.component';
 import { ChannelDialogComponent } from '../../components/channel-dialog/channel-dialog.component';
@@ -207,7 +208,11 @@ export class CatalogHubComponent implements OnInit {
           },
           error: err => {
             this.logger.error('Error deleting category', err, 'CatalogHubComponent');
-            this.messageService.add({ severity: 'error', summary: 'Error al Eliminar', detail: err?.error?.detail || 'No se pudo eliminar.' });
+            this.messageService.add({
+              severity: 'error',
+              summary: 'Error al Eliminar',
+              detail: extractApiErrorMessage(err, 'No se pudo eliminar.')
+            });
           }
         });
       }
@@ -271,7 +276,11 @@ export class CatalogHubComponent implements OnInit {
           },
           error: err => {
             this.logger.error('Error deleting channel', err, 'CatalogHubComponent');
-            this.messageService.add({ severity: 'error', summary: 'Error al Eliminar', detail: err?.error?.detail || 'No se pudo eliminar.' });
+            this.messageService.add({
+              severity: 'error',
+              summary: 'Error al Eliminar',
+              detail: extractApiErrorMessage(err, 'No se pudo eliminar.')
+            });
           }
         });
       }
@@ -371,7 +380,7 @@ export class CatalogHubComponent implements OnInit {
             this.messageService.add({
               severity: 'error',
               summary: 'Error al Eliminar',
-              detail: err?.error?.detail || 'No se pudo eliminar.'
+              detail: extractApiErrorMessage(err, 'No se pudo eliminar.')
             });
           }
         });

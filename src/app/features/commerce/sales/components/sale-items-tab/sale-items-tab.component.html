@@ -420,7 +420,7 @@
         </span>
         <span class="text-xs text-gray-400 dark:text-gray-500">
           Suma automática de {{ saleItems().length }} {{ saleItems().length === 1 ? 'producto' : 'productos' }}
-          @if (deliveryCost() > 0 && deliveryCostPaidBy() === 'CUSTOMER') {
+          @if (deliveryCost() > 0 && isCustomerPaidDelivery()) {
             · Flete cliente: +{{ deliveryCost() | number:'1.2-2' }} Bs
           }
         </span>

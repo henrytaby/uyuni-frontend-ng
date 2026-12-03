@@ -271,6 +271,36 @@ describe('ProductDrawerComponent', () => {
   });
 
   describe('Validations and Auto-Scrap Rule', () => {
+    it('should require batchId (Caja o Lote Asociado)', () => {
+      component.masterProductId.set(sampleMaster.id);
+      component.batchId.set(null);
+      component.publishedPrice.set(150);
+      component.minimumPrice.set(120);
+      component.costPrice.set(50);
+
+      expect(component.batchValidation().isValid).toBe(false);
+      expect(component.batchValidation().error).toBe(
+        'Debe asociar este producto físico a una Caja o Lote.'
+      );
+      expect(component.isFormValid()).toBe(false);
+
+      const msgSpy = jest.spyOn(messageService, 'add');
+      component.saveProduct(true);
+
+      expect(productService.createProduct).not.toHaveBeenCalled();
+      expect(msgSpy).toHaveBeenCalledWith(
+        expect.objectContaining({
+          severity: 'warn',
+          summary: 'Formulario Inválido',
+          detail: 'Debe asociar este producto físico a una Caja o Lote.'
+        })
+      );
+
+      component.batchId.set(sampleBatchAmazon.id);
+      expect(component.batchValidation().isValid).toBe(true);
+      expect(component.isFormValid()).toBe(true);
+    });
+
     it('should invalidate if publishedPrice < minimumPrice', () => {
       component.publishedPrice.set(100);
       component.minimumPrice.set(120);

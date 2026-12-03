@@ -20,6 +20,7 @@ import { LoggerService } from '@core/services/logger.service';
 
 import { MediaGalleryComponent } from '@shared/components/media-gallery/media-gallery.component';
 import { MediaGalleryReorderEvent } from '@shared/models/media-gallery.model';
+import { extractApiErrorMessage } from '@shared/utils/api-error.utils';
 
 import {
   ProductImage,
@@ -146,7 +147,10 @@ export class ProductMasterGalleryTabComponent {
         this.isUploadingImages.set(false);
         this.uploadProgress.set(0);
         this.logger.error('Error uploading product images', err, 'ProductMasterGalleryTabComponent');
-        const detail = err?.error?.detail || 'Ocurrió un error al subir las imágenes al servidor.';
+        const detail = extractApiErrorMessage(
+          err,
+          'Ocurrió un error al subir las imágenes al servidor.'
+        );
         this.messageService.add({
           severity: 'error',
           summary: 'Error de Subida',

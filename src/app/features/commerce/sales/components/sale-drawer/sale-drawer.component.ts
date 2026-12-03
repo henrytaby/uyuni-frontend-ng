@@ -21,9 +21,19 @@ import { CatalogItem } from '@core/models/catalog.model';
 import { LoggerService } from '@core/services/logger.service';
 
 import { FormDrawerComponent } from '@shared/components/form-drawer/form-drawer.component';
+import { ValidationResult } from '@shared/models/validation.model';
+import { extractApiErrorMessage } from '@shared/utils/api-error.utils';
+import {
+  allValid,
+  firstError,
+  requiredDate,
+  requiredText,
+  requiredValue
+} from '@shared/utils/validation.utils';
 
 import {
   AvailableProductForSale,
+  isDeliveryPaidByFree,
   LocalSaleItemRow,
   Sale,
   SaleCreatePayload,
@@ -81,6 +91,7 @@ export class SaleDrawerComponent {
   // Drawer State
   readonly activeTab = signal<string>('0');
   readonly isSubmitting = signal<boolean>(false);
+  readonly formSubmitted = signal<boolean>(false);
   readonly savingAction = signal<'save' | 'saveAndClose' | null>(null);
   readonly isLoadingDetails = signal<boolean>(false);
   readonly freshSale = signal<Sale | null>(null);
@@ -148,15 +159,62 @@ export class SaleDrawerComponent {
     );
   });
 
-  readonly customerValidation = computed<{ isValid: boolean; error: string | null }>(() => {
-    const val = this.customerName().trim();
-    if (!val) {
-      return { isValid: false, error: 'El nombre del cliente es obligatorio (Ej: Cliente Casual).' };
+  readonly customerValidation = computed<ValidationResult>(() =>
+    requiredText(
+      this.customerName(),
+      'El nombre del cliente es obligatorio (Ej: Cliente Casual).'
+    )
+  );
+
+  readonly channelValidation = computed<ValidationResult>(() =>
+    requiredValue(this.channelId(), 'El canal de venta es obligatorio.')
+  );
+
+  readonly saleDateValidation = computed<ValidationResult>(() =>
+    requiredDate(this.saleDate(), 'La fecha y hora de la transacción es obligatoria.')
+  );
+
+  readonly paymentMethodValidation = computed<ValidationResult>(() =>
+    requiredValue(this.paymentMethod(), 'El método de pago es obligatorio.')
+  );
+
+  readonly paymentStatusValidation = computed<ValidationResult>(() =>
+    requiredValue(this.paymentStatus(), 'El estado de pago es obligatorio.')
+  );
+
+  readonly deliveryModalityValidation = computed<ValidationResult>(() =>
+    requiredValue(this.deliveryModality(), 'La modalidad de entrega es obligatoria.')
+  );
+
+  readonly deliveryStatusValidation = computed<ValidationResult>(() =>
+    requiredValue(
+      this.deliveryStatus(),
+      'El estado de logística / entrega es obligatorio.'
+    )
+  );
+
+  readonly isDeliveryCostDisabled = computed<boolean>(() => {
+    return isDeliveryPaidByFree(this.deliveryCostPaidBy());
+  });
+
+  readonly deliveryCostValidation = computed<ValidationResult>(() => {
+    if (this.isDeliveryCostDisabled()) {
+      return { isValid: true, error: null };
+    }
+    if (this.deliveryCost() <= 0) {
+      return {
+        isValid: false,
+        error: 'El costo de transporte / envío es obligatorio y debe ser mayor a 0.'
+      };
     }
     return { isValid: true, error: null };
   });
 
-  readonly itemsValidation = computed<{ isValid: boolean; error: string | null }>(() => {
+  readonly effectiveDeliveryCost = computed<number>(() => {
+    return this.isDeliveryCostDisabled() ? 0 : (this.deliveryCost() || 0);
+  });
+
+  readonly itemsValidation = computed<ValidationResult>(() => {
     if (this.saleItems().length === 0) {
       return { isValid: false, error: 'Debe agregar al menos un producto a la venta.' };
     }
@@ -175,9 +233,19 @@ export class SaleDrawerComponent {
     return { isValid: true, error: null };
   });
 
-  readonly isFormValid = computed<boolean>(() => {
-    return this.customerValidation().isValid && this.itemsValidation().isValid;
-  });
+  readonly validations = computed<ValidationResult[]>(() => [
+    this.customerValidation(),
+    this.channelValidation(),
+    this.saleDateValidation(),
+    this.paymentMethodValidation(),
+    this.paymentStatusValidation(),
+    this.deliveryModalityValidation(),
+    this.deliveryStatusValidation(),
+    this.deliveryCostValidation(),
+    this.itemsValidation()
+  ]);
+
+  readonly isFormValid = computed<boolean>(() => allValid(this.validations()));
 
   private lastOpenedSaleId: string | null = null;
   private lastVisibleState = false;
@@ -251,6 +319,14 @@ export class SaleDrawerComponent {
     this.itemsTab()?.resetProductAdderState();
   }
 
+  onDeliveryCostPaidByChange(paidBy: string): void {
+    this.deliveryCostPaidBy.set(paidBy);
+    if (isDeliveryPaidByFree(paidBy)) {
+      this.deliveryCost.set(0);
+    }
+    this.markAsDirty();
+  }
+
   private initForm(s: Sale | null): void {
     this.itemsTab()?.resetProductAdderState();
 
@@ -270,8 +346,9 @@ export class SaleDrawerComponent {
       this.amountTendered.set(s.amount_tendered ?? null);
       this.deliveryModality.set(s.delivery_modality || 'FREE_MEETING_POINT');
       this.deliveryAddress.set(s.delivery_address || '');
-      this.deliveryCost.set(s.delivery_cost ?? 0);
-      this.deliveryCostPaidBy.set(s.delivery_cost_paid_by || 'FREE');
+      const paidBy = s.delivery_cost_paid_by || 'FREE';
+      this.deliveryCostPaidBy.set(paidBy);
+      this.deliveryCost.set(isDeliveryPaidByFree(paidBy) ? 0 : (s.delivery_cost ?? 0));
       this.deliveryStatus.set(s.delivery_status || 'DELIVERED');
       this.currency.set(s.currency || 'BOB');
       this.observations.set(s.observations || '');
@@ -355,6 +432,7 @@ export class SaleDrawerComponent {
 
     this.isDirty.set(false);
     this.itemsDirty.set(false);
+    this.formSubmitted.set(false);
   }
 
   saveSale(closeAfterSave = true): void {
@@ -362,11 +440,17 @@ export class SaleDrawerComponent {
       return;
     }
 
+    this.formSubmitted.set(true);
+
     if (!this.isFormValid()) {
+      const errorMsg =
+        firstError(...this.validations()) ??
+        'Revise los campos obligatorios y la lista de productos antes de guardar.';
+
       this.messageService.add({
         severity: 'warn',
         summary: 'Formulario Incompleto',
-        detail: 'Revise los campos obligatorios y la lista de productos antes de guardar.'
+        detail: errorMsg
       });
       return;
     }
@@ -401,7 +485,7 @@ export class SaleDrawerComponent {
         payment_status: this.paymentStatus() || 'COLLECTED',
         delivery_modality: this.deliveryModality() || 'FREE_MEETING_POINT',
         delivery_address: this.deliveryAddress().trim() || null,
-        delivery_cost: this.deliveryCost() || 0,
+        delivery_cost: this.effectiveDeliveryCost(),
         delivery_cost_paid_by: this.deliveryCostPaidBy() || 'FREE',
         delivery_status: this.deliveryStatus() || 'DELIVERED',
         amount_tendered: tendered,
@@ -442,7 +526,7 @@ export class SaleDrawerComponent {
           this.isSubmitting.set(false);
           this.savingAction.set(null);
           this.logger.error('Error creating sale', err, 'SaleDrawerComponent');
-          const detail = err?.error?.detail || 'Ocurrió un error al registrar la venta.';
+          const detail = extractApiErrorMessage(err, 'Ocurrió un error al registrar la venta.');
           this.messageService.add({
             severity: 'error',
             summary: 'Error al Registrar Venta',
@@ -468,7 +552,7 @@ export class SaleDrawerComponent {
         payment_status: this.paymentStatus() || 'COLLECTED',
         delivery_modality: this.deliveryModality() || 'FREE_MEETING_POINT',
         delivery_address: this.deliveryAddress().trim() || null,
-        delivery_cost: this.deliveryCost() || 0,
+        delivery_cost: this.effectiveDeliveryCost(),
         delivery_cost_paid_by: this.deliveryCostPaidBy() || 'FREE',
         delivery_status: this.deliveryStatus() || 'DELIVERED',
         amount_tendered: tendered,
@@ -515,7 +599,7 @@ export class SaleDrawerComponent {
           this.isSubmitting.set(false);
           this.savingAction.set(null);
           this.logger.error('Error updating sale', err, 'SaleDrawerComponent');
-          const detail = err?.error?.detail || 'Ocurrió un error al actualizar la venta.';
+          const detail = extractApiErrorMessage(err, 'Ocurrió un error al actualizar la venta.');
           this.messageService.add({
             severity: 'error',
             summary: 'Error al Actualizar Venta',
@@ -546,7 +630,7 @@ export class SaleDrawerComponent {
       error: err => {
         this.isSubmitting.set(false);
         this.logger.error('Error deleting sale', err, 'SaleDrawerComponent');
-        const detail = err?.error?.detail || 'No se pudo eliminar la venta.';
+        const detail = extractApiErrorMessage(err, 'No se pudo eliminar la venta.');
         this.messageService.add({
           severity: 'error',
           summary: 'Error al Eliminar',

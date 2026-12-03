@@ -147,6 +147,7 @@ describe('SaleDrawerComponent', () => {
   it('should save and close when saveSale(true) is called', () => {
     component.visible.set(true);
     fixture.detectChanges();
+    component.channelId.set('channel-1');
     component.saleItems.set([sampleRow]);
 
     component.saveSale(true);
@@ -158,16 +159,20 @@ describe('SaleDrawerComponent', () => {
   it('should save, stay open, switch to edit mode, and update on subsequent save when saveSale(false) is called', () => {
     const createdWithItems: Sale = {
       ...sampleSale,
+      channel_id: 'channel-1',
       items: [
         {
           id: 'item-1',
+          sale_id: 'sale-1',
           product_id: 'prod-1',
           item_number: 101,
           code: 'P-101',
           product_name: 'Proyector LED',
           quantity: 2,
           unit_price: 250,
-          total_price: 500
+          unit_cost: 150,
+          total_price: 500,
+          net_margin: 200
         }
       ]
     };
@@ -176,6 +181,7 @@ describe('SaleDrawerComponent', () => {
 
     component.visible.set(true);
     fixture.detectChanges();
+    component.channelId.set('channel-1');
     component.saleItems.set([sampleRow]);
 
     component.saveSale(false);
@@ -205,6 +211,7 @@ describe('SaleDrawerComponent', () => {
 
   it('should calculate cash change correctly and include amount_tendered and change_given in payload when paymentMethod is CASH', () => {
     component.visible.set(true);
+    component.channelId.set('channel-1');
     component.saleItems.set([{ ...sampleRow, quantity: 1, total_price: 250 }]);
 
     component.paymentMethod.set('CASH');
@@ -221,6 +228,33 @@ describe('SaleDrawerComponent', () => {
         change_given: 50
       })
     );
+  });
+
+  it('should disable and zero delivery cost when paid by FREE', () => {
+    component.deliveryCostPaidBy.set('CUSTOMER');
+    component.deliveryCost.set(25);
+
+    component.onDeliveryCostPaidByChange('FREE');
+
+    expect(component.isDeliveryCostDisabled()).toBe(true);
+    expect(component.deliveryCost()).toBe(0);
+    expect(component.deliveryCostValidation().isValid).toBe(true);
+  });
+
+  it('should require delivery cost greater than 0 when paid by CUSTOMER or STORE', () => {
+    component.onDeliveryCostPaidByChange('CUSTOMER');
+    component.deliveryCost.set(0);
+
+    expect(component.isDeliveryCostDisabled()).toBe(false);
+    expect(component.deliveryCostValidation().isValid).toBe(false);
+
+    component.deliveryCost.set(15);
+    expect(component.deliveryCostValidation().isValid).toBe(true);
+
+    component.onDeliveryCostPaidByChange('STORE');
+    expect(component.isDeliveryCostDisabled()).toBe(false);
+    expect(component.deliveryCost()).toBe(15);
+    expect(component.deliveryCostValidation().isValid).toBe(true);
   });
 
   it('should delete sale and emit saleDeleted on executeDelete', () => {

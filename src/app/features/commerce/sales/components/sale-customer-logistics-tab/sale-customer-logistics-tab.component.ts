@@ -22,6 +22,9 @@ import {
 
 import { CatalogItem } from '@core/models/catalog.model';
 
+import { ValidationResult } from '@shared/models/validation.model';
+import { ValidationVisibility } from '@shared/utils/validation-visibility';
+
 @Component({
   selector: 'app-sale-customer-logistics-tab',
   standalone: true,
@@ -51,10 +54,16 @@ export class SaleCustomerLogisticsTabComponent {
   readonly deliveryPaidBy = input<CatalogItem[]>([]);
   readonly effectiveTotalCollected = input<number>(0);
   readonly calculatedChange = input<number>(0);
-  readonly customerValidation = input<{ isValid: boolean; error: string | null }>({
-    isValid: true,
-    error: null
-  });
+  readonly customerValidation = input<ValidationResult>({ isValid: true, error: null });
+  readonly channelValidation = input<ValidationResult>({ isValid: true, error: null });
+  readonly saleDateValidation = input<ValidationResult>({ isValid: true, error: null });
+  readonly paymentMethodValidation = input<ValidationResult>({ isValid: true, error: null });
+  readonly paymentStatusValidation = input<ValidationResult>({ isValid: true, error: null });
+  readonly deliveryModalityValidation = input<ValidationResult>({ isValid: true, error: null });
+  readonly deliveryStatusValidation = input<ValidationResult>({ isValid: true, error: null });
+  readonly deliveryCostValidation = input<ValidationResult>({ isValid: true, error: null });
+  readonly isDeliveryCostDisabled = input<boolean>(false);
+  readonly formSubmitted = input<boolean>(false);
 
   // Two-way bound form fields
   readonly customerName = model<string>('Cliente Casual');
@@ -74,7 +83,17 @@ export class SaleCustomerLogisticsTabComponent {
   // Dirty notification
   readonly dirtyChange = output<void>();
 
+  readonly visibility = new ValidationVisibility();
+
   protected emitDirty(): void {
     this.dirtyChange.emit();
+  }
+
+  touch(field: string): void {
+    this.visibility.touch(field);
+  }
+
+  showError(field: string, validation: ValidationResult): boolean {
+    return this.visibility.shouldShow(field, validation, this.formSubmitted());
   }
 }

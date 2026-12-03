@@ -5,6 +5,15 @@ import { ConfirmationService, MessageService } from 'primeng/api';
 import { CatalogItem } from '@core/models/catalog.model';
 import { LoggerService } from '@core/services/logger.service';
 
+import { ValidationResult } from '@shared/models/validation.model';
+import { extractApiErrorMessage } from '@shared/utils/api-error.utils';
+import {
+  allValid,
+  firstError,
+  requiredText,
+  requiredValue
+} from '@shared/utils/validation.utils';
+
 import { Product } from '@features/commerce/products/models/product.model';
 import { ProductService } from '@features/commerce/products/services/product.service';
 
@@ -69,11 +78,13 @@ export class BatchDrawerStore {
   readonly activeTab = signal<string>('0');
   readonly savingAction = signal<'save' | 'saveAndClose' | null>(null);
   readonly isSubmitting = signal<boolean>(false);
+  readonly formSubmitted = signal<boolean>(false);
   readonly isLoadingDetails = signal<boolean>(false);
   readonly isRecalculating = signal<boolean>(false);
   readonly isAllocatingCosts = signal<boolean>(false);
   readonly freshBatch = signal<Batch | null>(null);
   readonly initialSnapshot = signal<string>('');
+  private readonly initialInvestmentRoundId = signal<string | null>(null);
 
   // Products linked to this batch
   readonly batchProducts = signal<Product[]>([]);
@@ -156,26 +167,40 @@ export class BatchDrawerStore {
   });
 
   // Validations
-  readonly codeValidation = computed<{ isValid: boolean; error: string | null }>(() => {
+  readonly codeValidation = computed<ValidationResult>(() => {
     return { isValid: true, error: null };
   });
 
-  readonly nameValidation = computed<{ isValid: boolean; error: string | null }>(() => {
-    const val = this.name().trim();
-    if (!val) {
-      return { isValid: false, error: 'El nombre descriptivo de la caja es obligatorio.' };
+  readonly nameValidation = computed<ValidationResult>(() =>
+    requiredText(this.name(), 'El nombre descriptivo de la caja es obligatorio.')
+  );
+
+  /**
+   * La ronda es obligatoria en creación. En edición de lotes legacy sin ronda
+   * no se bloquea el guardado, evitando impedir actualizar datos históricos.
+   */
+  readonly requiresInvestmentRound = computed<boolean>(() => {
+    if (this.mode() === 'create') {
+      return true;
     }
-    return { isValid: true, error: null };
+    return this.initialInvestmentRoundId() !== null;
   });
 
-  readonly costsValidation = computed<{ isValid: boolean; error: string | null }>(() => {
+  readonly investmentRoundValidation = computed<ValidationResult>(() => {
+    if (!this.requiresInvestmentRound()) {
+      return { isValid: true, error: null };
+    }
+    return requiredValue(this.investmentRoundId(), 'La ronda de inversión es obligatoria.');
+  });
+
+  readonly costsValidation = computed<ValidationResult>(() => {
     if (this.purchasePrice() < 0 || this.freightCost() < 0) {
       return { isValid: false, error: 'Los costos de compra y flete no pueden ser negativos.' };
     }
     return { isValid: true, error: null };
   });
 
-  readonly countsValidation = computed<{ isValid: boolean; error: string | null }>(() => {
+  readonly countsValidation = computed<ValidationResult>(() => {
     const init = this.initialItemsCount() || 0;
     const merma = this.mermaItemsCount() || 0;
     if (init < 0 || merma < 0) {
@@ -187,13 +212,14 @@ export class BatchDrawerStore {
     return { isValid: true, error: null };
   });
 
-  readonly isFormValid = computed<boolean>(() => {
-    return (
-      this.nameValidation().isValid &&
-      this.costsValidation().isValid &&
-      this.countsValidation().isValid
-    );
-  });
+  readonly validations = computed<ValidationResult[]>(() => [
+    this.nameValidation(),
+    this.investmentRoundValidation(),
+    this.costsValidation(),
+    this.countsValidation()
+  ]);
+
+  readonly isFormValid = computed<boolean>(() => allValid(this.validations()));
 
   private generateSnapshot(): string {
     return JSON.stringify({
@@ -221,7 +247,8 @@ export class BatchDrawerStore {
         this.observations().trim() !== '' ||
         this.purchasePrice() > 0 ||
         this.freightCost() > 0 ||
-        this.investmentRoundId() !== null
+        this.investmentRoundId() !== null ||
+        this.purchaseDate() !== null
       );
     }
     return this.generateSnapshot() !== this.initialSnapshot();
@@ -285,6 +312,7 @@ export class BatchDrawerStore {
       this.name.set(b.name || '');
       this.costingMethod.set(b.costing_method || 'WEIGHTED_RETAIL');
       this.investmentRoundId.set(b.investment_round_id || null);
+      this.initialInvestmentRoundId.set(b.investment_round_id || null);
       this.provider.set(b.provider || '');
       this.batchType.set(b.batch_type || '');
       this.purchaseDate.set(parseDateString(b.purchase_date));
@@ -301,6 +329,7 @@ export class BatchDrawerStore {
       this.name.set('');
       this.costingMethod.set('WEIGHTED_RETAIL');
       this.investmentRoundId.set(null);
+      this.initialInvestmentRoundId.set(null);
       this.provider.set('');
       this.batchType.set('');
       this.purchaseDate.set(null);
@@ -313,6 +342,7 @@ export class BatchDrawerStore {
       this.financialStatus.set('EN_RECUPERACION');
       this.observations.set('');
     }
+    this.formSubmitted.set(false);
     this.initialSnapshot.set(this.generateSnapshot());
   }
 
@@ -346,11 +376,15 @@ export class BatchDrawerStore {
       return;
     }
 
+    this.formSubmitted.set(true);
+
     if (!this.isFormValid()) {
       this.messageService.add({
         severity: 'warn',
         summary: 'Formulario Incompleto',
-        detail: 'Por favor, revise los campos obligatorios antes de guardar.'
+        detail:
+          firstError(...this.validations()) ??
+          'Por favor, revise los campos obligatorios antes de guardar.'
       });
       return;
     }
@@ -406,7 +440,10 @@ export class BatchDrawerStore {
           this.isSubmitting.set(false);
           this.savingAction.set(null);
           this.logger.error('Error creating batch', err, 'BatchDrawerStore');
-          const detail = err?.error?.detail || 'Ocurrió un error al registrar el lote o caja.';
+          const detail = extractApiErrorMessage(
+            err,
+            'Ocurrió un error al registrar el lote o caja.'
+          );
           this.messageService.add({
             severity: 'error',
             summary: 'Error al Crear',
@@ -463,7 +500,10 @@ export class BatchDrawerStore {
           this.isSubmitting.set(false);
           this.savingAction.set(null);
           this.logger.error('Error updating batch', err, 'BatchDrawerStore');
-          const detail = err?.error?.detail || 'Ocurrió un error al actualizar el lote o caja.';
+          const detail = extractApiErrorMessage(
+            err,
+            'Ocurrió un error al actualizar el lote o caja.'
+          );
           this.messageService.add({
             severity: 'error',
             summary: 'Error al Actualizar',
@@ -493,7 +533,10 @@ export class BatchDrawerStore {
       error: err => {
         this.isSubmitting.set(false);
         this.logger.error('Error deleting batch', err, 'BatchDrawerStore');
-        const detail = err?.error?.detail || 'No se pudo eliminar el lote o caja. Verifique si contiene productos vinculados.';
+        const detail = extractApiErrorMessage(
+          err,
+          'No se pudo eliminar el lote o caja. Verifique si contiene productos vinculados.'
+        );
         this.messageService.add({
           severity: 'error',
           summary: 'Error al Eliminar',
@@ -528,7 +571,7 @@ export class BatchDrawerStore {
         this.messageService.add({
           severity: 'error',
           summary: 'Error al Recalcular',
-          detail: err?.error?.detail || 'No se pudieron recalcular las existencias.'
+          detail: extractApiErrorMessage(err, 'No se pudieron recalcular las existencias.')
         });
       }
     });
@@ -573,7 +616,10 @@ export class BatchDrawerStore {
           error: err => {
             this.isAllocatingCosts.set(false);
             this.logger.error('Error allocating relative costs', err, 'BatchDrawerStore');
-            const detail = err?.error?.detail || 'No se pudieron prorratear los costos de la caja.';
+            const detail = extractApiErrorMessage(
+              err,
+              'No se pudieron prorratear los costos de la caja.'
+            );
             this.messageService.add({
               severity: 'error',
               summary: 'Error al Prorratear',
@@ -609,7 +655,12 @@ export class BatchDrawerStore {
       },
       error: err => {
         this.logger.error('Error fetching batch metrics', err, 'BatchDrawerStore');
-        this.metricsError.set(err?.error?.detail || 'No se pudieron cargar las métricas financieras de esta caja.');
+        this.metricsError.set(
+          extractApiErrorMessage(
+            err,
+            'No se pudieron cargar las métricas financieras de esta caja.'
+          )
+        );
         this.isLoadingMetrics.set(false);
       }
     });

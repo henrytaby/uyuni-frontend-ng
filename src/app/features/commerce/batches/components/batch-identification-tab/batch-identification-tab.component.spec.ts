@@ -44,11 +44,54 @@ describe('BatchIdentificationTabComponent', () => {
     expect(component.store).toBe(store);
   });
 
-  it('should reflect validation error when name is empty', () => {
+  it('should hide validation errors before the fields are touched', () => {
     store.name.set('');
+    store.investmentRoundId.set(null);
+    fixture.detectChanges();
+
+    const compiled = fixture.nativeElement as HTMLElement;
+    expect(compiled.textContent).not.toContain('El nombre descriptivo de la caja es obligatorio.');
+    expect(compiled.textContent).not.toContain('La ronda de inversión es obligatoria.');
+  });
+
+  it('should reflect validation errors when required fields are submitted', () => {
+    store.name.set('');
+    store.investmentRoundId.set(null);
+    store.formSubmitted.set(true);
     fixture.detectChanges();
 
     const compiled = fixture.nativeElement as HTMLElement;
     expect(compiled.textContent).toContain('El nombre descriptivo de la caja es obligatorio.');
+    expect(compiled.textContent).toContain('La ronda de inversión es obligatoria.');
+  });
+
+  it('should not block editing a legacy batch without round', () => {
+    store.mode.set('edit');
+    store.name.set('Caja Legacy');
+    store.investmentRoundId.set(null);
+    fixture.detectChanges();
+
+    expect(store.investmentRoundValidation().isValid).toBe(true);
+    const compiled = fixture.nativeElement as HTMLElement;
+    expect(compiled.textContent).not.toContain('La ronda de inversión es obligatoria.');
+  });
+
+  it('should require a round when creating a batch', () => {
+    store.mode.set('create');
+    store.investmentRoundId.set(null);
+
+    expect(store.requiresInvestmentRound()).toBe(true);
+    expect(store.investmentRoundValidation().isValid).toBe(false);
+  });
+
+  it('should clear validation errors when required fields are filled', () => {
+    store.name.set('Caja Completa');
+    store.investmentRoundId.set('round-1');
+    store.formSubmitted.set(true);
+    fixture.detectChanges();
+
+    const compiled = fixture.nativeElement as HTMLElement;
+    expect(compiled.textContent).not.toContain('El nombre descriptivo de la caja es obligatorio.');
+    expect(compiled.textContent).not.toContain('La ronda de inversión es obligatoria.');
   });
 });

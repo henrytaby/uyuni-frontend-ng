@@ -30,6 +30,7 @@ import {
 import { LoggerService } from '@core/services/logger.service';
 
 import { DataSkeletonComponent } from '@shared/components/ui/data-skeleton/data-skeleton.component';
+import { extractApiErrorMessage } from '@shared/utils/api-error.utils';
 
 import { RoundDrawerComponent } from '../../components/round-drawer/round-drawer.component';
 import {
@@ -162,7 +163,7 @@ export class RoundListComponent implements OnInit {
         this.messageService.add({
           severity: 'error',
           summary: 'Error al Recalcular',
-          detail: err?.error?.detail || 'No se pudo forzar el recálculo financiero.'
+          detail: extractApiErrorMessage(err, 'No se pudo forzar el recálculo financiero.')
         });
       }
     });

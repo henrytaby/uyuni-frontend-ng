@@ -20,6 +20,8 @@ import { Textarea } from 'primeng/textarea';
 
 import { LoggerService } from '@core/services/logger.service';
 
+import { extractApiErrorMessage } from '@shared/utils/api-error.utils';
+
 import {
   CategoryCreatePayload,
   CategoryUpdatePayload,
@@ -120,7 +122,7 @@ export class CategoryDialogComponent {
           this.messageService.add({
             severity: 'error',
             summary: 'Error al Crear',
-            detail: err?.error?.detail || 'No se pudo crear la categoría.'
+            detail: extractApiErrorMessage(err, 'No se pudo crear la categoría.')
           });
         }
       });
@@ -156,7 +158,7 @@ export class CategoryDialogComponent {
           this.messageService.add({
             severity: 'error',
             summary: 'Error al Actualizar',
-            detail: err?.error?.detail || 'No se pudo actualizar la categoría.'
+            detail: extractApiErrorMessage(err, 'No se pudo actualizar la categoría.')
           });
         }
       });

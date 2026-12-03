@@ -7,6 +7,9 @@ import { InputText } from 'primeng/inputtext';
 import { Select } from 'primeng/select';
 import { LucideInfo } from '@lucide/angular';
 
+import { ValidationResult } from '@shared/models/validation.model';
+import { ValidationVisibility } from '@shared/utils/validation-visibility';
+
 import { BatchDrawerStore } from '../batch-drawer/batch-drawer.store';
 
 @Component({
@@ -25,4 +28,13 @@ import { BatchDrawerStore } from '../batch-drawer/batch-drawer.store';
 })
 export class BatchIdentificationTabComponent {
   readonly store = inject(BatchDrawerStore);
+  readonly visibility = new ValidationVisibility();
+
+  touch(field: string): void {
+    this.visibility.touch(field);
+  }
+
+  showError(field: string, validation: ValidationResult): boolean {
+    return this.visibility.shouldShow(field, validation, this.store.formSubmitted());
+  }
 }

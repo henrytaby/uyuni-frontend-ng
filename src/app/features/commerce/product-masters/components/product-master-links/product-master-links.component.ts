@@ -38,6 +38,7 @@ import {
 import { LoggerService } from '@core/services/logger.service';
 
 import { VideoPreviewDialogComponent } from '@shared/components/video-preview-dialog/video-preview-dialog.component';
+import { extractApiErrorMessage } from '@shared/utils/api-error.utils';
 import { isSafeExternalUrl, ProductWhatsAppShareData, VideoEmbedLink } from '@shared/utils/video-embed.utils';
 
 import {
@@ -218,7 +219,7 @@ export class ProductMasterLinksComponent {
           this.messageService.add({
             severity: 'error',
             summary: 'Error al Registrar',
-            detail: err?.error?.detail || 'No se pudo registrar el enlace.'
+            detail: extractApiErrorMessage(err, 'No se pudo registrar el enlace.')
           });
           this.isSubmitting.set(false);
         }
@@ -310,7 +311,7 @@ export class ProductMasterLinksComponent {
         this.messageService.add({
           severity: 'error',
           summary: 'Error al Reordenar',
-          detail: err?.error?.detail || 'No se pudo guardar el nuevo orden.'
+          detail: extractApiErrorMessage(err, 'No se pudo guardar el nuevo orden.')
         });
       }
     });
@@ -434,7 +435,10 @@ export class ProductMasterLinksComponent {
           this.messageService.add({
             severity: 'error',
             summary: 'Error al Modificar',
-            detail: err?.error?.detail || 'No se pudieron guardar las modificaciones del enlace.'
+            detail: extractApiErrorMessage(
+              err,
+              'No se pudieron guardar las modificaciones del enlace.'
+            )
           });
         }
       });
