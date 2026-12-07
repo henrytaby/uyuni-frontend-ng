@@ -4,7 +4,6 @@ import { inject, Injectable } from '@angular/core';
 import { forkJoin, map, Observable } from 'rxjs';
 
 import { ConfigService } from '@core/config/config.service';
-import { CatalogItem } from '@core/models/catalog.model';
 import { CatalogService } from '@core/services/catalog.service';
 import { LoggerService } from '@core/services/logger.service';
 
@@ -16,7 +15,6 @@ import {
   ChannelUpdatePayload,
   CommerceCategory,
   CommerceChannel,
-  DEFAULT_STORAGE_LOCATION_TYPE_OPTIONS,
   StorageLocation,
   StorageLocationCreatePayload,
   StorageLocationUpdatePayload
@@ -38,12 +36,6 @@ export class CommerceCatalogService {
   private appendLocationFilters(httpParams: HttpParams, params?: Partial<CatalogQueryParams>): HttpParams {
     if (!params) return httpParams;
     if (params.search) httpParams = httpParams.set('search', params.search);
-    if (params.location_type) httpParams = httpParams.set('location_type', params.location_type);
-    if (params.location_types?.length) {
-      params.location_types.forEach(type => {
-        httpParams = httpParams.append('location_types', type);
-      });
-    }
     if (params.is_active !== undefined) httpParams = httpParams.set('is_active', params.is_active.toString());
     return httpParams;
   }
@@ -141,18 +133,6 @@ export class CommerceCatalogService {
   // 3. UBICACIONES FÍSICAS (STORAGE LOCATIONS)
   // =========================================================================
 
-  getStorageLocationTypes(): Observable<CatalogItem[]> {
-    this.logger.debug('Fetching storage location types catalog', null, 'CommerceCatalogService');
-    return this.catalogService
-      .getBulkCatalogs({ commerce_storage_location_types: {} })
-      .pipe(
-        map(res => {
-          const items = res['commerce_storage_location_types'];
-          return items && items.length > 0 ? items : DEFAULT_STORAGE_LOCATION_TYPE_OPTIONS;
-        })
-      );
-  }
-
   getStorageLocations(params: CatalogQueryParams): Observable<StorageLocation[]> {
     const httpParams = this.buildHttpParams(params);
     this.logger.debug('Fetching storage locations', { params }, 'CommerceCatalogService');
@@ -174,7 +154,7 @@ export class CommerceCatalogService {
   }
 
   createStorageLocation(payload: StorageLocationCreatePayload): Observable<StorageLocation> {
-    this.logger.info('Creating storage location', { code: payload.code, label: payload.label }, 'CommerceCatalogService');
+    this.logger.info('Creating storage location', { code: payload.code, name: payload.name }, 'CommerceCatalogService');
     return this.http.post<StorageLocation>(`${this.baseCommerceUrl}/storage-locations/`, payload);
   }
 

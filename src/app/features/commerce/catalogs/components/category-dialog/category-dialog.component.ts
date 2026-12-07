@@ -59,7 +59,6 @@ export class CategoryDialogComponent {
   readonly isSubmitting = signal<boolean>(false);
   readonly code = signal<string>('');
   readonly name = signal<string>('');
-  readonly icon = signal<string>('');
   readonly description = signal<string>('');
   readonly typicalProducts = signal<string>('');
 
@@ -77,13 +76,11 @@ export class CategoryDialogComponent {
         if (current) {
           this.code.set(current.code || '');
           this.name.set(current.name || '');
-          this.icon.set(current.icon || '');
           this.description.set(current.description || '');
           this.typicalProducts.set(current.typical_products || '');
         } else {
           this.code.set('');
           this.name.set('');
-          this.icon.set('');
           this.description.set('');
           this.typicalProducts.set('');
         }
@@ -100,7 +97,6 @@ export class CategoryDialogComponent {
       const payload: CategoryCreatePayload = {
         code: this.code().trim().toUpperCase(),
         name: this.name().trim(),
-        icon: this.icon().trim() || null,
         description: this.description().trim() || null,
         typical_products: this.typicalProducts().trim() || null
       };
@@ -136,7 +132,6 @@ export class CategoryDialogComponent {
       const payload: CategoryUpdatePayload = {
         code: this.code().trim().toUpperCase(),
         name: this.name().trim(),
-        icon: this.icon().trim() || null,
         description: this.description().trim() || null,
         typical_products: this.typicalProducts().trim() || null
       };

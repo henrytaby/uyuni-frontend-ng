@@ -18,7 +18,6 @@ describe('CatalogHubComponent', () => {
     loadCategoriesPage: jest.Mock;
     loadChannelsPage: jest.Mock;
     loadStorageLocationsPage: jest.Mock;
-    getStorageLocationTypes: jest.Mock;
     deleteCategory: jest.Mock;
     deleteChannel: jest.Mock;
     deleteStorageLocation: jest.Mock;
@@ -28,8 +27,6 @@ describe('CatalogHubComponent', () => {
     id: 'sl-1',
     code: 'EST-A',
     name: 'Estante A',
-    label: 'Estante A - Hogar',
-    location_type: 'SHELF',
     description: 'Pasillo 2',
     is_active: true
   };
@@ -49,12 +46,6 @@ describe('CatalogHubComponent', () => {
       loadCategoriesPage: jest.fn(() => of({ data: [], total: 0 })),
       loadChannelsPage: jest.fn(() => of({ data: [], total: 0 })),
       loadStorageLocationsPage: jest.fn(() => of({ data: [sampleLocation], total: 1 })),
-      getStorageLocationTypes: jest.fn(() =>
-        of([
-          { value: 'SHELF', label: 'Estante' },
-          { value: 'OTHER', label: 'Otro' }
-        ])
-      ),
       deleteCategory: jest.fn(),
       deleteChannel: jest.fn(),
       deleteStorageLocation: jest.fn(() => of({ message: 'Deleted' }))
@@ -85,21 +76,5 @@ describe('CatalogHubComponent', () => {
     expect(text).toContain('Ubicaciones Físicas');
     expect(text).toContain('ubicaciones físicas');
     expect(component.storageLocations()).toEqual([sampleLocation]);
-    expect(component.getLocationTypeLabel('SHELF')).toBe('Estante');
-  });
-
-  it('should filter storage locations when locationType filter changes', () => {
-    catalogServiceMock.loadStorageLocationsPage.mockClear();
-
-    component.onLocationTypeFilterChange('SHELF');
-
-    expect(catalogServiceMock.loadStorageLocationsPage).toHaveBeenCalledWith({
-      offset: 0,
-      limit: 100,
-      sort_by: 'code',
-      sort_order: 'asc',
-      search: '',
-      location_type: 'SHELF'
-    });
   });
 });

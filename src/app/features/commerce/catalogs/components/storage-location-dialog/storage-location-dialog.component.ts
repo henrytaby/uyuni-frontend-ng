@@ -16,20 +16,16 @@ import { MessageService } from 'primeng/api';
 import { Button } from 'primeng/button';
 import { Dialog } from 'primeng/dialog';
 import { InputText } from 'primeng/inputtext';
-import { Select } from 'primeng/select';
 import { Textarea } from 'primeng/textarea';
 import { ToggleSwitch } from 'primeng/toggleswitch';
 
-import { CatalogItem } from '@core/models/catalog.model';
 import { LoggerService } from '@core/services/logger.service';
 
 import { extractApiErrorMessage } from '@shared/utils/api-error.utils';
 
 import {
-  DEFAULT_STORAGE_LOCATION_TYPE_OPTIONS,
   StorageLocation,
   StorageLocationCreatePayload,
-  StorageLocationType,
   StorageLocationUpdatePayload
 } from '../../models/commerce-catalog.model';
 import { CommerceCatalogService } from '../../services/commerce-catalog.service';
@@ -43,7 +39,6 @@ import { CommerceCatalogService } from '../../services/commerce-catalog.service'
     Dialog,
     Button,
     InputText,
-    Select,
     Textarea,
     ToggleSwitch
   ],
@@ -59,7 +54,6 @@ export class StorageLocationDialogComponent {
   readonly visible = model<boolean>(false);
   readonly location = input<StorageLocation | null>(null);
   readonly mode = input<'create' | 'edit'>('create');
-  readonly locationTypes = input<CatalogItem[]>(DEFAULT_STORAGE_LOCATION_TYPE_OPTIONS);
 
   readonly saved = output<StorageLocation>();
 
@@ -67,23 +61,12 @@ export class StorageLocationDialogComponent {
   readonly isSubmitting = signal<boolean>(false);
   readonly code = signal<string>('');
   readonly name = signal<string>('');
-  readonly label = signal<string>('');
-  readonly locationType = signal<StorageLocationType>('OTHER');
   readonly description = signal<string>('');
   readonly isActive = signal<boolean>(true);
 
-  readonly effectiveLocationTypes = computed<CatalogItem[]>(() => {
-    const items = this.locationTypes();
-    return items.length > 0 ? items : DEFAULT_STORAGE_LOCATION_TYPE_OPTIONS;
-  });
-
   // Validations
   readonly isFormValid = computed<boolean>(() => {
-    return (
-      this.code().trim().length > 0 &&
-      this.name().trim().length > 0 &&
-      this.label().trim().length > 0
-    );
+    return this.code().trim().length > 0 && this.name().trim().length > 0;
   });
 
   constructor() {
@@ -95,15 +78,11 @@ export class StorageLocationDialogComponent {
         if (current) {
           this.code.set(current.code || '');
           this.name.set(current.name || '');
-          this.label.set(current.label || '');
-          this.locationType.set(current.location_type || 'OTHER');
           this.description.set(current.description || '');
           this.isActive.set(current.is_active ?? true);
         } else {
           this.code.set('');
           this.name.set('');
-          this.label.set('');
-          this.locationType.set('OTHER');
           this.description.set('');
           this.isActive.set(true);
         }
@@ -120,8 +99,6 @@ export class StorageLocationDialogComponent {
       const payload: StorageLocationCreatePayload = {
         code: this.code().trim().toUpperCase(),
         name: this.name().trim(),
-        label: this.label().trim(),
-        location_type: this.locationType(),
         description: this.description().trim() || null,
         is_active: this.isActive()
       };
@@ -132,7 +109,7 @@ export class StorageLocationDialogComponent {
           this.messageService.add({
             severity: 'success',
             summary: 'Ubicación Creada',
-            detail: `Ubicación "${created.label}" registrada exitosamente.`
+            detail: `Ubicación "${created.name}" registrada exitosamente.`
           });
           this.saved.emit(created);
           this.visible.set(false);
@@ -157,8 +134,6 @@ export class StorageLocationDialogComponent {
       const payload: StorageLocationUpdatePayload = {
         code: this.code().trim().toUpperCase(),
         name: this.name().trim(),
-        label: this.label().trim(),
-        location_type: this.locationType(),
         description: this.description().trim() || null,
         is_active: this.isActive()
       };
@@ -169,7 +144,7 @@ export class StorageLocationDialogComponent {
           this.messageService.add({
             severity: 'success',
             summary: 'Ubicación Actualizada',
-            detail: `Ubicación "${updated.label}" actualizada.`
+            detail: `Ubicación "${updated.name}" actualizada.`
           });
           this.saved.emit(updated);
           this.visible.set(false);

@@ -260,16 +260,6 @@
                     (ngModelChange)="onLocationSearch($event)" />
                 </p-iconfield>
 
-                <p-select
-                  [options]="storageLocationTypes()"
-                  [ngModel]="selectedLocationType()"
-                  (ngModelChange)="onLocationTypeFilterChange($event)"
-                  optionLabel="label"
-                  optionValue="value"
-                  placeholder="Todos los tipos"
-                  [showClear]="true"
-                  size="small"
-                  class="w-44 text-xs" />
               </div>
 
               <div class="flex items-center gap-2">
@@ -292,7 +282,7 @@
 
             <!-- Tabla Ubicaciones Físicas -->
             @if (isLoadingLocations() && storageLocations().length === 0) {
-            <app-data-skeleton variant="table" [rows]="8" [columns]="6" />
+            <app-data-skeleton variant="table" [rows]="8" [columns]="5" />
             }
             <div [class.hidden]="isLoadingLocations() && storageLocations().length === 0">
             <p-table
@@ -306,8 +296,6 @@
                 <tr class="text-xs text-gray-600 dark:text-gray-300 border-b border-gray-200 dark:border-gray-800 bg-gray-50/50 dark:bg-gray-800/30">
                   <th style="width: 7rem;">Código</th>
                   <th style="min-width: 12rem;">Nombre</th>
-                  <th style="min-width: 14rem;">Etiqueta (Selectbox)</th>
-                  <th style="width: 9rem;">Tipo</th>
                   <th style="width: 7rem;" class="text-center">Estado</th>
                   <th style="width: 6rem;" class="text-center">Acciones</th>
                 </tr>
@@ -326,13 +314,6 @@
                       <div class="text-[10px] font-normal text-gray-400 truncate max-w-xs">{{ loc.description }}</div>
                     }
                   </td>
-                  <td class="text-gray-600 dark:text-gray-300 text-xs">{{ loc.label }}</td>
-                  <td>
-                    <p-tag
-                      [value]="getLocationTypeLabel(loc.location_type)"
-                      severity="info"
-                      class="text-[10px]" />
-                  </td>
                   <td class="text-center">
                     <p-tag
                       [value]="loc.is_active ? 'Activo' : 'Inactivo'"
@@ -350,7 +331,7 @@
 
               <ng-template pTemplate="emptymessage">
                 <tr>
-                  <td colspan="6" class="text-center py-6 text-gray-400">No se encontraron ubicaciones físicas registradas.</td>
+                  <td colspan="4" class="text-center py-6 text-gray-400">No se encontraron ubicaciones físicas registradas.</td>
                 </tr>
               </ng-template>
             </p-table>
@@ -379,7 +360,6 @@
     [(visible)]="locationDialogVisible"
     [location]="selectedLocation()"
     [mode]="locationMode()"
-    [locationTypes]="storageLocationTypes()"
     (saved)="onLocationSaved()" />
 
 </div>

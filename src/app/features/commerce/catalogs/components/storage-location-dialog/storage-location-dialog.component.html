@@ -36,37 +36,6 @@
       </div>
     </div>
 
-    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-      <div>
-        <label for="sl_label" class="block font-semibold text-gray-700 dark:text-gray-300 mb-1">
-          Etiqueta (Selectbox) <span class="text-red-500">*</span>
-        </label>
-        <input
-          pInputText
-          id="sl_label"
-          type="text"
-          class="w-full text-xs"
-          placeholder="Ej: Estante A - Electrónica"
-          [ngModel]="label()"
-          (ngModelChange)="label.set($event)" />
-      </div>
-
-      <div>
-        <label for="sl_type" class="block font-semibold text-gray-700 dark:text-gray-300 mb-1">
-          Tipo de Ubicación
-        </label>
-        <p-select
-          inputId="sl_type"
-          [options]="effectiveLocationTypes()"
-          [ngModel]="locationType()"
-          (ngModelChange)="locationType.set($event)"
-          optionLabel="label"
-          optionValue="value"
-          appendTo="body"
-          class="w-full text-xs" />
-      </div>
-    </div>
-
     <div>
       <label for="sl_desc" class="block font-semibold text-gray-700 dark:text-gray-300 mb-1">
         Descripción / Notas

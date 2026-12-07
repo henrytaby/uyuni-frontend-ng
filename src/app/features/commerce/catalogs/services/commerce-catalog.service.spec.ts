@@ -2,8 +2,6 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 
-import { of } from 'rxjs';
-
 import { ConfigService } from '@core/config/config.service';
 import { CatalogService } from '@core/services/catalog.service';
 import { LoggerService } from '@core/services/logger.service';
@@ -70,7 +68,6 @@ describe('CommerceCatalogService', () => {
       id: 'cat-1',
       code: 'ELEC',
       name: 'Electrónica',
-      icon: '🎧',
       description: 'Auriculares y audio',
       typical_products: 'Audífonos'
     };
@@ -166,8 +163,6 @@ describe('CommerceCatalogService', () => {
       id: 'sl-1',
       code: 'C1',
       name: 'Taller & Auto',
-      label: 'Canasta 1 - Taller & Auto',
-      location_type: 'BASKET',
       description: 'Herramientas',
       is_active: true
     };
@@ -177,7 +172,6 @@ describe('CommerceCatalogService', () => {
         .loadStorageLocationsPage({
           offset: 0,
           limit: 10,
-          location_type: 'BASKET',
           is_active: true
         })
         .subscribe(res => {
@@ -186,40 +180,22 @@ describe('CommerceCatalogService', () => {
         });
 
       const reqList = httpMock.expectOne(
-        'http://localhost:8000/api/commerce/storage-locations/?offset=0&limit=10&location_type=BASKET&is_active=true'
+        'http://localhost:8000/api/commerce/storage-locations/?offset=0&limit=10&is_active=true'
       );
       expect(reqList.request.method).toBe('GET');
       reqList.flush([sampleLocation]);
 
       const reqCount = httpMock.expectOne(
-        'http://localhost:8000/api/commerce/storage-locations/count?location_type=BASKET&is_active=true'
+        'http://localhost:8000/api/commerce/storage-locations/count?is_active=true'
       );
       expect(reqCount.request.method).toBe('GET');
       reqCount.flush({ total: 1 });
-    });
-
-    it('should fetch storage location types from bulk catalogs', () => {
-      mockCatalogService.getBulkCatalogs.mockReturnValue(
-        of({
-          commerce_storage_location_types: [{ value: 'SHELF', label: 'Estante' }]
-        })
-      );
-
-      service.getStorageLocationTypes().subscribe(res => {
-        expect(res).toEqual([{ value: 'SHELF', label: 'Estante' }]);
-      });
-
-      expect(mockCatalogService.getBulkCatalogs).toHaveBeenCalledWith({
-        commerce_storage_location_types: {}
-      });
     });
 
     it('should create a storage location', () => {
       const payload: StorageLocationCreatePayload = {
         code: 'C1',
         name: 'Taller & Auto',
-        label: 'Canasta 1 - Taller & Auto',
-        location_type: 'BASKET',
         is_active: true
       };
       service.createStorageLocation(payload).subscribe(res => {

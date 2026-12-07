@@ -23,8 +23,6 @@ describe('StorageLocationDialogComponent', () => {
     id: 'sl-1',
     code: 'EST-A',
     name: 'Estante A',
-    label: 'Estante A - Tecnología',
-    location_type: 'SHELF',
     description: 'Zona norte',
     is_active: true
   };
@@ -51,11 +49,10 @@ describe('StorageLocationDialogComponent', () => {
     fixture.detectChanges();
   });
 
-  it('should default locationType to OTHER and isActive to true on create open', () => {
+  it('should default isActive to true on create open', () => {
     component.visible.set(true);
     fixture.detectChanges();
 
-    expect(component.locationType()).toBe('OTHER');
     expect(component.isActive()).toBe(true);
     expect(component.isFormValid()).toBe(false);
   });
@@ -67,16 +64,12 @@ describe('StorageLocationDialogComponent', () => {
 
     component.code.set('est-a');
     component.name.set('Estante A');
-    component.label.set('Estante A - Tecnología');
-    component.locationType.set('SHELF');
     component.isActive.set(true);
     component.saveLocation();
 
     expect(catalogServiceMock.createStorageLocation).toHaveBeenCalledWith({
       code: 'EST-A',
       name: 'Estante A',
-      label: 'Estante A - Tecnología',
-      location_type: 'SHELF',
       description: null,
       is_active: true
     });
@@ -91,7 +84,6 @@ describe('StorageLocationDialogComponent', () => {
     fixture.detectChanges();
 
     expect(component.code()).toBe('EST-A');
-    expect(component.locationType()).toBe('SHELF');
 
     component.name.set('Estante A Renovado');
     component.saveLocation();
@@ -99,8 +91,6 @@ describe('StorageLocationDialogComponent', () => {
     expect(catalogServiceMock.updateStorageLocation).toHaveBeenCalledWith('sl-1', {
       code: 'EST-A',
       name: 'Estante A Renovado',
-      label: 'Estante A - Tecnología',
-      location_type: 'SHELF',
       description: 'Zona norte',
       is_active: true
     });

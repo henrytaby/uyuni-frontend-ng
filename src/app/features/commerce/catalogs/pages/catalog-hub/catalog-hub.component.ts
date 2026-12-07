@@ -14,7 +14,6 @@ import { Button } from 'primeng/button';
 import { IconField } from 'primeng/iconfield';
 import { InputIcon } from 'primeng/inputicon';
 import { InputText } from 'primeng/inputtext';
-import { Select } from 'primeng/select';
 import { TableModule } from 'primeng/table';
 import { Tab, TabList, TabPanel, TabPanels, Tabs } from 'primeng/tabs';
 import { Tag } from 'primeng/tag';
@@ -29,7 +28,6 @@ import {
   LucideTag
 } from '@lucide/angular';
 
-import { CatalogItem } from '@core/models/catalog.model';
 import { LoggerService } from '@core/services/logger.service';
 
 import { DataSkeletonComponent } from '@shared/components/ui/data-skeleton/data-skeleton.component';
@@ -41,9 +39,7 @@ import { StorageLocationDialogComponent } from '../../components/storage-locatio
 import {
   CommerceCategory,
   CommerceChannel,
-  DEFAULT_STORAGE_LOCATION_TYPE_OPTIONS,
-  StorageLocation,
-  StorageLocationType
+  StorageLocation
 } from '../../models/commerce-catalog.model';
 import { CommerceCatalogService } from '../../services/commerce-catalog.service';
 
@@ -64,7 +60,6 @@ import { CommerceCatalogService } from '../../services/commerce-catalog.service'
     InputText,
     IconField,
     InputIcon,
-    Select,
     Tooltip,
     LucideSlidersHorizontal,
     LucideTag,
@@ -116,8 +111,6 @@ export class CatalogHubComponent implements OnInit {
 
   // 3. Storage Locations State
   readonly storageLocations = signal<StorageLocation[]>([]);
-  readonly storageLocationTypes = signal<CatalogItem[]>(DEFAULT_STORAGE_LOCATION_TYPE_OPTIONS);
-  readonly selectedLocationType = signal<StorageLocationType | null>(null);
   readonly totalStorageLocations = signal<number>(0);
   readonly isLoadingLocations = signal<boolean>(false);
   readonly locationDialogVisible = signal<boolean>(false);
@@ -141,7 +134,6 @@ export class CatalogHubComponent implements OnInit {
   ngOnInit(): void {
     this.fetchCategories();
     this.fetchChannels();
-    this.fetchStorageLocationTypes();
     this.fetchStorageLocations();
   }
 
@@ -291,15 +283,6 @@ export class CatalogHubComponent implements OnInit {
   // 3. UBICACIONES FÍSICAS (STORAGE LOCATIONS)
   // =========================================================================
 
-  fetchStorageLocationTypes(): void {
-    this.catalogService.getStorageLocationTypes().subscribe({
-      next: types => this.storageLocationTypes.set(types),
-      error: err => {
-        this.logger.warn('Fallback to default storage location types', err, 'CatalogHubComponent');
-      }
-    });
-  }
-
   fetchStorageLocations(search = this.locationSearch()): void {
     this.isLoadingLocations.set(true);
     this.catalogService
@@ -308,8 +291,7 @@ export class CatalogHubComponent implements OnInit {
         limit: 100,
         sort_by: 'code',
         sort_order: 'asc',
-        search,
-        location_type: this.selectedLocationType() || undefined
+        search
       })
       .subscribe({
         next: res => {
@@ -327,17 +309,6 @@ export class CatalogHubComponent implements OnInit {
   onLocationSearch(term: string): void {
     this.locationSearch.set(term);
     this.locationSearch$.next(term);
-  }
-
-  onLocationTypeFilterChange(type: StorageLocationType | null): void {
-    this.selectedLocationType.set(type);
-    this.fetchStorageLocations();
-  }
-
-  getLocationTypeLabel(type: StorageLocationType | string | null | undefined): string {
-    if (!type) return 'Otro';
-    const found = this.storageLocationTypes().find(item => String(item.value) === String(type));
-    return found?.label || String(type);
   }
 
   openCreateLocation(): void {
@@ -358,7 +329,7 @@ export class CatalogHubComponent implements OnInit {
 
   confirmDeleteLocation(loc: StorageLocation): void {
     this.confirmationService.confirm({
-      message: `¿Eliminar la ubicación física "${loc.label}"?`,
+      message: `¿Eliminar la ubicación física "${loc.name}"?`,
       header: 'Confirmar Eliminación de Ubicación Física',
       icon: 'pi pi-exclamation-triangle',
       acceptLabel: 'Sí, Eliminar',
@@ -371,7 +342,7 @@ export class CatalogHubComponent implements OnInit {
             this.messageService.add({
               severity: 'success',
               summary: 'Ubicación Eliminada',
-              detail: `Ubicación "${loc.label}" eliminada.`
+              detail: `Ubicación "${loc.name}" eliminada.`
             });
             this.fetchStorageLocations();
           },
