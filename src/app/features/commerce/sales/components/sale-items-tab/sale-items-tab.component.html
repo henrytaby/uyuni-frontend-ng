@@ -52,28 +52,53 @@
         [panelStyle]="{ 'max-width': 'min(calc(100vw - 2.5rem), 44rem)', 'width': 'min(calc(100vw - 2.5rem), 44rem)' }"
         [fluid]="true"
         class="w-full text-xs">
-        <ng-template pTemplate="selectedItem" let-prod>
+        <ng-template #selectedItem let-prod>
           @let displayItem = prod || selectedProductDetails();
           @if (displayItem) {
-            <div class="flex items-center justify-between w-full pr-2 text-xs min-w-0">
-              <span class="truncate min-w-0 flex-1 font-medium" [title]="displayItem.display_name || displayItem.name">
-                {{ displayItem.display_name || displayItem.name }}
-              </span>
-              <span class="font-mono text-emerald-600 dark:text-emerald-400 font-semibold ml-2 shrink-0">
+            <div class="flex items-center justify-between gap-2 w-full pr-2 text-xs min-w-0">
+              <div class="flex items-center gap-2 min-w-0 flex-1">
+                @if (displayItem.image_url) {
+                  <img
+                    [src]="displayItem.image_url | clUrl:'thumb'"
+                    [alt]="displayItem.name"
+                    class="w-6 h-6 rounded object-cover border border-gray-200 dark:border-gray-700 bg-gray-100 dark:bg-gray-800 shrink-0" />
+                } @else {
+                  <div class="w-6 h-6 rounded bg-brand-50/60 dark:bg-brand-950/40 border border-brand-200/80 dark:border-brand-800/80 flex items-center justify-center text-[10px] font-bold text-brand-700 dark:text-brand-300 shrink-0">
+                    {{ getInitials(displayItem.name) }}
+                  </div>
+                }
+                <span class="truncate min-w-0 flex-1 font-medium" [title]="displayItem.display_name || displayItem.name">
+                  {{ displayItem.display_name || displayItem.name }}
+                </span>
+              </div>
+              <span class="font-mono text-emerald-600 dark:text-emerald-400 font-semibold shrink-0">
                 {{ displayItem.available_quantity }} disp.
               </span>
             </div>
           }
         </ng-template>
-        <ng-template pTemplate="item" let-prod>
-          <div class="flex items-center justify-between w-full text-xs py-1 min-w-0">
-            <div class="flex flex-col min-w-0 flex-1 mr-3 overflow-hidden">
-              <span class="font-semibold truncate text-gray-900 dark:text-gray-100 block" [title]="prod.display_name || prod.name">
-                {{ prod.display_name || prod.name }}
-              </span>
-              <span class="text-[10px] text-gray-400 font-mono truncate block">
-                {{ prod.batch_code || 'Sin lote' }} · Piso Mínimo: {{ prod.minimum_price }} Bs
-              </span>
+        <ng-template #item let-prod>
+          <div class="flex items-center justify-between gap-2.5 w-full text-xs py-1 min-w-0">
+            <div class="flex items-center gap-2.5 min-w-0 flex-1">
+              @if (prod.image_url) {
+                <img
+                  [src]="prod.image_url | clUrl:'thumb'"
+                  [alt]="prod.name"
+                  loading="lazy"
+                  class="w-9 h-9 rounded-md object-cover border border-gray-200 dark:border-gray-700 bg-gray-100 dark:bg-gray-800 shrink-0" />
+              } @else {
+                <div class="w-9 h-9 rounded-md bg-brand-50/60 dark:bg-brand-950/40 border border-brand-200/80 dark:border-brand-800/80 flex items-center justify-center text-[11px] font-bold text-brand-700 dark:text-brand-300 shrink-0">
+                  {{ getInitials(prod.name) }}
+                </div>
+              }
+              <div class="flex flex-col min-w-0 flex-1 overflow-hidden">
+                <span class="font-semibold truncate text-gray-900 dark:text-gray-100 block" [title]="prod.display_name || prod.name">
+                  {{ prod.display_name || prod.name }}
+                </span>
+                <span class="text-[10px] text-gray-400 font-mono truncate block">
+                  {{ prod.batch_code || 'Sin lote' }} · Piso Mínimo: {{ prod.minimum_price }} Bs
+                </span>
+              </div>
             </div>
             <div class="text-right shrink-0">
               <span class="font-bold text-emerald-600 dark:text-emerald-400 block font-mono">
@@ -85,7 +110,7 @@
             </div>
           </div>
         </ng-template>
-        <ng-template pTemplate="emptyfilter">
+        <ng-template #emptyfilter>
           <div class="flex flex-col items-center justify-center py-3 px-2 text-center text-xs text-gray-500 dark:text-gray-400 gap-2">
             <span>No se encontraron productos para esta búsqueda.</span>
             <button

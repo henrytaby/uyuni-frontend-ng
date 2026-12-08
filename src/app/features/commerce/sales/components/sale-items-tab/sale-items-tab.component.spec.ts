@@ -2,7 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
-import { ConfirmationService, MessageService } from 'primeng/api';
+import { ConfirmationService, FilterService, MessageService } from 'primeng/api';
 import { of } from 'rxjs';
 
 import { LoggerService } from '@core/services/logger.service';
@@ -141,5 +141,62 @@ describe('SaleItemsTabComponent', () => {
     expect(component.itemPriceToAdd()).toBe(0);
     expect(component.itemQuantityToAdd()).toBe(1);
     expect(component.displayProducts()).toEqual(sampleProducts);
+  });
+
+  it('should match accented and unaccented queries in PrimeNG contains filter and search_key', () => {
+    const filterService = TestBed.inject(FilterService);
+    const cameraProduct = component.mapProductForDisplay({
+      ...sampleProducts[0],
+      id: 'prod-cam',
+      item_number: 137,
+      code: 'CAM-137',
+      name: 'Cámara IP Exterior 4K',
+      variant_name: 'Visión Nocturna',
+      image_url: 'https://res.cloudinary.com/demo/image/upload/camara.jpg'
+    });
+
+    expect(cameraProduct.search_key).toContain('camara ip exterior 4k');
+    expect(cameraProduct.search_key).toContain('vision nocturna');
+
+    const containsFilter = filterService.filters['contains'];
+    expect(containsFilter(cameraProduct.search_key, 'camara')).toBe(true);
+    expect(containsFilter(cameraProduct.search_key, 'cámara')).toBe(true);
+    expect(containsFilter(cameraProduct.search_key, '#137 camara')).toBe(true);
+    expect(containsFilter(cameraProduct.search_key, 'vision')).toBe(true);
+    expect(containsFilter(cameraProduct.search_key, 'microfono')).toBe(false);
+  });
+
+  it('should render cover thumbnail in selectedItem when image_url is provided and initials fallback otherwise', async () => {
+    const withImage: AvailableProductForSale = {
+      ...sampleProducts[0],
+      id: 'prod-img',
+      name: 'Cámara IP',
+      image_url: 'https://res.cloudinary.com/demo/image/upload/cam.jpg'
+    };
+    const withoutImage: AvailableProductForSale = {
+      ...sampleProducts[0],
+      id: 'prod-no-img',
+      name: 'Trípode Aluminio',
+      image_url: null
+    };
+
+    fixture.componentRef.setInput('availableProductsInput', [withImage, withoutImage]);
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    component.onProductSelectedForAdd('prod-img');
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const img: HTMLImageElement | null = fixture.nativeElement.querySelector('img[alt="Cámara IP"]');
+    expect(img).not.toBeNull();
+    expect(img?.getAttribute('src')).toContain('/upload/w_100,h_100,c_fill,g_auto,f_auto,q_auto/cam.jpg');
+
+    component.onProductSelectedForAdd('prod-no-img');
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('TA');
   });
 });

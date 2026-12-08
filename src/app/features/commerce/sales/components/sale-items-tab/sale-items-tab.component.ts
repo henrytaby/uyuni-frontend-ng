@@ -33,12 +33,21 @@ import {
 import { CatalogItem } from '@core/models/catalog.model';
 import { LoggerService } from '@core/services/logger.service';
 
+import { CloudinaryUrlPipe } from '@shared/pipe/cloudinary-url.pipe';
+
 import {
   AvailableProductForSale,
   isDeliveryPaidByCustomer,
   LocalSaleItemRow
 } from '../../models/sale.model';
 import { SaleService } from '../../services/sale.service';
+
+function normalizeSearchText(text: unknown): string {
+  return String(text ?? '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase();
+}
 
 @Component({
   selector: 'app-sale-items-tab',
@@ -51,6 +60,7 @@ import { SaleService } from '../../services/sale.service';
     Select,
     ToggleSwitch,
     Tooltip,
+    CloudinaryUrlPipe,
     LucideAlertTriangle,
     LucideCheck,
     LucidePlus,
@@ -132,11 +142,11 @@ export class SaleItemsTabComponent implements OnInit {
   });
 
   constructor() {
-    // Regla híbrida para permitir coincidencia con o sin '#' en PrimeNG p-select
+    // Regla híbrida insensible a tildes para permitir coincidencia con o sin '#' en PrimeNG p-select
     this.primeFilterService.register('contains', (value: unknown, filter: string) => {
-      if (!filter || !filter.trim()) return true;
-      const cleanFilter = filter.trim().toLowerCase();
-      const val = String(value ?? '').toLowerCase();
+      const cleanFilter = normalizeSearchText(filter).trim();
+      if (!cleanFilter) return true;
+      const val = normalizeSearchText(value);
       if (val.includes(cleanFilter)) return true;
 
       const strippedFilter = cleanFilter.replace(/^#\s*/, '');
@@ -220,13 +230,24 @@ export class SaleItemsTabComponent implements OnInit {
     const itemNum = p.item_number != null ? `#${p.item_number}` : '';
     const itemNumBare = p.item_number != null ? `${p.item_number}` : '';
     const dispName = p.display_name || (p.item_number ? `#${p.item_number} · ${p.name}` : p.name);
-    const searchKey = `${itemNum} ${itemNumBare} ${p.name ?? ''} ${dispName} ${p.batch_code ?? ''} ${p.batch_name ?? ''} ${p.code ?? ''}`.toLowerCase();
+    const searchKey = normalizeSearchText(
+      `${itemNum} ${itemNumBare} ${p.name ?? ''} ${p.variant_name ?? ''} ${dispName} ${p.batch_code ?? ''} ${p.batch_name ?? ''} ${p.code ?? ''}`
+    );
 
     return {
       ...p,
       display_name: dispName,
       search_key: searchKey
     };
+  }
+
+  getInitials(name?: string | null): string {
+    if (!name) return 'PR';
+    const words = name.trim().split(/\s+/);
+    if (words.length >= 2) {
+      return `${words[0].charAt(0)}${words[1].charAt(0)}`.toUpperCase();
+    }
+    return name.slice(0, 2).toUpperCase();
   }
 
   getEffectiveAvailableStock(prod: AvailableProductForSale): number {
@@ -246,7 +267,7 @@ export class SaleItemsTabComponent implements OnInit {
       return baseList;
     }
 
-    const cleanTerm = searchTerm.trim().toLowerCase();
+    const cleanTerm = normalizeSearchText(searchTerm).trim();
     const strippedTerm = cleanTerm.replace(/^#\s*/, '');
 
     const released = this.originalSaleProducts()
@@ -254,7 +275,7 @@ export class SaleItemsTabComponent implements OnInit {
         if (baseList.some(b => b.id === orig.id)) return false;
         if (this.getEffectiveAvailableStock(orig) <= 0) return false;
         if (!cleanTerm) return true;
-        const key = orig.search_key ?? '';
+        const key = normalizeSearchText(orig.search_key ?? `${orig.name ?? ''} ${orig.display_name ?? ''} ${orig.code ?? ''}`);
         return key.includes(cleanTerm) || (strippedTerm.length > 0 && key.includes(strippedTerm));
       })
       .map(orig => ({
