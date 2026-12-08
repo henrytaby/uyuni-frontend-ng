@@ -37,25 +37,26 @@
   </ng-container>
 
   <ng-container drawer-header-actions>
+    <button
+      type="button"
+      (click)="showResearchGuideDialog.set(true)"
+      class="inline-flex items-center gap-1.5 h-7.5 px-2.5 rounded-md border border-indigo-200 dark:border-indigo-800/80 bg-indigo-50/80 hover:bg-indigo-100 dark:bg-indigo-950/40 dark:hover:bg-indigo-900/50 text-indigo-700 dark:text-indigo-300 text-xs font-semibold transition-colors cursor-pointer shadow-2xs shrink-0 whitespace-nowrap"
+      pTooltip="Generar prompt de investigación IA (URLs, fotos/etiquetas y precios Bolivia)"
+      tooltipPosition="bottom"
+      aria-label="Abrir guía y prompt Research IA">
+      <svg lucideSparkles size="13" class="shrink-0"></svg>
+      <span class="hidden sm:inline">Research IA</span>
+    </button>
+
     @if (store.mode() === 'edit') {
       <p-button
-        label="WhatsApp"
         icon="pi pi-whatsapp"
         severity="success"
         size="small"
         (onClick)="shareMasterOnWhatsApp()"
         pTooltip="Compartir ficha, video principal y catálogo por WhatsApp"
         tooltipPosition="bottom"
-        class="hidden sm:inline-flex" />
-      <p-button
-        icon="pi pi-whatsapp"
-        severity="success"
-        size="small"
-        (onClick)="shareMasterOnWhatsApp()"
-        pTooltip="Compartir por WhatsApp"
-        tooltipPosition="bottom"
-        aria-label="Compartir por WhatsApp"
-        class="sm:hidden" />
+        aria-label="Compartir por WhatsApp" />
     }
   </ng-container>
 
@@ -148,3 +149,14 @@
   </p-tabs>
 
 </app-form-drawer>
+
+<app-product-master-research-guide-dialog
+  [(visible)]="showResearchGuideDialog"
+  [productName]="store.name()"
+  [brand]="store.brand()"
+  [modelName]="store.modelName()"
+  [code]="store.code()"
+  [categories]="categories()"
+  [referenceUrls]="researchReferenceUrls()"
+  [imagesCount]="store.images().length">
+</app-product-master-research-guide-dialog>

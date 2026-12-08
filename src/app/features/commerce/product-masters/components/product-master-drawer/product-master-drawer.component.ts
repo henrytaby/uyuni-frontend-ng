@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
+  computed,
   effect,
   inject,
   input,
@@ -19,6 +20,7 @@ import {
   LucideDollarSign,
   LucideImages,
   LucideShare2,
+  LucideSparkles,
   LucideTag
 } from '@lucide/angular';
 
@@ -38,6 +40,7 @@ import { ProductMasterCommercialTabComponent } from '../product-master-commercia
 import { ProductMasterGalleryTabComponent } from '../product-master-gallery-tab/product-master-gallery-tab.component';
 import { ProductMasterMarketingTabComponent } from '../product-master-marketing-tab/product-master-marketing-tab.component';
 import { ProductMasterPricingTabComponent } from '../product-master-pricing-tab/product-master-pricing-tab.component';
+import { ProductMasterResearchGuideDialogComponent } from '../product-master-research-guide-dialog/product-master-research-guide-dialog.component';
 
 /**
  * Orquestador principal (Shell) de la Ficha Maestra.
@@ -63,12 +66,14 @@ import { ProductMasterPricingTabComponent } from '../product-master-pricing-tab/
     LucideDollarSign,
     LucideImages,
     LucideShare2,
+    LucideSparkles,
     CdkScrollable,
     CloudinaryUrlPipe,
     ProductMasterCommercialTabComponent,
     ProductMasterPricingTabComponent,
     ProductMasterGalleryTabComponent,
-    ProductMasterMarketingTabComponent
+    ProductMasterMarketingTabComponent,
+    ProductMasterResearchGuideDialogComponent
   ],
   templateUrl: './product-master-drawer.component.html',
   styleUrls: ['./product-master-drawer.component.css'],
@@ -102,6 +107,19 @@ export class ProductMasterDrawerComponent {
   // Estado del Shell
   readonly activeTab = signal<string>('0');
   readonly savingAction = signal<'save' | 'saveAndClose' | null>(null);
+  readonly showResearchGuideDialog = signal<boolean>(false);
+
+  readonly researchReferenceUrls = computed<string[]>(() => {
+    const urls = this.store
+      .referenceLinks()
+      .map(link => (link.url || '').trim())
+      .filter(Boolean);
+    const initialUrl = (this.store.externalInfoUrl() || '').trim();
+    if (initialUrl && !urls.includes(initialUrl)) {
+      urls.unshift(initialUrl);
+    }
+    return Array.from(new Set(urls));
+  });
 
   private lastOpenedProductId: string | null = null;
   private lastVisibleState = false;

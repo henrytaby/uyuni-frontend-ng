@@ -274,4 +274,41 @@ describe('ProductMasterDrawerComponent', () => {
 
     openSpy.mockRestore();
   });
+
+  it('should compute deduplicated researchReferenceUrls from referenceLinks and externalInfoUrl', () => {
+    component.store.initForm(
+      {
+        ...sampleProduct,
+        external_info_url: 'https://amazon.com/dp/item1',
+        reference_links: [
+          {
+            id: 'ref-1',
+            product_master_id: 'pm-1',
+            url: 'https://amazon.com/dp/item1',
+            portal: 'AMAZON',
+            link_type: 'REFERENCE',
+            is_primary: true,
+            is_public: true,
+            sort_order: 1
+          },
+          {
+            id: 'ref-2',
+            product_master_id: 'pm-1',
+            url: 'https://aliexpress.com/item/123',
+            portal: 'ALIEXPRESS',
+            link_type: 'REFERENCE',
+            is_primary: false,
+            is_public: false,
+            sort_order: 2
+          }
+        ]
+      },
+      'edit'
+    );
+
+    expect(component.researchReferenceUrls()).toEqual([
+      'https://amazon.com/dp/item1',
+      'https://aliexpress.com/item/123'
+    ]);
+  });
 });
