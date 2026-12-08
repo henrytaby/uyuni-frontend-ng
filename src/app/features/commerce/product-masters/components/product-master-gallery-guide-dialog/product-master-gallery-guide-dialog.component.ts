@@ -33,8 +33,40 @@ export interface GalleryAiToolLink {
   tooltip: string;
 }
 
+export type GalleryCopyKey = 'prompt' | 'amz-url' | 'imageye-url';
+
+export interface GalleryChromeExtension {
+  id: Exclude<GalleryCopyKey, 'prompt'>;
+  name: string;
+  scopeBadge: string;
+  description: string;
+  url: string;
+}
+
 export const AMZ_DOWNLOADER_EXTENSION_URL =
   'https://chromewebstore.google.com/detail/amz-downloader-amazon-vid/ppoekdaclagjhfdjckangfblildnahka';
+
+export const IMAGEYE_EXTENSION_URL =
+  'https://chromewebstore.google.com/detail/agionbommeaifngbhincahgmoflcikhm?utm_source=item-share-cb';
+
+export const GALLERY_CHROME_EXTENSIONS: GalleryChromeExtension[] = [
+  {
+    id: 'amz-url',
+    name: 'AMZ Downloader',
+    scopeBadge: 'Amazon',
+    description:
+      'Descarga en un clic todas las fotografías (y videos) en alta resolución de cualquier publicación de Amazon.',
+    url: AMZ_DOWNLOADER_EXTENSION_URL
+  },
+  {
+    id: 'imageye-url',
+    name: 'Imageye · Image Downloader',
+    scopeBadge: 'Cualquier Web',
+    description:
+      'Detecta, filtra por tamaño y descarga en lote imágenes de cualquier página (AliExpress, Alibaba, fabricantes, tiendas).',
+    url: IMAGEYE_EXTENSION_URL
+  }
+];
 
 export const GALLERY_AI_TOOLS: GalleryAiToolLink[] = [
   {
@@ -59,7 +91,7 @@ export const GALLERY_AI_TOOLS: GalleryAiToolLink[] = [
     id: 'google-whisk',
     label: 'Google Whisk',
     url: 'https://labs.google/fx/tools/whisk',
-    tooltip: 'Abrir Google Whisk (mezcla de sujeto + estilo de estudio limpio)'
+    tooltip: 'Abrir Google Whisk (mezcla de producto + estilo de estudio limpio)'
   }
 ];
 
@@ -112,9 +144,11 @@ export class ProductMasterGalleryGuideDialogComponent implements OnDestroy {
   private readonly messageService = inject(MessageService);
 
   readonly visible = model<boolean>(false);
-  readonly copiedKey = signal<'prompt' | 'amz-url' | null>(null);
+  readonly copiedKey = signal<GalleryCopyKey | null>(null);
 
   readonly amzExtensionUrl = AMZ_DOWNLOADER_EXTENSION_URL;
+  readonly imageyeExtensionUrl = IMAGEYE_EXTENSION_URL;
+  readonly chromeExtensions = GALLERY_CHROME_EXTENSIONS;
   readonly aiTools = GALLERY_AI_TOOLS;
   readonly geminiChatUrl = GEMINI_CHAT_URL;
   readonly masterPrompt = MASTER_PRODUCT_PHOTO_PROMPT;
@@ -138,7 +172,7 @@ export class ProductMasterGalleryGuideDialogComponent implements OnDestroy {
     this.onVisibleChange(false);
   }
 
-  copyText(text: string, key: 'prompt' | 'amz-url'): void {
+  copyText(text: string, key: GalleryCopyKey): void {
     if (typeof navigator === 'undefined' || !navigator.clipboard?.writeText) {
       this.messageService.add({
         severity: 'warn',
@@ -159,13 +193,15 @@ export class ProductMasterGalleryGuideDialogComponent implements OnDestroy {
         }
       }, 2500);
 
+      const extensionName = this.chromeExtensions.find(ext => ext.id === key)?.name;
+
       this.messageService.add({
         severity: 'success',
         summary: key === 'prompt' ? 'Prompt Maestro Copiado' : 'Enlace Copiado',
         detail:
           key === 'prompt'
             ? 'Pégalo en Gemini, ChatGPT o Google Flow junto con la foto de tu celular.'
-            : 'Enlace de AMZ Downloader copiado al portapapeles.',
+            : `Enlace de ${extensionName || 'la extensión'} copiado al portapapeles.`,
         life: 2500
       });
     }).catch(() => {

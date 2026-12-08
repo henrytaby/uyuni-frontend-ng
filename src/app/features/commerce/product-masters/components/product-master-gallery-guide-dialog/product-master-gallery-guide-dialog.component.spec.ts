@@ -5,6 +5,8 @@ import { MessageService } from 'primeng/api';
 import {
   AMZ_DOWNLOADER_EXTENSION_URL,
   GALLERY_AI_TOOLS,
+  GALLERY_CHROME_EXTENSIONS,
+  IMAGEYE_EXTENSION_URL,
   MASTER_PRODUCT_PHOTO_PROMPT,
   ProductMasterGalleryGuideDialogComponent
 } from './product-master-gallery-guide-dialog.component';
@@ -36,9 +38,12 @@ describe('ProductMasterGalleryGuideDialogComponent', () => {
     fixture.destroy();
   });
 
-  it('debe crearse correctamente y exponer los recursos de ayuda', () => {
+  it('debe crearse correctamente e incluir ambas extensiones de Chrome', () => {
     expect(component).toBeTruthy();
     expect(component.amzExtensionUrl).toBe(AMZ_DOWNLOADER_EXTENSION_URL);
+    expect(component.imageyeExtensionUrl).toBe(IMAGEYE_EXTENSION_URL);
+    expect(component.chromeExtensions).toEqual(GALLERY_CHROME_EXTENSIONS);
+    expect(component.chromeExtensions.map(e => e.id)).toEqual(['amz-url', 'imageye-url']);
     expect(component.masterPrompt).toContain('#FFFFFF');
     expect(component.masterPrompt).toContain('PROPORCIÓN 1:1');
   });
@@ -85,6 +90,12 @@ describe('ProductMasterGalleryGuideDialogComponent', () => {
 
     expect(writeText).toHaveBeenCalledWith(AMZ_DOWNLOADER_EXTENSION_URL);
     expect(component.copiedKey()).toBe('amz-url');
+
+    component.copyText(IMAGEYE_EXTENSION_URL, 'imageye-url');
+    await Promise.resolve();
+
+    expect(writeText).toHaveBeenCalledWith(IMAGEYE_EXTENSION_URL);
+    expect(component.copiedKey()).toBe('imageye-url');
   });
 
   it('debe cerrar el diálogo al presionar Escape cuando está visible', () => {

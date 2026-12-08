@@ -24,7 +24,6 @@ import {
 } from '@lucide/angular';
 
 import { AuthService, DEV_MODE_CHECK } from '@core/auth/auth.service';
-import { ConfigService } from '@core/config/config.service';
 
 import { IconRegistryService } from '@shared/services/icon-registry.service';
 import { SidebarService } from '@shared/services/sidebar.service';
@@ -57,19 +56,14 @@ export class AppSidebarComponent implements OnInit, OnDestroy, AfterViewInit {
   public sidebarService = inject(SidebarService);
   private router = inject(Router);
   private authService = inject(AuthService);
-  private readonly configService = inject(ConfigService);
   private readonly devModeCheck = inject(DEV_MODE_CHECK);
   readonly iconRegistry = inject(IconRegistryService);
 
   readonly isDevEnvironment = computed<boolean>(() => this.devModeCheck());
   readonly environmentBadgeLabel = computed<string>(() => (this.isDevEnvironment() ? 'DEV' : 'PROD'));
-  readonly environmentTooltip = computed<string>(() => {
-    const modeLabel = this.isDevEnvironment()
-      ? 'Entorno de Desarrollo (DEV)'
-      : 'Entorno de Producción (PROD)';
-    const api = this.configService.apiUrl;
-    return api ? `${modeLabel} · API: ${api}` : modeLabel;
-  });
+  readonly environmentTooltip = computed<string>(() =>
+    this.isDevEnvironment() ? 'Entorno de Desarrollo (DEV)' : 'Entorno de Producción (PROD)'
+  );
 
   currentMenu = this.authService.currentMenu;
 

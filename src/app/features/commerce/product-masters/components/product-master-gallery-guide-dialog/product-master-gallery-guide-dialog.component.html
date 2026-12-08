@@ -24,7 +24,7 @@
             </span>
           </div>
           <p class="text-[11px] text-gray-500 dark:text-gray-400 m-0 mt-0.5">
-            Herramientas para descargar fotos de Amazon y mejorar fotos de celular con IA
+            Herramientas para descargar fotos de Amazon o cualquier web y mejorar fotos de celular con IA
           </p>
         </div>
       </div>
@@ -50,63 +50,74 @@
         <span>Tips para Conseguir e Importar Imágenes</span>
       </div>
 
-      <!-- Tip 1: Extensión AMZ Downloader -->
-      <div class="p-3 rounded-xl border border-amber-200 dark:border-amber-800/70 bg-amber-50/40 dark:bg-amber-950/20 flex flex-col gap-2">
-        <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-2">
-          <div class="flex items-start gap-2.5 min-w-0">
-            <div class="w-8 h-8 rounded-lg bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30 flex items-center justify-center shrink-0">
-              <svg lucideDownload size="16"></svg>
-            </div>
-            <div class="min-w-0">
-              <div class="flex items-center gap-1.5 flex-wrap">
-                <span class="px-1.5 py-0.2 rounded text-[10px] font-bold bg-amber-500 text-white">Tip #1</span>
-                <h3 class="text-xs font-bold text-gray-900 dark:text-gray-100 m-0">
-                  Extensión Chrome: AMZ Downloader
-                </h3>
-              </div>
-              <p class="text-[11px] text-gray-600 dark:text-gray-300 m-0 mt-1 leading-relaxed">
-                Descarga en un clic todas las fotografías (y videos) en alta resolución de cualquier publicación de Amazon, sin guardar imagen por imagen ni lidiar con formatos bloqueados.
-              </p>
-            </div>
-          </div>
-
-          <div class="flex items-center gap-1.5 shrink-0 self-start">
-            <button
-              type="button"
-              (click)="copyText(amzExtensionUrl, 'amz-url')"
-              class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 hover:bg-gray-50 dark:hover:bg-gray-800 text-[11px] font-semibold text-gray-700 dark:text-gray-200 transition-colors cursor-pointer"
-              pTooltip="Copiar enlace de la extensión para compartir"
-              tooltipPosition="top">
-              @if (copiedKey() === 'amz-url') {
-                <svg lucideCheck size="12" class="text-emerald-600 dark:text-emerald-400"></svg>
-                <span class="text-emerald-700 dark:text-emerald-400">Copiado</span>
-              } @else {
-                <svg lucideCopy size="12"></svg>
-                <span>Copiar link</span>
-              }
-            </button>
-
-            <a
-              [href]="amzExtensionUrl"
-              target="_blank"
-              rel="noopener noreferrer"
-              class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-[11px] font-semibold shadow-2xs transition-colors whitespace-nowrap">
-              <svg lucideExternalLink size="12"></svg>
-              <span>Instalar en Chrome</span>
-            </a>
-          </div>
+      <!-- Tip 1: Extensiones Chrome para Descarga Masiva -->
+      <div class="p-3 rounded-xl border border-amber-200 dark:border-amber-800/70 bg-amber-50/40 dark:bg-amber-950/20 flex flex-col gap-2.5">
+        <div class="flex items-center gap-1.5 flex-wrap">
+          <span class="px-1.5 py-0.2 rounded text-[10px] font-bold bg-amber-500 text-white">Tip #1</span>
+          <h3 class="text-xs font-bold text-gray-900 dark:text-gray-100 m-0">
+            Extensiones Chrome para Descargar Imágenes
+          </h3>
         </div>
 
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-1.5 pt-2 border-t border-amber-200/70 dark:border-amber-800/50 text-[11px]">
-          <div class="p-2 rounded-lg bg-white/90 dark:bg-gray-900/80 border border-amber-200/60 dark:border-amber-800/40">
-            <span class="font-bold text-amber-800 dark:text-amber-300 block">1. Instala la extensión</span>
-            <span class="text-gray-600 dark:text-gray-400">Agrégala a Chrome desde Chrome Web Store y fíjala en tu barra.</span>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          @for (ext of chromeExtensions; track ext.id) {
+            <div class="p-2.5 rounded-lg border border-amber-200/80 dark:border-amber-800/60 bg-white/90 dark:bg-gray-900/80 flex flex-col justify-between gap-2">
+              <div class="flex items-start gap-2 min-w-0">
+                <div class="w-7 h-7 rounded-lg bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30 flex items-center justify-center shrink-0">
+                  <svg lucideDownload size="14"></svg>
+                </div>
+                <div class="min-w-0">
+                  <div class="flex items-center gap-1.5 flex-wrap">
+                    <span class="text-xs font-bold text-gray-900 dark:text-gray-100">{{ ext.name }}</span>
+                    <span class="px-1.5 py-0.2 rounded-full text-[9px] font-bold bg-amber-100 dark:bg-amber-900/50 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800">
+                      {{ ext.scopeBadge }}
+                    </span>
+                  </div>
+                  <p class="text-[11px] text-gray-600 dark:text-gray-300 m-0 mt-1 leading-snug">
+                    {{ ext.description }}
+                  </p>
+                </div>
+              </div>
+
+              <div class="flex items-center justify-end gap-1.5 pt-1 border-t border-amber-100 dark:border-amber-900/40">
+                <button
+                  type="button"
+                  (click)="copyText(ext.url, ext.id)"
+                  class="inline-flex items-center gap-1 px-2 py-1 rounded-md border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 hover:bg-gray-50 dark:hover:bg-gray-800 text-[11px] font-semibold text-gray-700 dark:text-gray-200 transition-colors cursor-pointer"
+                  [pTooltip]="'Copiar enlace de ' + ext.name"
+                  tooltipPosition="top">
+                  @if (copiedKey() === ext.id) {
+                    <svg lucideCheck size="12" class="text-emerald-600 dark:text-emerald-400"></svg>
+                    <span class="text-emerald-700 dark:text-emerald-400">Copiado</span>
+                  } @else {
+                    <svg lucideCopy size="12"></svg>
+                    <span>Copiar link</span>
+                  }
+                </button>
+
+                <a
+                  [href]="ext.url"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-amber-600 hover:bg-amber-700 text-white text-[11px] font-semibold shadow-2xs transition-colors whitespace-nowrap">
+                  <svg lucideExternalLink size="11"></svg>
+                  <span>Instalar en Chrome</span>
+                </a>
+              </div>
+            </div>
+          }
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-1.5 pt-1.5 border-t border-amber-200/70 dark:border-amber-800/50 text-[11px]">
+          <div class="p-2 rounded-lg bg-white/80 dark:bg-gray-900/70 border border-amber-200/60 dark:border-amber-800/40">
+            <span class="font-bold text-amber-800 dark:text-amber-300 block">1. Instala en Chrome</span>
+            <span class="text-gray-600 dark:text-gray-400">Agrega la extensión desde Chrome Web Store y fíjala en tu barra.</span>
           </div>
-          <div class="p-2 rounded-lg bg-white/90 dark:bg-gray-900/80 border border-amber-200/60 dark:border-amber-800/40">
-            <span class="font-bold text-amber-800 dark:text-amber-300 block">2. Abre el producto en Amazon</span>
-            <span class="text-gray-600 dark:text-gray-400">Haz clic en el ícono de AMZ Downloader para bajar todas las fotos HD.</span>
+          <div class="p-2 rounded-lg bg-white/80 dark:bg-gray-900/70 border border-amber-200/60 dark:border-amber-800/40">
+            <span class="font-bold text-amber-800 dark:text-amber-300 block">2. Abre la página del producto</span>
+            <span class="text-gray-600 dark:text-gray-400">Usa AMZ Downloader en Amazon o Imageye en cualquier otro sitio.</span>
           </div>
-          <div class="p-2 rounded-lg bg-white/90 dark:bg-gray-900/80 border border-amber-200/60 dark:border-amber-800/40">
+          <div class="p-2 rounded-lg bg-white/80 dark:bg-gray-900/70 border border-amber-200/60 dark:border-amber-800/40">
             <span class="font-bold text-amber-800 dark:text-amber-300 block">3. Arrastra a esta galería</span>
             <span class="text-gray-600 dark:text-gray-400">Sube varias a la vez; el sistema las convierte a WebP optimizado.</span>
           </div>

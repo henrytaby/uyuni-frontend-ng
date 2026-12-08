@@ -3,14 +3,13 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 
 import { AuthService, DEV_MODE_CHECK } from '@core/auth/auth.service';
-import { ConfigService } from '@core/config/config.service';
 
 import { SidebarService } from '@shared/services/sidebar.service';
 
 import { AppSidebarComponent } from './app-sidebar.component';
 
 describe('AppSidebarComponent', () => {
-  const createComponent = async (isDev: boolean, apiUrl = 'http://127.0.0.1:8000/api') => {
+  const createComponent = async (isDev: boolean) => {
     const authServiceMock = {
       currentMenu: signal([])
     };
@@ -20,7 +19,6 @@ describe('AppSidebarComponent', () => {
       providers: [
         provideRouter([]),
         { provide: AuthService, useValue: authServiceMock },
-        { provide: ConfigService, useValue: { apiUrl } },
         { provide: DEV_MODE_CHECK, useValue: () => isDev }
       ]
     }).compileComponents();
@@ -38,30 +36,32 @@ describe('AppSidebarComponent', () => {
     TestBed.resetTestingModule();
   });
 
-  it('debe mostrar el badge ámbar DEV al lado del logo en entorno de desarrollo', async () => {
-    const { fixture, component } = await createComponent(true, 'http://127.0.0.1:8000/api');
+  it('debe mostrar el badge ámbar DEV al lado del logo en entorno de desarrollo sin exponer URLs', async () => {
+    const { fixture, component } = await createComponent(true);
 
     expect(component.isDevEnvironment()).toBe(true);
     expect(component.environmentBadgeLabel()).toBe('DEV');
-    expect(component.environmentTooltip()).toBe('Entorno de Desarrollo (DEV) · API: http://127.0.0.1:8000/api');
+    expect(component.environmentTooltip()).toBe('Entorno de Desarrollo (DEV)');
 
     const html = (fixture.nativeElement as HTMLElement).innerHTML;
     expect(html).toContain('DEV');
     expect(html).toContain('bg-amber-50');
+    expect(html).not.toContain('API:');
 
     fixture.destroy();
   });
 
-  it('debe mostrar el badge esmeralda PROD al lado del logo en entorno de producción', async () => {
-    const { fixture, component } = await createComponent(false, 'https://api.uyuni.bo/api');
+  it('debe mostrar el badge esmeralda PROD al lado del logo en entorno de producción sin exponer URLs', async () => {
+    const { fixture, component } = await createComponent(false);
 
     expect(component.isDevEnvironment()).toBe(false);
     expect(component.environmentBadgeLabel()).toBe('PROD');
-    expect(component.environmentTooltip()).toBe('Entorno de Producción (PROD) · API: https://api.uyuni.bo/api');
+    expect(component.environmentTooltip()).toBe('Entorno de Producción (PROD)');
 
     const html = (fixture.nativeElement as HTMLElement).innerHTML;
     expect(html).toContain('PROD');
     expect(html).toContain('bg-emerald-50');
+    expect(html).not.toContain('API:');
 
     fixture.destroy();
   });
