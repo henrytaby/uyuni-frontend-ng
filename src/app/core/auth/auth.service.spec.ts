@@ -147,6 +147,40 @@ describe('AuthService', () => {
       // The HTTP mock is set up, but no calls should be made without a token
       expect(httpMock.get).not.toHaveBeenCalled();
     });
+
+    it('should clear expired session without error when refresh_token is expired on init', () => {
+      const expiredPayload = btoa(JSON.stringify({ exp: Math.floor(Date.now() / 1000) - 3600 }));
+      const expiredJwt = `header.${expiredPayload}.signature`;
+      localStorage.setItem('access_token', expiredJwt);
+      localStorage.setItem('refresh_token', expiredJwt);
+      localStorage.setItem('active_role_slug', 'admin');
+
+      const freshService = TestBed.runInInjectionContext(() => new AuthService());
+
+      expect(freshService.getToken()).toBeNull();
+      expect(freshService.isAuthenticated()).toBe(false);
+      expect(localStorage.getItem('access_token')).toBeNull();
+      expect(localStorage.getItem('refresh_token')).toBeNull();
+      expect(localStorage.getItem('active_role_slug')).toBeNull();
+      expect(loadingServiceMock.forceReset).toHaveBeenCalled();
+      expect(tokenRefreshMock.reset).toHaveBeenCalled();
+      expect(routerMock.navigate).not.toHaveBeenCalled();
+    });
+
+    it('should clear expired session without error when access_token is expired and no refresh_token exists', () => {
+      const expiredPayload = btoa(JSON.stringify({ exp: Math.floor(Date.now() / 1000) - 3600 }));
+      const expiredJwt = `header.${expiredPayload}.signature`;
+      localStorage.setItem('access_token', expiredJwt);
+
+      const freshService = TestBed.runInInjectionContext(() => new AuthService());
+
+      expect(freshService.getToken()).toBeNull();
+      expect(freshService.isAuthenticated()).toBe(false);
+      expect(localStorage.getItem('access_token')).toBeNull();
+      expect(loadingServiceMock.forceReset).toHaveBeenCalled();
+      expect(tokenRefreshMock.reset).toHaveBeenCalled();
+      expect(routerMock.navigate).not.toHaveBeenCalled();
+    });
   });
 
   describe('login', () => {

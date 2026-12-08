@@ -50,7 +50,7 @@ export class AuthService {
   // State Signals
   private userSignal = signal<User | null>(null);
   private rolesSignal = signal<UserRole[]>([]);
-  private tokenSignal = signal<string | null>(this.initToken());
+  private tokenSignal = signal<string | null>(null);
   private activeRoleSignal = signal<UserRole | null>(null);
   
   // Computed signals
@@ -66,6 +66,8 @@ export class AuthService {
   readonly isLoadingRoles = this.loadingRolesSignal.asReadonly();
 
   constructor() {
+    this.tokenSignal.set(this.initToken());
+
     // Keep in-memory tokenSignal synchronized whenever TokenRefreshService refreshes a token
     this.tokenRefreshService.tokenRefreshed$
       ?.pipe(takeUntilDestroyed())
