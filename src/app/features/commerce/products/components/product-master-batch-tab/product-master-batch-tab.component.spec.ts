@@ -87,8 +87,41 @@ describe('ProductMasterBatchTabComponent', () => {
     });
 
     it('should return empty values when input is null or empty', () => {
-      expect(component.parseMasterItem(null)).toEqual({ itemNumber: '', name: '' });
-      expect(component.parseMasterItem(undefined)).toEqual({ itemNumber: '', name: '' });
+      expect(component.parseMasterItem(null)).toEqual({
+        itemNumber: '',
+        name: '',
+        coverImageUrl: null
+      });
+      expect(component.parseMasterItem(undefined)).toEqual({
+        itemNumber: '',
+        name: '',
+        coverImageUrl: null
+      });
+    });
+
+    it('should extract coverImageUrl from catalog extra and render thumbnail when selected', async () => {
+      fixture.componentRef.setInput('masterProducts', [
+        {
+          value: 'm-92',
+          label: '#92 - Enchufes Inteligentes WIFI',
+          extra: { cover_image_url: 'https://res.cloudinary.com/demo/image/upload/enchufe.jpg' }
+        }
+      ]);
+      fixture.componentRef.setInput('masterProductId', 'm-92');
+      fixture.detectChanges();
+      await fixture.whenStable();
+      fixture.detectChanges();
+
+      const parsed = component.parseMasterItem('m-92');
+      expect(parsed.coverImageUrl).toBe('https://res.cloudinary.com/demo/image/upload/enchufe.jpg');
+
+      const img: HTMLImageElement | null = fixture.nativeElement.querySelector(
+        'img[alt="Enchufes Inteligentes WIFI"]'
+      );
+      expect(img).not.toBeNull();
+      expect(img?.getAttribute('src')).toContain(
+        '/upload/w_100,h_100,c_fill,g_auto,f_auto,q_auto/enchufe.jpg'
+      );
     });
   });
 });

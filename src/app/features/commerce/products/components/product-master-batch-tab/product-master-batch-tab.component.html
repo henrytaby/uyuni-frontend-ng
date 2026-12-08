@@ -34,8 +34,19 @@
 
       <ng-template #selectedItem let-selectedOption>
         @let parsed = parseMasterItem(selectedOption);
+        @let coverUrl = parsed.coverImageUrl || selectedMasterProduct()?.cover_image_url || null;
         @if (parsed.name || parsed.itemNumber) {
           <div class="flex items-center gap-2 min-w-0 max-w-full">
+            @if (coverUrl) {
+              <img
+                [src]="coverUrl | clUrl:'thumb'"
+                [alt]="parsed.name"
+                class="w-6 h-6 rounded object-cover border border-gray-200 dark:border-gray-700 bg-gray-100 dark:bg-gray-800 shrink-0" />
+            } @else {
+              <div class="w-6 h-6 rounded bg-brand-50/60 dark:bg-brand-950/40 border border-brand-200/80 dark:border-brand-800/80 flex items-center justify-center text-[10px] font-bold text-brand-700 dark:text-brand-300 shrink-0">
+                {{ getInitials(parsed.name) }}
+              </div>
+            }
             @if (parsed.itemNumber) {
               <span class="inline-flex items-center px-1.5 py-0.2 rounded text-[11px] font-mono font-bold bg-brand-50 text-brand-700 dark:bg-brand-950/40 dark:text-brand-300 border border-brand-200/80 dark:border-brand-800/60 shrink-0">
                 {{ parsed.itemNumber }}
@@ -53,6 +64,17 @@
       <ng-template #item let-opt>
         @let parsed = parseMasterItem(opt);
         <div class="flex items-center gap-2.5 py-1 px-0.5 w-full min-w-0 max-w-full">
+          @if (parsed.coverImageUrl) {
+            <img
+              [src]="parsed.coverImageUrl | clUrl:'thumb'"
+              [alt]="parsed.name"
+              loading="lazy"
+              class="w-9 h-9 rounded-md object-cover border border-gray-200 dark:border-gray-700 bg-gray-100 dark:bg-gray-800 shrink-0" />
+          } @else {
+            <div class="w-9 h-9 rounded-md bg-brand-50/60 dark:bg-brand-950/40 border border-brand-200/80 dark:border-brand-800/80 flex items-center justify-center text-[11px] font-bold text-brand-700 dark:text-brand-300 shrink-0">
+              {{ getInitials(parsed.name) }}
+            </div>
+          }
           @if (parsed.itemNumber) {
             <span class="inline-flex items-center px-1.5 py-0.5 rounded text-[11px] font-mono font-bold bg-brand-50 text-brand-700 dark:bg-brand-950/40 dark:text-brand-300 border border-brand-200/80 dark:border-brand-800/60 shrink-0">
               {{ parsed.itemNumber }}

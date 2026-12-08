@@ -34,6 +34,11 @@ import { CatalogItem } from '@core/models/catalog.model';
 import { LoggerService } from '@core/services/logger.service';
 
 import { CloudinaryUrlPipe } from '@shared/pipe/cloudinary-url.pipe';
+import {
+  getProductInitials,
+  normalizeSearchText,
+  registerAccentInsensitiveContainsFilter
+} from '@shared/utils/search.utils';
 
 import {
   AvailableProductForSale,
@@ -41,13 +46,6 @@ import {
   LocalSaleItemRow
 } from '../../models/sale.model';
 import { SaleService } from '../../services/sale.service';
-
-function normalizeSearchText(text: unknown): string {
-  return String(text ?? '')
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .toLowerCase();
-}
 
 @Component({
   selector: 'app-sale-items-tab',
@@ -142,27 +140,7 @@ export class SaleItemsTabComponent implements OnInit {
   });
 
   constructor() {
-    // Regla híbrida insensible a tildes para permitir coincidencia con o sin '#' en PrimeNG p-select
-    this.primeFilterService.register('contains', (value: unknown, filter: string) => {
-      const cleanFilter = normalizeSearchText(filter).trim();
-      if (!cleanFilter) return true;
-      const val = normalizeSearchText(value);
-      if (val.includes(cleanFilter)) return true;
-
-      const strippedFilter = cleanFilter.replace(/^#\s*/, '');
-      if (strippedFilter.length > 0 && val.includes(strippedFilter)) return true;
-
-      const tokens = cleanFilter.split(/\s+/).filter(t => t.length > 0);
-      if (tokens.length > 1) {
-        const allTokensMatch = tokens.every(token => {
-          const strippedToken = token.replace(/^#\s*/, '');
-          return val.includes(token) || (strippedToken.length > 0 && val.includes(strippedToken));
-        });
-        if (allTokensMatch) return true;
-      }
-
-      return false;
-    });
+    registerAccentInsensitiveContainsFilter(this.primeFilterService);
 
     // Búsqueda reactiva con debounce de 300ms
     this.searchProduct$
@@ -242,12 +220,7 @@ export class SaleItemsTabComponent implements OnInit {
   }
 
   getInitials(name?: string | null): string {
-    if (!name) return 'PR';
-    const words = name.trim().split(/\s+/);
-    if (words.length >= 2) {
-      return `${words[0].charAt(0)}${words[1].charAt(0)}`.toUpperCase();
-    }
-    return name.slice(0, 2).toUpperCase();
+    return getProductInitials(name);
   }
 
   getEffectiveAvailableStock(prod: AvailableProductForSale): number {
