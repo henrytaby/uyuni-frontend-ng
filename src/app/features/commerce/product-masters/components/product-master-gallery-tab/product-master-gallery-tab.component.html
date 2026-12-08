@@ -15,6 +15,7 @@
   [isLoading]="isLoadingImages()"
   [isUploading]="isUploadingImages()"
   [uploadProgress]="uploadProgress()"
+  [headerActionsTemplate]="headerActions"
   [cardBadgeTemplate]="cardBadge"
   [cardActionTemplate]="cardAction"
   [previewModalActionsTemplate]="modalActions"
@@ -24,6 +25,19 @@
   (deleteMultiple)="onDeleteMultiple($event)"
   (refresh)="onRefresh()"
   (requestCreateAction)="requestCreateProduct.emit()">
+
+  <!-- Slot de Acción en Cabecera: Manual de Tips y Prompt Maestro IA -->
+  <ng-template #headerActions>
+    <button
+      type="button"
+      (click)="showGuideDialog.set(true)"
+      class="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg border border-indigo-200 dark:border-indigo-800/80 bg-indigo-50/80 hover:bg-indigo-100 dark:bg-indigo-950/40 dark:hover:bg-indigo-900/50 text-indigo-700 dark:text-indigo-300 text-xs font-semibold transition-colors cursor-pointer shadow-2xs shrink-0 whitespace-nowrap"
+      pTooltip="Tips de descarga (AMZ Downloader) y Prompt Maestro IA para fotos de celular"
+      tooltipPosition="bottom">
+      <svg lucideBookOpen size="13" class="shrink-0"></svg>
+      <span>Manual y Tips</span>
+    </button>
+  </ng-template>
 
   <!-- Slot de Badge: Portada Oficial -->
   <ng-template #cardBadge let-img>
@@ -68,3 +82,7 @@
   </ng-template>
 
 </app-media-gallery>
+
+<app-product-master-gallery-guide-dialog
+  [(visible)]="showGuideDialog">
+</app-product-master-gallery-guide-dialog>

@@ -16,9 +16,14 @@
         {{ createModeDescription() }}
       </p>
     </div>
-    <p-button [label]="createModeActionLabel()" icon="pi pi-arrow-left" [outlined]="true" size="small"
-      (click)="requestCreateAction.emit()">
-    </p-button>
+    <div class="flex flex-wrap items-center justify-center gap-2">
+      <p-button [label]="createModeActionLabel()" icon="pi pi-arrow-left" [outlined]="true" size="small"
+        (click)="requestCreateAction.emit()">
+      </p-button>
+      @if (headerActionsTemplate()) {
+        <ng-container *ngTemplateOutlet="headerActionsTemplate()!"></ng-container>
+      }
+    </div>
   </div>
   } @else {
   <!-- Estado en Modo Edición: Galería Completa -->
@@ -53,6 +58,10 @@
     </div>
 
     <div class="flex items-center gap-1.5 self-start sm:self-center shrink-0">
+      @if (headerActionsTemplate()) {
+        <ng-container *ngTemplateOutlet="headerActionsTemplate()!"></ng-container>
+      }
+
       @if (canDownloadZip() && items().length > 0 && selectedCount() === 0) {
       <p-button size="small" severity="secondary" [outlined]="true" [loading]="isDownloadingZip()"
         (click)="downloadImagesZip(false)" pTooltip="Descargar todas las fotos originales en un comprimido ZIP"
@@ -427,8 +436,42 @@
 
 <!-- Diálogo Modal de Vista Previa en Alta Resolución -->
 <p-dialog appendTo="body" [visible]="previewImage() !== null" (visibleChange)="onPreviewVisibleChange($event)"
-  [modal]="true" [dismissableMask]="true" [style]="{ width: '48rem', maxWidth: '95vw' }"
-  header="Vista Previa de Fotografía">
+  [modal]="true" [dismissableMask]="true" [closeOnEscape]="true" [style]="{ width: '48rem', maxWidth: '95vw' }">
+
+  <ng-template #header>
+    <div class="flex items-center gap-2 flex-wrap min-w-0 pr-2">
+      <span class="text-sm sm:text-base font-bold text-gray-900 dark:text-gray-100">
+        Vista Previa de Fotografía
+      </span>
+      @if (previewIndex() >= 0 && items().length > 0) {
+      <span
+        class="px-2 py-0.5 rounded-full text-[11px] font-mono font-bold bg-brand-50 dark:bg-brand-950/60 text-brand-700 dark:text-brand-300 border border-brand-200 dark:border-brand-800">
+        {{ previewIndex() + 1 }} / {{ items().length }}
+      </span>
+      @if (items().length === 1) {
+      <span
+        class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300 border border-gray-200 dark:border-gray-700">
+        Única foto
+      </span>
+      } @else if (isFirstPreview()) {
+      <span
+        class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800">
+        Foto inicial
+      </span>
+      } @else if (isLastPreview()) {
+      <span
+        class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800">
+        Foto final
+      </span>
+      }
+      @if (items().length > 1) {
+      <span class="hidden sm:inline text-[11px] text-gray-400 dark:text-gray-500 font-mono">
+        Usa ← → para navegar
+      </span>
+      }
+      }
+    </div>
+  </ng-template>
 
   @if (previewImage(); as pImg) {
   <div class="flex flex-col gap-3">
@@ -479,6 +522,31 @@
       </div>
       }
 
+      <!-- Botones Flotantes Anterior / Siguiente sobre el Visor -->
+      @if (items().length > 1) {
+      <button type="button" (click)="showPreviousPreview()" [disabled]="!hasPreviousPreview()"
+        aria-label="Fotografía anterior"
+        [pTooltip]="hasPreviousPreview() ? 'Fotografía anterior (←)' : 'Estás en la primera fotografía'"
+        tooltipPosition="right"
+        class="absolute left-2.5 top-1/2 -translate-y-1/2 z-20 w-9 h-9 rounded-full bg-white/90 dark:bg-gray-900/90 border border-gray-200 dark:border-gray-700 text-gray-700 dark:text-gray-200 shadow-md flex items-center justify-center transition-all backdrop-blur-xs"
+        [class.hover:bg-white]="hasPreviousPreview()" [class.dark:hover:bg-gray-800]="hasPreviousPreview()"
+        [class.hover:scale-105]="hasPreviousPreview()" [class.cursor-pointer]="hasPreviousPreview()"
+        [class.opacity-35]="!hasPreviousPreview()" [class.cursor-not-allowed]="!hasPreviousPreview()">
+        <svg lucideChevronLeft size="18"></svg>
+      </button>
+
+      <button type="button" (click)="showNextPreview()" [disabled]="!hasNextPreview()"
+        aria-label="Siguiente fotografía"
+        [pTooltip]="hasNextPreview() ? 'Siguiente fotografía (→)' : 'Estás en la última fotografía'"
+        tooltipPosition="left"
+        class="absolute right-2.5 top-1/2 -translate-y-1/2 z-20 w-9 h-9 rounded-full bg-white/90 dark:bg-gray-900/90 border border-gray-200 dark:border-gray-700 text-gray-700 dark:text-gray-200 shadow-md flex items-center justify-center transition-all backdrop-blur-xs"
+        [class.hover:bg-white]="hasNextPreview()" [class.dark:hover:bg-gray-800]="hasNextPreview()"
+        [class.hover:scale-105]="hasNextPreview()" [class.cursor-pointer]="hasNextPreview()"
+        [class.opacity-35]="!hasNextPreview()" [class.cursor-not-allowed]="!hasNextPreview()">
+        <svg lucideChevronRight size="18"></svg>
+      </button>
+      }
+
       <!-- Fotografía con Transición Suave (Fade-In) -->
       <img [src]="pImg.url | clUrl:'modal'" [alt]="pImg.title || 'Vista previa'"
         class="max-h-[65vh] max-w-full object-contain rounded-lg transition-all duration-300"
@@ -489,7 +557,39 @@
 
     <div
       class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-gray-200 dark:border-gray-700 text-xs">
-      <div class="flex items-center gap-2">
+      <div class="flex items-center gap-2 flex-wrap">
+        @if (items().length > 1) {
+        <div class="inline-flex items-center rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800/70 p-0.5">
+          <button type="button" (click)="showPreviousPreview()" [disabled]="!hasPreviousPreview()"
+            aria-label="Anterior"
+            [pTooltip]="hasPreviousPreview() ? 'Anterior (←)' : 'Primera foto'"
+            tooltipPosition="top"
+            class="inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-semibold transition-colors"
+            [class.text-gray-700]="hasPreviousPreview()" [class.dark:text-gray-200]="hasPreviousPreview()"
+            [class.hover:bg-white]="hasPreviousPreview()" [class.dark:hover:bg-gray-700]="hasPreviousPreview()"
+            [class.cursor-pointer]="hasPreviousPreview()" [class.text-gray-400]="!hasPreviousPreview()"
+            [class.dark:text-gray-600]="!hasPreviousPreview()" [class.cursor-not-allowed]="!hasPreviousPreview()">
+            <svg lucideChevronLeft size="13"></svg>
+            <span>Anterior</span>
+          </button>
+          <span class="px-2 text-[11px] font-mono font-bold text-gray-600 dark:text-gray-300 select-none">
+            {{ previewIndex() + 1 }}/{{ items().length }}
+          </span>
+          <button type="button" (click)="showNextPreview()" [disabled]="!hasNextPreview()"
+            aria-label="Siguiente"
+            [pTooltip]="hasNextPreview() ? 'Siguiente (→)' : 'Última foto'"
+            tooltipPosition="top"
+            class="inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-semibold transition-colors"
+            [class.text-gray-700]="hasNextPreview()" [class.dark:text-gray-200]="hasNextPreview()"
+            [class.hover:bg-white]="hasNextPreview()" [class.dark:hover:bg-gray-700]="hasNextPreview()"
+            [class.cursor-pointer]="hasNextPreview()" [class.text-gray-400]="!hasNextPreview()"
+            [class.dark:text-gray-600]="!hasNextPreview()" [class.cursor-not-allowed]="!hasNextPreview()">
+            <span>Siguiente</span>
+            <svg lucideChevronRight size="13"></svg>
+          </button>
+        </div>
+        }
+
         <span class="text-gray-500 dark:text-gray-400 font-mono">
           {{ pImg.width }}x{{ pImg.height }} px · {{ (pImg.format || 'webp') | uppercase }} · {{
           formatBytes(pImg.file_size_bytes) }}

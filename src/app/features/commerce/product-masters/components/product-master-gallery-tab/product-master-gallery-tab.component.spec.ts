@@ -143,4 +143,19 @@ describe('ProductMasterGalleryTabComponent', () => {
     expect(component.images().find(i => i.id === 'img-2')?.is_cover).toBe(true);
     expect(component.images().find(i => i.id === 'img-1')?.is_cover).toBe(false);
   });
+
+  it('debe mostrar el botón Manual y Tips y abrir el diálogo al hacer clic', () => {
+    expect(component.showGuideDialog()).toBe(false);
+
+    const buttons = Array.from(
+      (fixture.nativeElement as HTMLElement).querySelectorAll('button')
+    );
+    const guideBtn = buttons.find(btn => btn.textContent?.includes('Manual y Tips'));
+    expect(guideBtn).toBeTruthy();
+
+    guideBtn?.click();
+    fixture.detectChanges();
+
+    expect(component.showGuideDialog()).toBe(true);
+  });
 });

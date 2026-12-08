@@ -1,0 +1,151 @@
+import { CommonModule } from '@angular/common';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  inject,
+  model,
+  OnDestroy,
+  signal
+} from '@angular/core';
+
+import { MessageService } from 'primeng/api';
+import { Button } from 'primeng/button';
+import { Dialog } from 'primeng/dialog';
+import { Tooltip } from 'primeng/tooltip';
+import {
+  LucideBookOpen,
+  LucideCheck,
+  LucideCircleCheck,
+  LucideCopy,
+  LucideDownload,
+  LucideExternalLink,
+  LucideImages,
+  LucideLightbulb,
+  LucideSparkles,
+  LucideStar,
+  LucideX
+} from '@lucide/angular';
+
+export type GalleryGuideTab = 'all' | 'tips' | 'prompt';
+
+export const AMZ_DOWNLOADER_EXTENSION_URL =
+  'https://chromewebstore.google.com/detail/amz-downloader-amazon-vid/ppoekdaclagjhfdjckangfblildnahka';
+
+export const GEMINI_CHAT_URL = 'https://gemini.google.com/app';
+
+export const MASTER_PRODUCT_PHOTO_PROMPT = `Rol: Actúa como un retocador fotográfico comercial experto y especialista en fotografía de producto para e-commerce.
+
+Tarea: Analiza la imagen de referencia adjunta (foto tomada con celular), corrige los defectos técnicos de cámara (desenfoque, ruido digital, reflejos duros, sombras indeseadas, distorsión de color o mala iluminación) y genera una fotografía de estudio profesional, fotorrealista y de alta definición del producto principal.
+
+Contexto y Estilo de Salida:
+- Fondo: Recorte perfecto del producto (silueta limpia) aislado sobre un fondo blanco sólido y puro (Hex #FFFFFF), sin viñetas, degradados, escenarios ni objetos ajenos (elimina manos, mesas, superficies o elementos del entorno).
+- Encuadre y Proporción: Formato cuadrado obligatorio en PROPORCIÓN 1:1, con el producto perfectamente centrado y un margen blanco uniforme alrededor (~10-15%), listo para catálogo virtual.
+- Iluminación y Óptica: Iluminación difusa de estudio comercial (softbox balanceado), simulando una cámara profesional con lente macro de 100mm y apertura f/8 para lograr enfoque nítido de borde a borde (Crystal Clear Focus), sin desenfoque bokeh.
+- Detalle: Realza fielmente las microtexturas, costuras, acabados y materiales que se perdieron por la baja resolución del celular.
+
+Restricciones Estrictas (Fidelidad Absoluta):
+- Conserva con absoluta precisión geométrica la forma, proporciones, colores reales, logotipos, tipografías, etiquetas y estructura del producto original.
+- PROHIBIDO inventar características nuevas, alterar o reescribir textos/letras/números, deformar piezas, añadir accesorios o marcas inexistentes, ni generar artefactos digitales.
+- Que se vea únicamente el producto principal.
+
+Formato de Salida: Fotografía hiperrealista de e-commerce en resolución Ultra HD (4K/8K), lista para publicación en tienda virtual.`;
+
+@Component({
+  selector: 'app-product-master-gallery-guide-dialog',
+  standalone: true,
+  imports: [
+    CommonModule,
+    Dialog,
+    Button,
+    Tooltip,
+    LucideBookOpen,
+    LucideCheck,
+    LucideCircleCheck,
+    LucideCopy,
+    LucideDownload,
+    LucideExternalLink,
+    LucideImages,
+    LucideLightbulb,
+    LucideSparkles,
+    LucideStar,
+    LucideX
+  ],
+  templateUrl: './product-master-gallery-guide-dialog.component.html',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  host: {
+    '(window:keydown.escape)': 'onEscape($event)'
+  }
+})
+export class ProductMasterGalleryGuideDialogComponent implements OnDestroy {
+  private readonly messageService = inject(MessageService);
+
+  readonly visible = model<boolean>(false);
+  readonly activeTab = signal<GalleryGuideTab>('all');
+  readonly copiedKey = signal<'prompt' | 'amz-url' | null>(null);
+
+  readonly amzExtensionUrl = AMZ_DOWNLOADER_EXTENSION_URL;
+  readonly geminiChatUrl = GEMINI_CHAT_URL;
+  readonly masterPrompt = MASTER_PRODUCT_PHOTO_PROMPT;
+
+  private copyResetTimer: ReturnType<typeof setTimeout> | null = null;
+
+  ngOnDestroy(): void {
+    if (this.copyResetTimer) {
+      clearTimeout(this.copyResetTimer);
+      this.copyResetTimer = null;
+    }
+  }
+
+  onVisibleChange(isVisible: boolean): void {
+    this.visible.set(isVisible);
+  }
+
+  onEscape(event: Event): void {
+    if (!this.visible()) return;
+    event.stopPropagation();
+    this.onVisibleChange(false);
+  }
+
+  selectTab(tab: GalleryGuideTab): void {
+    this.activeTab.set(tab);
+  }
+
+  copyText(text: string, key: 'prompt' | 'amz-url'): void {
+    if (typeof navigator === 'undefined' || !navigator.clipboard?.writeText) {
+      this.messageService.add({
+        severity: 'warn',
+        summary: 'Portapapeles no disponible',
+        detail: 'Copia el texto manualmente desde el recuadro.'
+      });
+      return;
+    }
+
+    navigator.clipboard.writeText(text).then(() => {
+      this.copiedKey.set(key);
+      if (this.copyResetTimer) {
+        clearTimeout(this.copyResetTimer);
+      }
+      this.copyResetTimer = setTimeout(() => {
+        if (this.copiedKey() === key) {
+          this.copiedKey.set(null);
+        }
+      }, 2500);
+
+      this.messageService.add({
+        severity: 'success',
+        summary: key === 'prompt' ? 'Prompt Maestro Copiado' : 'Enlace Copiado',
+        detail:
+          key === 'prompt'
+            ? 'Pégalo en Gemini Chat junto con la foto de tu celular.'
+            : 'Enlace de AMZ Downloader copiado al portapapeles.',
+        life: 2500
+      });
+    }).catch(() => {
+      this.messageService.add({
+        severity: 'error',
+        summary: 'Error al copiar',
+        detail: 'No se pudo acceder al portapapeles del navegador.'
+      });
+    });
+  }
+}

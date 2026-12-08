@@ -1,0 +1,267 @@
+<p-dialog
+  appendTo="body"
+  [visible]="visible()"
+  (visibleChange)="onVisibleChange($event)"
+  [modal]="true"
+  [dismissableMask]="true"
+  [closeOnEscape]="true"
+  [closable]="false"
+  [style]="{ width: '52rem', maxWidth: '95vw' }">
+
+  <ng-template #header>
+    <div class="flex items-center justify-between w-full gap-3">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-8 h-8 rounded-lg border border-brand-200 dark:border-brand-800 bg-brand-50 dark:bg-brand-950/50 text-brand-700 dark:text-brand-300 flex items-center justify-center shrink-0">
+          <svg lucideBookOpen size="16"></svg>
+        </div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2 flex-wrap">
+            <h2 class="text-sm font-bold text-gray-900 dark:text-gray-100 m-0">
+              Manual y Tips de Galería Multimedia
+            </h2>
+            <span class="px-1.5 py-0.2 rounded-full text-[10px] font-semibold bg-brand-50 dark:bg-brand-950/60 text-brand-700 dark:text-brand-300 border border-brand-200 dark:border-brand-800">
+              Guía Rápida
+            </span>
+          </div>
+          <p class="text-[11px] text-gray-500 dark:text-gray-400 m-0 mt-0.5">
+            Herramientas para descargar fotos de Amazon y mejorar fotos de celular con IA
+          </p>
+        </div>
+      </div>
+
+      <button
+        type="button"
+        class="w-7 h-7 rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-500 hover:text-red-600 dark:text-gray-400 dark:hover:text-red-400 flex items-center justify-center transition-colors cursor-pointer shrink-0"
+        aria-label="Cerrar manual de galería"
+        pTooltip="Cerrar (Esc)"
+        tooltipPosition="bottom"
+        (click)="onVisibleChange(false)">
+        <svg lucideX size="14"></svg>
+      </button>
+    </div>
+  </ng-template>
+
+  <div class="flex flex-col gap-3.5 text-xs text-gray-700 dark:text-gray-300 max-h-[75vh] overflow-y-auto pr-0.5">
+
+    <!-- Navegación Segmentada -->
+    <nav
+      aria-label="Secciones de ayuda de galería"
+      class="p-1 rounded-xl bg-gray-100/90 dark:bg-gray-800/80 border border-gray-200/80 dark:border-gray-700/80 grid grid-cols-3 gap-1 sticky top-0 z-10 backdrop-blur-xs">
+      <button
+        type="button"
+        (click)="selectTab('all')"
+        class="flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold transition-all cursor-pointer whitespace-nowrap"
+        [class]="activeTab() === 'all'
+          ? 'bg-white dark:bg-gray-900 text-brand-700 dark:text-brand-300 shadow-xs border border-gray-200/90 dark:border-gray-700'
+          : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-100 border border-transparent'">
+        <svg lucideBookOpen size="13" class="shrink-0"></svg>
+        <span>Todo</span>
+      </button>
+
+      <button
+        type="button"
+        (click)="selectTab('tips')"
+        class="flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold transition-all cursor-pointer whitespace-nowrap"
+        [class]="activeTab() === 'tips'
+          ? 'bg-white dark:bg-gray-900 text-amber-700 dark:text-amber-300 shadow-xs border border-gray-200/90 dark:border-gray-700'
+          : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-100 border border-transparent'">
+        <svg lucideLightbulb size="13" class="shrink-0"></svg>
+        <span>Tips y Descarga</span>
+      </button>
+
+      <button
+        type="button"
+        (click)="selectTab('prompt')"
+        class="flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold transition-all cursor-pointer whitespace-nowrap"
+        [class]="activeTab() === 'prompt'
+          ? 'bg-white dark:bg-gray-900 text-indigo-700 dark:text-indigo-300 shadow-xs border border-gray-200/90 dark:border-gray-700'
+          : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-100 border border-transparent'">
+        <svg lucideSparkles size="13" class="shrink-0"></svg>
+        <span>Prompt Maestro IA</span>
+      </button>
+    </nav>
+
+    <!-- SECCIÓN 1: TIPS Y HERRAMIENTAS DE DESCARGA -->
+    @if (activeTab() === 'all' || activeTab() === 'tips') {
+      <section class="flex flex-col gap-2.5">
+        <div class="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400">
+          <svg lucideLightbulb size="13" class="text-amber-500 shrink-0"></svg>
+          <span>Tips para Conseguir e Importar Imágenes</span>
+        </div>
+
+        <!-- Tip 1: Extensión AMZ Downloader -->
+        <div class="p-3 rounded-xl border border-amber-200 dark:border-amber-800/70 bg-amber-50/40 dark:bg-amber-950/20 flex flex-col gap-2.5">
+          <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-2">
+            <div class="flex items-start gap-2.5 min-w-0">
+              <div class="w-8 h-8 rounded-lg bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30 flex items-center justify-center shrink-0">
+                <svg lucideDownload size="16"></svg>
+              </div>
+              <div class="min-w-0">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <span class="px-1.5 py-0.2 rounded text-[10px] font-bold bg-amber-500 text-white">Tip #1</span>
+                  <h3 class="text-xs font-bold text-gray-900 dark:text-gray-100 m-0">
+                    Extensión Chrome: AMZ Downloader
+                  </h3>
+                </div>
+                <p class="text-[11px] text-gray-600 dark:text-gray-300 m-0 mt-1 leading-relaxed">
+                  Descarga en un clic todas las fotografías (y videos) en alta resolución de cualquier publicación de Amazon, sin guardar imagen por imagen ni lidiar con formatos bloqueados.
+                </p>
+              </div>
+            </div>
+
+            <div class="flex items-center gap-1.5 shrink-0 self-start">
+              <button
+                type="button"
+                (click)="copyText(amzExtensionUrl, 'amz-url')"
+                class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 hover:bg-gray-50 dark:hover:bg-gray-800 text-[11px] font-semibold text-gray-700 dark:text-gray-200 transition-colors cursor-pointer"
+                pTooltip="Copiar enlace de la extensión para compartir"
+                tooltipPosition="top">
+                @if (copiedKey() === 'amz-url') {
+                  <svg lucideCheck size="12" class="text-emerald-600 dark:text-emerald-400"></svg>
+                  <span class="text-emerald-700 dark:text-emerald-400">Copiado</span>
+                } @else {
+                  <svg lucideCopy size="12"></svg>
+                  <span>Copiar link</span>
+                }
+              </button>
+
+              <a
+                [href]="amzExtensionUrl"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-[11px] font-semibold shadow-2xs transition-colors whitespace-nowrap">
+                <svg lucideExternalLink size="12"></svg>
+                <span>Instalar en Chrome</span>
+              </a>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-1.5 pt-2 border-t border-amber-200/70 dark:border-amber-800/50 text-[11px]">
+            <div class="p-2 rounded-lg bg-white/90 dark:bg-gray-900/80 border border-amber-200/60 dark:border-amber-800/40">
+              <span class="font-bold text-amber-800 dark:text-amber-300 block">1. Instala la extensión</span>
+              <span class="text-gray-600 dark:text-gray-400">Agrégala a Chrome desde Chrome Web Store y fíjala en tu barra.</span>
+            </div>
+            <div class="p-2 rounded-lg bg-white/90 dark:bg-gray-900/80 border border-amber-200/60 dark:border-amber-800/40">
+              <span class="font-bold text-amber-800 dark:text-amber-300 block">2. Abre el producto en Amazon</span>
+              <span class="text-gray-600 dark:text-gray-400">Haz clic en el ícono de AMZ Downloader para bajar todas las fotos HD.</span>
+            </div>
+            <div class="p-2 rounded-lg bg-white/90 dark:bg-gray-900/80 border border-amber-200/60 dark:border-amber-800/40">
+              <span class="font-bold text-amber-800 dark:text-amber-300 block">3. Arrastra a esta galería</span>
+              <span class="text-gray-600 dark:text-gray-400">Sube varias a la vez; el sistema las convierte a WebP optimizado.</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tip 2: Buenas prácticas del book comercial -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <div class="p-2.5 rounded-xl border border-gray-200 dark:border-gray-700/80 bg-gray-50/60 dark:bg-gray-800/40 flex items-start gap-2">
+            <svg lucideStar size="15" class="text-amber-500 shrink-0 mt-0.5"></svg>
+            <div>
+              <span class="font-bold text-gray-900 dark:text-gray-100 block">Tip #2 · Portada Oficial limpia (1:1)</span>
+              <span class="text-[11px] text-gray-600 dark:text-gray-400 leading-snug block mt-0.5">
+                Designa como <strong>Portada Oficial</strong> una imagen cuadrada con fondo blanco puro para que el catálogo web y las fichas de WhatsApp se vean uniformes.
+              </span>
+            </div>
+          </div>
+
+          <div class="p-2.5 rounded-xl border border-gray-200 dark:border-gray-700/80 bg-gray-50/60 dark:bg-gray-800/40 flex items-start gap-2">
+            <svg lucideImages size="15" class="text-brand-600 dark:text-brand-400 shrink-0 mt-0.5"></svg>
+            <div>
+              <span class="font-bold text-gray-900 dark:text-gray-100 block">Tip #3 · Orden ideal del book</span>
+              <span class="text-[11px] text-gray-600 dark:text-gray-400 leading-snug block mt-0.5">
+                Arrastra las tarjetas para ordenar: <strong>1°</strong> producto solo → <strong>2°</strong> ángulos/detalles → <strong>3°</strong> producto en uso → <strong>4°</strong> medidas o empaque.
+              </span>
+            </div>
+          </div>
+        </div>
+      </section>
+    }
+
+    <!-- SECCIÓN 2: PROMPT MAESTRO IA PARA FOTOS DE CELULAR -->
+    @if (activeTab() === 'all' || activeTab() === 'prompt') {
+      <section class="flex flex-col gap-2.5">
+        <div class="flex items-center justify-between gap-2 flex-wrap">
+          <div class="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-indigo-700 dark:text-indigo-300">
+            <svg lucideSparkles size="13" class="shrink-0"></svg>
+            <span>Prompt Maestro IA · Foto de Celular a Estudio (#FFFFFF)</span>
+          </div>
+
+          <a
+            [href]="geminiChatUrl"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="inline-flex items-center gap-1 px-2.5 py-1 rounded-md border border-indigo-200 dark:border-indigo-800 bg-indigo-50 dark:bg-indigo-950/50 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 text-indigo-700 dark:text-indigo-300 text-[11px] font-semibold transition-colors">
+            <svg lucideExternalLink size="12"></svg>
+            <span>Abrir Gemini Chat</span>
+          </a>
+        </div>
+
+        <div class="p-3 rounded-xl border border-indigo-200 dark:border-indigo-800/70 bg-indigo-50/35 dark:bg-indigo-950/20 flex flex-col gap-2.5">
+          <!-- Cómo usarlo -->
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <p class="text-[11px] text-gray-700 dark:text-gray-300 m-0 leading-snug flex-1 min-w-60">
+              Si no encuentras fotos buenas en internet, tómale una foto con tu celular (con luz natural y etiquetas legibles), súbela a <strong>Gemini Chat</strong> y pega este prompt mejorado para obtener calidad de estudio sobre fondo blanco puro.
+            </p>
+
+            <button
+              type="button"
+              (click)="copyText(masterPrompt, 'prompt')"
+              class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[11px] font-bold transition-colors cursor-pointer shadow-2xs shrink-0"
+              [class]="copiedKey() === 'prompt'
+                ? 'bg-emerald-600 hover:bg-emerald-700 text-white'
+                : 'bg-indigo-600 hover:bg-indigo-700 text-white'">
+              @if (copiedKey() === 'prompt') {
+                <svg lucideCheck size="13"></svg>
+                <span>¡Prompt Copiado!</span>
+              } @else {
+                <svg lucideCopy size="13"></svg>
+                <span>Copiar Prompt Maestro</span>
+              }
+            </button>
+          </div>
+
+          <!-- Badges de lo que garantiza el prompt -->
+          <div class="flex flex-wrap items-center gap-1.5 text-[10px]">
+            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white dark:bg-gray-900 border border-indigo-200 dark:border-indigo-800 text-indigo-700 dark:text-indigo-300 font-semibold">
+              <svg lucideCircleCheck size="11"></svg>
+              Fondo #FFFFFF puro (sin manos ni mesas)
+            </span>
+            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white dark:bg-gray-900 border border-indigo-200 dark:border-indigo-800 text-indigo-700 dark:text-indigo-300 font-semibold">
+              <svg lucideCircleCheck size="11"></svg>
+              Proporción 1:1 centrada
+            </span>
+            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white dark:bg-gray-900 border border-indigo-200 dark:border-indigo-800 text-indigo-700 dark:text-indigo-300 font-semibold">
+              <svg lucideCircleCheck size="11"></svg>
+              Óptica macro 100mm f/8
+            </span>
+            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white dark:bg-gray-900 border border-indigo-200 dark:border-indigo-800 text-indigo-700 dark:text-indigo-300 font-semibold">
+              <svg lucideCircleCheck size="11"></svg>
+              100% fiel a textos y logos
+            </span>
+          </div>
+
+          <!-- Caja del Prompt -->
+          <div class="relative rounded-lg border border-indigo-200/90 dark:border-indigo-800/80 bg-white dark:bg-gray-900 p-3">
+            <pre class="m-0 whitespace-pre-wrap font-mono text-[11px] leading-relaxed text-gray-800 dark:text-gray-200 select-all">{{ masterPrompt }}</pre>
+          </div>
+        </div>
+      </section>
+    }
+
+  </div>
+
+  <ng-template #footer>
+    <div class="flex items-center justify-between w-full gap-2">
+      <span class="text-[11px] text-gray-500 dark:text-gray-400">
+        Consejo: Usa fotos con buena luz para que la IA conserve mejor textos y marcas.
+      </span>
+      <p-button
+        label="Entendido"
+        size="small"
+        severity="secondary"
+        [outlined]="true"
+        (click)="onVisibleChange(false)">
+      </p-button>
+    </div>
+  </ng-template>
+</p-dialog>

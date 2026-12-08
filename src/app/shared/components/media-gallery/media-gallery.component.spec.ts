@@ -206,4 +206,61 @@ describe('MediaGalleryComponent', () => {
     URL.createObjectURL = originalCreateObjectURL;
     URL.revokeObjectURL = originalRevokeObjectURL;
   });
+
+  it('debe navegar a la foto siguiente y anterior respetando foto inicial y final', () => {
+    component.openPreview(mockItems[0]);
+    expect(component.previewIndex()).toBe(0);
+    expect(component.isFirstPreview()).toBe(true);
+    expect(component.isLastPreview()).toBe(false);
+    expect(component.hasPreviousPreview()).toBe(false);
+    expect(component.hasNextPreview()).toBe(true);
+
+    // No retrocede más allá de la foto inicial
+    component.showPreviousPreview();
+    expect(component.previewImage()?.id).toBe('img-1');
+
+    // Avanza a la foto final
+    component.showNextPreview();
+    expect(component.previewImage()?.id).toBe('img-2');
+    expect(component.previewIndex()).toBe(1);
+    expect(component.isFirstPreview()).toBe(false);
+    expect(component.isLastPreview()).toBe(true);
+    expect(component.hasPreviousPreview()).toBe(true);
+    expect(component.hasNextPreview()).toBe(false);
+
+    // No avanza más allá de la foto final
+    component.showNextPreview();
+    expect(component.previewImage()?.id).toBe('img-2');
+
+    // Retrocede a la foto inicial
+    component.showPreviousPreview();
+    expect(component.previewImage()?.id).toBe('img-1');
+  });
+
+  it('debe responder a ArrowLeft y ArrowRight únicamente cuando la vista previa está abierta', () => {
+    // Con el modal cerrado no debe cambiar nada
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight' }));
+    expect(component.previewImage()).toBeNull();
+
+    // Al abrir la vista previa sí navega con las flechas
+    component.openPreview(mockItems[0]);
+    const rightEvent = new KeyboardEvent('keydown', { key: 'ArrowRight', cancelable: true });
+    window.dispatchEvent(rightEvent);
+    expect(component.previewImage()?.id).toBe('img-2');
+    expect(rightEvent.defaultPrevented).toBe(true);
+
+    const leftEvent = new KeyboardEvent('keydown', { key: 'ArrowLeft', cancelable: true });
+    window.dispatchEvent(leftEvent);
+    expect(component.previewImage()?.id).toBe('img-1');
+    expect(leftEvent.defaultPrevented).toBe(true);
+
+    // Si el foco está dentro de un input no debe interceptar flechas
+    const inputEl = document.createElement('input');
+    document.body.appendChild(inputEl);
+    inputEl.focus();
+    const inputRightEvent = new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true, cancelable: true });
+    inputEl.dispatchEvent(inputRightEvent);
+    expect(component.previewImage()?.id).toBe('img-1');
+    document.body.removeChild(inputEl);
+  });
 });

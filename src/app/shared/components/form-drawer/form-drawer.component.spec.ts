@@ -93,4 +93,28 @@ describe('FormDrawerComponent', () => {
     component.toggleMaximize();
     expect(component.isMaximized()).toBe(true);
   });
+
+  it('should NOT close drawer on Escape when a p-dialog is open above it', () => {
+    component.visible.set(true);
+    fixture.detectChanges();
+
+    const dialogEl = document.createElement('div');
+    dialogEl.className = 'p-dialog';
+    document.body.appendChild(dialogEl);
+
+    const escapeEvent = new KeyboardEvent('keydown', { key: 'Escape', cancelable: true });
+    document.dispatchEvent(escapeEvent);
+
+    expect(component.visible()).toBe(true);
+    expect(escapeEvent.defaultPrevented).toBe(false);
+
+    document.body.removeChild(dialogEl);
+
+    // Una vez cerrado el p-dialog, Escape sí debe cerrar el drawer
+    const secondEscape = new KeyboardEvent('keydown', { key: 'Escape', cancelable: true });
+    document.dispatchEvent(secondEscape);
+
+    expect(component.visible()).toBe(false);
+    expect(secondEscape.defaultPrevented).toBe(true);
+  });
 });

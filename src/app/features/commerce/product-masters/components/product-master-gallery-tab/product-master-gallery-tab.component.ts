@@ -13,8 +13,9 @@ import { FormsModule } from '@angular/forms';
 
 import { MessageService } from 'primeng/api';
 import { Button } from 'primeng/button';
+import { Tooltip } from 'primeng/tooltip';
 import { forkJoin } from 'rxjs';
-import { LucideCheck, LucideStar } from '@lucide/angular';
+import { LucideBookOpen, LucideCheck, LucideStar } from '@lucide/angular';
 
 import { LoggerService } from '@core/services/logger.service';
 
@@ -27,6 +28,7 @@ import {
   ProductImageReorderItem
 } from '../../models/product-master.model';
 import { ProductMasterService } from '../../services/product-master.service';
+import { ProductMasterGalleryGuideDialogComponent } from '../product-master-gallery-guide-dialog/product-master-gallery-guide-dialog.component';
 
 @Component({
   selector: 'app-product-master-gallery-tab',
@@ -35,7 +37,10 @@ import { ProductMasterService } from '../../services/product-master.service';
     CommonModule,
     FormsModule,
     Button,
+    Tooltip,
     MediaGalleryComponent,
+    ProductMasterGalleryGuideDialogComponent,
+    LucideBookOpen,
     LucideCheck,
     LucideStar
   ],
@@ -60,6 +65,7 @@ export class ProductMasterGalleryTabComponent {
   readonly isLoadingImages = signal<boolean>(false);
   readonly isUploadingImages = signal<boolean>(false);
   readonly uploadProgress = signal<number>(0);
+  readonly showGuideDialog = signal<boolean>(false);
 
   loadGallery(masterId: string, silent = false): void {
     if (!masterId) return;

@@ -29,6 +29,8 @@ import { Dialog } from 'primeng/dialog';
 import { Tooltip } from 'primeng/tooltip';
 import {
   LucideCheck,
+  LucideChevronLeft,
+  LucideChevronRight,
   LucideCloudUpload,
   LucideDownload,
   LucideExternalLink,
@@ -73,6 +75,8 @@ import { createZipArchive, ZipFileEntry } from '@shared/utils/zip.utils';
     LucideImage,
     LucideX,
     LucideCheck,
+    LucideChevronLeft,
+    LucideChevronRight,
     LucideGripVertical,
     LucideEye,
     LucideTrash2,
@@ -83,7 +87,10 @@ import { createZipArchive, ZipFileEntry } from '@shared/utils/zip.utils';
   ],
   templateUrl: './media-gallery.component.html',
   styleUrl: './media-gallery.component.css',
-  changeDetection: ChangeDetectionStrategy.OnPush
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  host: {
+    '(window:keydown)': 'onWindowKeydown($event)'
+  }
 })
 export class MediaGalleryComponent<T extends MediaGalleryItem = MediaGalleryItem> implements OnDestroy {
   private readonly confirmationService = inject(ConfirmationService);
@@ -116,6 +123,7 @@ export class MediaGalleryComponent<T extends MediaGalleryItem = MediaGalleryItem
   readonly canDownloadZip = input<boolean>(true);
 
   // Template Slots para Personalización de Negocio
+  readonly headerActionsTemplate = input<TemplateRef<unknown> | null>(null);
   readonly cardActionTemplate = input<TemplateRef<{ $implicit: T; index: number }> | null>(null);
   readonly cardBadgeTemplate = input<TemplateRef<{ $implicit: T; index: number }> | null>(null);
   readonly previewModalActionsTemplate = input<TemplateRef<{ $implicit: T }> | null>(null);
@@ -157,11 +165,28 @@ export class MediaGalleryComponent<T extends MediaGalleryItem = MediaGalleryItem
   readonly uploadingCount = computed(() =>
     this.isUploading() ? Math.max(this.uploadingPlaceholders().length, 1) : 0
   );
+  readonly previewIndex = computed(() => {
+    const current = this.previewImage();
+    if (!current) return -1;
+    return this.items().findIndex(item => item.id === current.id);
+  });
+  readonly hasPreviousPreview = computed(() => this.previewIndex() > 0);
+  readonly hasNextPreview = computed(() => {
+    const idx = this.previewIndex();
+    return idx >= 0 && idx < this.items().length - 1;
+  });
+  readonly isFirstPreview = computed(() => this.previewIndex() === 0);
+  readonly isLastPreview = computed(() => {
+    const idx = this.previewIndex();
+    const total = this.items().length;
+    return total > 0 && idx === total - 1;
+  });
 
   constructor() {
     // Sincronizar selección y estado de eliminación cuando la lista de items cambia (por recarga, borrado o actualización)
     effect(() => {
-      const validIds = new Set(this.items().map(i => i.id));
+      const currentItems = this.items();
+      const validIds = new Set(currentItems.map(i => i.id));
       untracked(() => {
         this.isBulkDeleting.set(false);
         this.deletingIds.set(new Set());
@@ -175,6 +200,16 @@ export class MediaGalleryComponent<T extends MediaGalleryItem = MediaGalleryItem
           }
           return next.size === set.size ? set : next;
         });
+
+        const currentPreview = this.previewImage();
+        if (currentPreview) {
+          const updatedPreview = currentItems.find(item => item.id === currentPreview.id);
+          if (updatedPreview) {
+            this.previewImage.set(updatedPreview);
+          } else {
+            this.closePreview();
+          }
+        }
       });
     });
 
@@ -398,9 +433,50 @@ export class MediaGalleryComponent<T extends MediaGalleryItem = MediaGalleryItem
   // ---------------------------------------------------------------------------
 
   openPreview(item: T): void {
-    this.isModalImageLoading.set(true);
+    const currentUrl = this.previewImage()?.url;
+    this.isModalImageLoading.set(currentUrl !== item.url);
     this.hasModalImageError.set(false);
     this.previewImage.set(item);
+  }
+
+  showPreviousPreview(): void {
+    if (!this.hasPreviousPreview()) return;
+    const prevItem = this.items()[this.previewIndex() - 1];
+    if (prevItem) {
+      this.openPreview(prevItem);
+    }
+  }
+
+  showNextPreview(): void {
+    if (!this.hasNextPreview()) return;
+    const nextItem = this.items()[this.previewIndex() + 1];
+    if (nextItem) {
+      this.openPreview(nextItem);
+    }
+  }
+
+  onWindowKeydown(event: KeyboardEvent): void {
+    if (this.previewImage() === null) return;
+    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+
+    const target = event.target as HTMLElement | null;
+    if (
+      target &&
+      (target.tagName === 'INPUT' ||
+        target.tagName === 'TEXTAREA' ||
+        target.tagName === 'SELECT' ||
+        target.isContentEditable)
+    ) {
+      return;
+    }
+
+    if (event.key === 'ArrowLeft') {
+      event.preventDefault();
+      this.showPreviousPreview();
+    } else if (event.key === 'ArrowRight') {
+      event.preventDefault();
+      this.showNextPreview();
+    }
   }
 
   closePreview(): void {

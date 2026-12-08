@@ -97,8 +97,14 @@ export class FormDrawerComponent {
         if (event.key !== 'Escape' || !this.visible()) return;
         if (
           this.document.querySelector('.p-confirmdialog') ||
+          this.document.querySelector('.p-dialog') ||
+          this.document.querySelector('.p-dialog-mask') ||
+          this.document.querySelector('.p-popover') ||
           this.document.querySelector('.p-select-overlay') ||
-          this.document.querySelector('.p-datepicker-panel')
+          this.document.querySelector('.p-autocomplete-overlay') ||
+          this.document.querySelector('.p-multiselect-overlay') ||
+          this.document.querySelector('.p-datepicker-panel') ||
+          this.document.querySelectorAll('.p-drawer').length > 1
         ) {
           return;
         }
