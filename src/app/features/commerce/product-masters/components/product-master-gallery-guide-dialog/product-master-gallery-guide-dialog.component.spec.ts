@@ -4,6 +4,7 @@ import { MessageService } from 'primeng/api';
 
 import {
   AMZ_DOWNLOADER_EXTENSION_URL,
+  GALLERY_AI_TOOLS,
   MASTER_PRODUCT_PHOTO_PROMPT,
   ProductMasterGalleryGuideDialogComponent
 } from './product-master-gallery-guide-dialog.component';
@@ -42,14 +43,14 @@ describe('ProductMasterGalleryGuideDialogComponent', () => {
     expect(component.masterPrompt).toContain('PROPORCIÓN 1:1');
   });
 
-  it('debe alternar entre secciones del manual', () => {
-    expect(component.activeTab()).toBe('all');
-
-    component.selectTab('tips');
-    expect(component.activeTab()).toBe('tips');
-
-    component.selectTab('prompt');
-    expect(component.activeTab()).toBe('prompt');
+  it('debe exponer accesos directos a Gemini, ChatGPT, Google Flow y Google Whisk', () => {
+    expect(component.aiTools).toEqual(GALLERY_AI_TOOLS);
+    expect(component.aiTools.map(t => t.id)).toEqual([
+      'gemini',
+      'chatgpt',
+      'google-flow',
+      'google-whisk'
+    ]);
   });
 
   it('debe copiar el Prompt Maestro al portapapeles y mostrar notificación', async () => {

@@ -81,25 +81,55 @@
     </div>
     }
 
-    <!-- Chip Ficha Maestra -->
-    @if (selectedMasterProduct()) {
+    <!-- Chip Categoría de Producto -->
+    @if (selectedCategory()) {
     <div
       class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-indigo-50 dark:bg-indigo-950/40 border border-indigo-200 dark:border-indigo-800 text-indigo-700 dark:text-indigo-300 font-medium">
-      <span>Ficha: {{ getMasterProductLabel(selectedMasterProduct()) }}</span>
-      <button type="button" class="hover:text-red-500 cursor-pointer p-0.5" (click)="clearMasterFilter()"
-        pTooltip="Quitar filtro de ficha">
+      <span>Categoría: {{ getCategoryLabel(selectedCategory()) }}</span>
+      <button type="button" class="hover:text-red-500 cursor-pointer p-0.5" (click)="clearCategoryFilter()"
+        pTooltip="Quitar filtro de categoría">
         <svg lucideX size="12"></svg>
       </button>
     </div>
     }
 
-    <!-- Chip Estado Comercial -->
-    @if (selectedStatus()) {
+    <!-- Chip Ubicación Física -->
+    @if (selectedStorageLocation()) {
     <div
-      class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300 font-medium">
-      <span>Estado: {{ getStatusLabel(selectedStatus()!) }}</span>
-      <button type="button" class="hover:text-red-500 cursor-pointer p-0.5" (click)="clearStatusFilter()"
-        pTooltip="Quitar filtro de estado">
+      class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-sky-50 dark:bg-sky-950/40 border border-sky-200 dark:border-sky-800 text-sky-700 dark:text-sky-300 font-medium">
+      <span>Ubicación: {{ getStorageLocationLabel(selectedStorageLocation()) }}</span>
+      <button type="button" class="hover:text-red-500 cursor-pointer p-0.5" (click)="clearStorageLocationFilter()"
+        pTooltip="Quitar filtro de ubicación">
+        <svg lucideX size="12"></svg>
+      </button>
+    </div>
+    }
+
+    <!-- Chip Stock Físico -->
+    @if (selectedStockStatus() !== null) {
+    <div
+      class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full border font-medium"
+      [class]="selectedStockStatus() === 'in_stock'
+        ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300'
+        : 'bg-rose-50 dark:bg-rose-950/40 border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300'">
+      <span>Stock: {{ selectedStockStatus() === 'in_stock' ? 'Con Stock' : 'Agotado' }}</span>
+      <button type="button" class="hover:text-red-500 cursor-pointer p-0.5" (click)="clearStockStatusFilter()"
+        pTooltip="Quitar filtro de stock">
+        <svg lucideX size="12"></svg>
+      </button>
+    </div>
+    }
+
+    <!-- Chip Inspección Técnica -->
+    @if (selectedIsReviewed() !== null) {
+    <div
+      class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full border font-medium"
+      [class]="selectedIsReviewed()
+        ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300'
+        : 'bg-amber-50 dark:bg-amber-950/40 border-amber-200 dark:border-amber-800 text-amber-700 dark:text-amber-300'">
+      <span>Inspección: {{ selectedIsReviewed() ? 'Probados' : 'Sin probar' }}</span>
+      <button type="button" class="hover:text-red-500 cursor-pointer p-0.5" (click)="clearIsReviewedFilter()"
+        pTooltip="Quitar filtro de inspección">
         <svg lucideX size="12"></svg>
       </button>
     </div>
@@ -611,8 +641,8 @@
   </app-product-drawer>
 
   <!-- Slide-Over Drawer para Filtros Avanzados -->
-  <app-product-filter-drawer [(visible)]="filterDrawerVisible" [batches]="batches()" [masterProducts]="masterProducts()"
-    [statuses]="statuses()" [filterState]="currentFilterState()" (filterApplied)="onFilterApplied($event)"
+  <app-product-filter-drawer [(visible)]="filterDrawerVisible" [batches]="batches()" [categories]="categories()"
+    [storageLocations]="storageLocations()" [filterState]="currentFilterState()" (filterApplied)="onFilterApplied($event)"
     (filterCleared)="onFilterCleared()">
   </app-product-filter-drawer>
 

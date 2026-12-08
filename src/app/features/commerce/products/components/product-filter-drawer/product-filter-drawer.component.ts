@@ -17,7 +17,8 @@ import { Select } from 'primeng/select';
 import {
   LucideBoxes,
   LucideEye,
-  LucideShieldCheck,
+  LucideMapPin,
+  LucidePackage,
   LucideSlidersHorizontal,
   LucideSparkles,
   LucideTag,
@@ -26,7 +27,22 @@ import {
 
 import { CatalogItem } from '@core/models/catalog.model';
 
+import { ProductStockStatusFilter } from '../../models/product.model';
 import { ProductFilterState } from '../../services/product-filter.service';
+
+interface StockPillOption {
+  label: string;
+  value: ProductStockStatusFilter | null;
+  dotActiveClass?: string;
+  dotInactiveClass?: string;
+  activeClass: string;
+  inactiveClass: string;
+}
+
+const NEUTRAL_ALL_ACTIVE_CLASS =
+  'bg-gray-800 text-white dark:bg-gray-100 dark:text-gray-900 shadow-2xs font-semibold';
+const NEUTRAL_ALL_INACTIVE_CLASS =
+  'bg-white dark:bg-gray-800 text-gray-600 dark:text-gray-300 border border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-750';
 
 @Component({
   selector: 'app-product-filter-drawer',
@@ -40,7 +56,8 @@ import { ProductFilterState } from '../../services/product-filter.service';
     LucideSlidersHorizontal,
     LucideBoxes,
     LucideTag,
-    LucideShieldCheck,
+    LucideMapPin,
+    LucidePackage,
     LucideEye,
     LucideSparkles,
     LucideX
@@ -55,12 +72,13 @@ export class ProductFilterDrawerComponent {
 
   // Inputs
   readonly batches = input<CatalogItem[]>([]);
-  readonly masterProducts = input<CatalogItem[]>([]);
-  readonly statuses = input<CatalogItem[]>([]);
+  readonly categories = input<CatalogItem[]>([]);
+  readonly storageLocations = input<CatalogItem[]>([]);
   readonly filterState = input<ProductFilterState>({
     selectedBatch: null,
-    selectedMasterProduct: null,
-    selectedStatus: null,
+    selectedCategory: null,
+    selectedStorageLocation: null,
+    selectedStockStatus: null,
     selectedIsReviewed: null
   });
 
@@ -70,9 +88,37 @@ export class ProductFilterDrawerComponent {
 
   // Internal draft signals (applied only on 'Aplicar Filtros')
   readonly draftBatch = signal<string | null>(null);
-  readonly draftMasterProduct = signal<string | null>(null);
-  readonly draftStatus = signal<string | null>(null);
+  readonly draftCategory = signal<string | null>(null);
+  readonly draftStorageLocation = signal<string | null>(null);
+  readonly draftStockStatus = signal<ProductStockStatusFilter | null>(null);
   readonly draftIsReviewed = signal<boolean | null>(null);
+
+  readonly stockStatusOptions: StockPillOption[] = [
+    {
+      label: 'Todos',
+      value: null,
+      activeClass: NEUTRAL_ALL_ACTIVE_CLASS,
+      inactiveClass: NEUTRAL_ALL_INACTIVE_CLASS
+    },
+    {
+      label: 'Con Stock',
+      value: 'in_stock',
+      dotActiveClass: 'bg-white',
+      dotInactiveClass: 'bg-emerald-500',
+      activeClass: 'bg-emerald-600 text-white font-semibold shadow-2xs border border-emerald-600',
+      inactiveClass:
+        'bg-white dark:bg-gray-800 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800/60 hover:bg-emerald-50/60 dark:hover:bg-emerald-950/30'
+    },
+    {
+      label: 'Agotado',
+      value: 'out_of_stock',
+      dotActiveClass: 'bg-white',
+      dotInactiveClass: 'bg-rose-500',
+      activeClass: 'bg-rose-600 text-white font-semibold shadow-2xs border border-rose-600',
+      inactiveClass:
+        'bg-white dark:bg-gray-800 text-rose-700 dark:text-rose-400 border border-rose-200 dark:border-rose-800/60 hover:bg-rose-50/60 dark:hover:bg-rose-950/30'
+    }
+  ];
 
   readonly reviewedOptions: { label: string; value: boolean | null }[] = [
     { label: 'Todos', value: null },
@@ -83,8 +129,9 @@ export class ProductFilterDrawerComponent {
   readonly activeDraftCount = computed<number>(() => {
     let count = 0;
     if (this.draftBatch()) count++;
-    if (this.draftMasterProduct()) count++;
-    if (this.draftStatus()) count++;
+    if (this.draftCategory()) count++;
+    if (this.draftStorageLocation()) count++;
+    if (this.draftStockStatus() !== null) count++;
     if (this.draftIsReviewed() !== null) count++;
     return count;
   });
@@ -94,8 +141,9 @@ export class ProductFilterDrawerComponent {
       if (this.visible()) {
         const current = this.filterState();
         this.draftBatch.set(current.selectedBatch ?? null);
-        this.draftMasterProduct.set(current.selectedMasterProduct ?? null);
-        this.draftStatus.set(current.selectedStatus ?? null);
+        this.draftCategory.set(current.selectedCategory ?? null);
+        this.draftStorageLocation.set(current.selectedStorageLocation ?? null);
+        this.draftStockStatus.set(current.selectedStockStatus ?? null);
         this.draftIsReviewed.set(current.selectedIsReviewed ?? null);
       }
     });
@@ -103,16 +151,18 @@ export class ProductFilterDrawerComponent {
 
   resetDraft(): void {
     this.draftBatch.set(null);
-    this.draftMasterProduct.set(null);
-    this.draftStatus.set(null);
+    this.draftCategory.set(null);
+    this.draftStorageLocation.set(null);
+    this.draftStockStatus.set(null);
     this.draftIsReviewed.set(null);
   }
 
   applyFilters(): void {
     const newState: ProductFilterState = {
       selectedBatch: this.draftBatch(),
-      selectedMasterProduct: this.draftMasterProduct(),
-      selectedStatus: this.draftStatus(),
+      selectedCategory: this.draftCategory(),
+      selectedStorageLocation: this.draftStorageLocation(),
+      selectedStockStatus: this.draftStockStatus(),
       selectedIsReviewed: this.draftIsReviewed()
     };
     this.filterApplied.emit(newState);

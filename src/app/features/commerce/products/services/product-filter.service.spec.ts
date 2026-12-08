@@ -35,8 +35,10 @@ describe('ProductFilterService', () => {
   it('should build params with full filter state', () => {
     const filterState: ProductFilterState = {
       selectedBatch: 'batch-uuid-1',
-      selectedMasterProduct: 'master-uuid-2',
-      selectedStatus: 'AVAILABLE'
+      selectedCategory: 'cat-uuid-2',
+      selectedStorageLocation: 'loc-uuid-3',
+      selectedStockStatus: 'in_stock',
+      selectedIsReviewed: true
     };
 
     const params = service.buildParams(filterState, 'almohadilla', 0, 15, 'cost_price', 1);
@@ -48,16 +50,20 @@ describe('ProductFilterService', () => {
       sort_by: 'cost_price',
       sort_order: 'asc',
       batch_id: 'batch-uuid-1',
-      master_product_id: 'master-uuid-2',
-      status: 'AVAILABLE'
+      category_id: 'cat-uuid-2',
+      storage_location_id: 'loc-uuid-3',
+      stock_status: 'in_stock',
+      is_reviewed: true
     });
   });
 
   it('should build params with empty filter state and desc sort order', () => {
     const filterState: ProductFilterState = {
       selectedBatch: null,
-      selectedMasterProduct: null,
-      selectedStatus: null
+      selectedCategory: null,
+      selectedStorageLocation: null,
+      selectedStockStatus: null,
+      selectedIsReviewed: null
     };
 
     const params = service.buildParams(filterState, '', 30, 15, 'initial_quantity', -1);
@@ -69,8 +75,10 @@ describe('ProductFilterService', () => {
       sort_by: 'initial_quantity',
       sort_order: 'desc',
       batch_id: undefined,
-      master_product_id: undefined,
-      status: undefined
+      category_id: undefined,
+      storage_location_id: undefined,
+      stock_status: undefined,
+      is_reviewed: undefined
     });
   });
 });

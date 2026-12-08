@@ -62,7 +62,9 @@ describe('ProductListComponent', () => {
       getProductCatalogs: jest.fn().mockReturnValue(of({
         masterProducts: [{ value: 'mp-1', label: 'TP360 Smart Projector' }],
         batches: [{ value: 'b-1', label: 'Ataúd 1' }],
-        statuses: [{ value: 'AVAILABLE', label: 'Disponible' }]
+        statuses: [{ value: 'AVAILABLE', label: 'Disponible' }],
+        categories: [{ value: 'cat-1', label: 'Hogar' }],
+        storageLocations: [{ value: 'loc-1', label: 'Estante A' }]
       }))
     };
 
@@ -109,37 +111,53 @@ describe('ProductListComponent', () => {
     component.selectedBatch.set('b-1');
     expect(component.activeFilterCount()).toBe(1);
 
-    component.selectedMasterProduct.set('mp-1');
+    component.selectedCategory.set('cat-1');
     expect(component.activeFilterCount()).toBe(2);
 
-    component.selectedStatus.set('AVAILABLE');
+    component.selectedStorageLocation.set('loc-1');
     expect(component.activeFilterCount()).toBe(3);
+
+    component.selectedStockStatus.set('in_stock');
+    expect(component.activeFilterCount()).toBe(4);
+
+    component.selectedIsReviewed.set(false);
+    expect(component.activeFilterCount()).toBe(5);
 
     component.clearFilters();
     expect(component.activeFilterCount()).toBe(0);
     expect(component.selectedBatch()).toBeNull();
+    expect(component.selectedCategory()).toBeNull();
+    expect(component.selectedStorageLocation()).toBeNull();
+    expect(component.selectedStockStatus()).toBeNull();
+    expect(component.selectedIsReviewed()).toBeNull();
   });
 
   it('should handle onFilterApplied correctly', () => {
     component.onFilterApplied({
       selectedBatch: 'b-1',
-      selectedMasterProduct: 'mp-1',
-      selectedStatus: 'AVAILABLE'
+      selectedCategory: 'cat-1',
+      selectedStorageLocation: 'loc-1',
+      selectedStockStatus: 'out_of_stock',
+      selectedIsReviewed: true
     });
 
     expect(component.selectedBatch()).toBe('b-1');
-    expect(component.selectedMasterProduct()).toBe('mp-1');
-    expect(component.selectedStatus()).toBe('AVAILABLE');
-    expect(component.activeFilterCount()).toBe(3);
+    expect(component.selectedCategory()).toBe('cat-1');
+    expect(component.selectedStorageLocation()).toBe('loc-1');
+    expect(component.selectedStockStatus()).toBe('out_of_stock');
+    expect(component.selectedIsReviewed()).toBe(true);
+    expect(component.activeFilterCount()).toBe(5);
   });
 
   it('should format labels correctly from catalogs', () => {
     component.batches.set([{ value: 'b-1', label: 'Ataúd 1' }]);
-    component.masterProducts.set([{ value: 'mp-1', label: 'Ficha 1' }]);
+    component.categories.set([{ value: 'cat-1', label: 'Hogar' }]);
+    component.storageLocations.set([{ value: 'loc-1', label: 'Estante A' }]);
     component.statuses.set([{ value: 'AVAILABLE', label: 'Disponible' }]);
 
     expect(component.getBatchLabel('b-1')).toBe('Ataúd 1');
-    expect(component.getMasterProductLabel('mp-1')).toBe('Ficha 1');
+    expect(component.getCategoryLabel('cat-1')).toBe('Hogar');
+    expect(component.getStorageLocationLabel('loc-1')).toBe('Estante A');
     expect(component.getStatusLabel('AVAILABLE')).toBe('Disponible');
   });
 

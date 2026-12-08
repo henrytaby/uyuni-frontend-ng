@@ -24,7 +24,7 @@
           }
         </div>
         <span class="block text-[11px] text-gray-500 dark:text-gray-400 mt-0.5 truncate">
-          Refina y segmenta inventario físico por lote y estado
+          Refina y segmenta inventario físico por lote, categoría y stock
         </span>
       </div>
     </div>
@@ -90,24 +90,24 @@
         class="w-full text-xs" />
     </div>
 
-    <!-- Filtro 2: Ficha Maestra de Catálogo -->
+    <!-- Filtro 2: Categoría de Producto -->
     <div
       class="p-3 rounded-lg border transition-all duration-150 flex flex-col gap-1.5"
-      [class]="draftMasterProduct() ? 'border-brand-300 dark:border-brand-800 bg-brand-50/20 dark:bg-brand-950/20' : 'border-gray-200 dark:border-gray-800 bg-gray-50/40 dark:bg-gray-900/30'">
+      [class]="draftCategory() ? 'border-brand-300 dark:border-brand-800 bg-brand-50/20 dark:bg-brand-950/20' : 'border-gray-200 dark:border-gray-800 bg-gray-50/40 dark:bg-gray-900/30'">
 
       <div class="flex items-center justify-between">
         <div class="flex items-center gap-1.5">
           <svg lucideTag size="13" class="text-gray-500 dark:text-gray-400"></svg>
-          <label for="filter_master_product_drawer" class="font-semibold text-gray-800 dark:text-gray-200 text-xs cursor-pointer">
-            Ficha Maestra de Catálogo
+          <label for="filter_product_category_drawer" class="font-semibold text-gray-800 dark:text-gray-200 text-xs cursor-pointer">
+            Categoría de Producto
           </label>
         </div>
-        @if (draftMasterProduct()) {
+        @if (draftCategory()) {
           <button
             type="button"
             class="text-[11px] text-gray-400 hover:text-red-600 dark:hover:text-red-400 flex items-center gap-0.5 cursor-pointer transition-colors"
-            (click)="draftMasterProduct.set(null)"
-            title="Quitar filtro de ficha">
+            (click)="draftCategory.set(null)"
+            title="Quitar categoría">
             <svg lucideX size="11"></svg>
             <span>Quitar</span>
           </button>
@@ -115,38 +115,38 @@
       </div>
 
       <p-select
-        inputId="filter_master_product_drawer"
-        [options]="masterProducts()"
-        [ngModel]="draftMasterProduct()"
-        (ngModelChange)="draftMasterProduct.set($event)"
+        inputId="filter_product_category_drawer"
+        [options]="categories()"
+        [ngModel]="draftCategory()"
+        (ngModelChange)="draftCategory.set($event)"
         optionLabel="label"
         optionValue="value"
-        placeholder="Todas las Fichas Maestras"
+        placeholder="Todas las Categorías"
         [showClear]="true"
         [filter]="true"
-        filterPlaceholder="Buscar ficha..."
+        filterPlaceholder="Buscar categoría..."
         appendTo="body"
         class="w-full text-xs" />
     </div>
 
-    <!-- Filtro 3: Estado Comercial -->
+    <!-- Filtro 3: Ubicación Física -->
     <div
       class="p-3 rounded-lg border transition-all duration-150 flex flex-col gap-1.5"
-      [class]="draftStatus() ? 'border-brand-300 dark:border-brand-800 bg-brand-50/20 dark:bg-brand-950/20' : 'border-gray-200 dark:border-gray-800 bg-gray-50/40 dark:bg-gray-900/30'">
+      [class]="draftStorageLocation() ? 'border-brand-300 dark:border-brand-800 bg-brand-50/20 dark:bg-brand-950/20' : 'border-gray-200 dark:border-gray-800 bg-gray-50/40 dark:bg-gray-900/30'">
 
       <div class="flex items-center justify-between">
         <div class="flex items-center gap-1.5">
-          <svg lucideShieldCheck size="13" class="text-gray-500 dark:text-gray-400"></svg>
-          <label for="filter_status_drawer" class="font-semibold text-gray-800 dark:text-gray-200 text-xs cursor-pointer">
-            Estado Comercial
+          <svg lucideMapPin size="13" class="text-gray-500 dark:text-gray-400"></svg>
+          <label for="filter_product_location_drawer" class="font-semibold text-gray-800 dark:text-gray-200 text-xs cursor-pointer">
+            Ubicación Física
           </label>
         </div>
-        @if (draftStatus()) {
+        @if (draftStorageLocation()) {
           <button
             type="button"
             class="text-[11px] text-gray-400 hover:text-red-600 dark:hover:text-red-400 flex items-center gap-0.5 cursor-pointer transition-colors"
-            (click)="draftStatus.set(null)"
-            title="Quitar filtro de estado">
+            (click)="draftStorageLocation.set(null)"
+            title="Quitar ubicación">
             <svg lucideX size="11"></svg>
             <span>Quitar</span>
           </button>
@@ -154,16 +154,60 @@
       </div>
 
       <p-select
-        inputId="filter_status_drawer"
-        [options]="statuses()"
-        [ngModel]="draftStatus()"
-        (ngModelChange)="draftStatus.set($event)"
+        inputId="filter_product_location_drawer"
+        [options]="storageLocations()"
+        [ngModel]="draftStorageLocation()"
+        (ngModelChange)="draftStorageLocation.set($event)"
         optionLabel="label"
         optionValue="value"
-        placeholder="Todos los Estados"
+        placeholder="Todas las Ubicaciones"
         [showClear]="true"
+        [filter]="true"
+        filterPlaceholder="Buscar ubicación..."
         appendTo="body"
         class="w-full text-xs" />
+    </div>
+
+    <!-- Filtro 4: Stock Físico -->
+    <div
+      class="p-2.5 rounded-lg border transition-all duration-150 flex flex-col gap-1.5"
+      [class]="draftStockStatus() !== null ? 'border-brand-300 dark:border-brand-800 bg-brand-50/20 dark:bg-brand-950/20' : 'border-gray-200 dark:border-gray-800 bg-gray-50/40 dark:bg-gray-900/30'">
+
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-1.5">
+          <svg lucidePackage size="13" class="text-gray-500 dark:text-gray-400"></svg>
+          <span class="font-semibold text-gray-800 dark:text-gray-200 text-xs">
+            Stock Físico
+          </span>
+        </div>
+        @if (draftStockStatus() !== null) {
+          <button
+            type="button"
+            class="text-[11px] text-gray-400 hover:text-red-600 dark:hover:text-red-400 flex items-center gap-0.5 cursor-pointer transition-colors"
+            (click)="draftStockStatus.set(null)"
+            title="Quitar filtro de stock">
+            <svg lucideX size="11"></svg>
+            <span>Quitar</span>
+          </button>
+        }
+      </div>
+
+      <div class="flex items-center gap-1.5 w-full">
+        @for (opt of stockStatusOptions; track opt.label) {
+          <button
+            type="button"
+            (click)="draftStockStatus.set(opt.value)"
+            class="flex-1 inline-flex items-center justify-center gap-1.5 h-7.5 px-2 text-xs rounded-lg transition-all cursor-pointer font-medium whitespace-nowrap"
+            [class]="draftStockStatus() === opt.value ? opt.activeClass : opt.inactiveClass">
+            @if (opt.dotInactiveClass) {
+              <span
+                class="w-1.5 h-1.5 rounded-full shrink-0"
+                [class]="draftStockStatus() === opt.value ? opt.dotActiveClass : opt.dotInactiveClass"></span>
+            }
+            <span>{{ opt.label }}</span>
+          </button>
+        }
+      </div>
     </div>
 
     <!-- Filtro 4: Inspección Técnica (is_reviewed) -->

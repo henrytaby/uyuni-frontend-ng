@@ -2,12 +2,13 @@ import { inject, Injectable } from '@angular/core';
 
 import { LoggerService } from '@core/services/logger.service';
 
-import { ProductParams } from '../models/product.model';
+import { ProductParams, ProductStockStatusFilter } from '../models/product.model';
 
 export interface ProductFilterState {
   selectedBatch: string | null;
-  selectedMasterProduct: string | null;
-  selectedStatus: string | null;
+  selectedCategory: string | null;
+  selectedStorageLocation: string | null;
+  selectedStockStatus: ProductStockStatusFilter | null;
   selectedIsReviewed?: boolean | null;
 }
 
@@ -41,8 +42,9 @@ export class ProductFilterService {
       sort_by: sortField ? sortField.toString() : undefined,
       sort_order: sortField ? (sortOrder === 1 ? 'asc' : 'desc') : undefined,
       batch_id: filterState.selectedBatch || undefined,
-      master_product_id: filterState.selectedMasterProduct || undefined,
-      status: filterState.selectedStatus || undefined,
+      category_id: filterState.selectedCategory || undefined,
+      storage_location_id: filterState.selectedStorageLocation || undefined,
+      stock_status: filterState.selectedStockStatus || undefined,
       is_reviewed:
         filterState.selectedIsReviewed !== undefined && filterState.selectedIsReviewed !== null
           ? filterState.selectedIsReviewed

@@ -39,7 +39,7 @@ import { CloudinaryUrlPipe } from '@shared/pipe/cloudinary-url.pipe';
 
 import { ProductDrawerComponent } from '../../components/product-drawer/product-drawer.component';
 import { ProductFilterDrawerComponent } from '../../components/product-filter-drawer/product-filter-drawer.component';
-import { Product } from '../../models/product.model';
+import { Product, ProductStockStatusFilter } from '../../models/product.model';
 import { ProductService } from '../../services/product.service';
 import { ProductFilterService, ProductFilterState } from '../../services/product-filter.service';
 
@@ -108,25 +108,33 @@ export class ProductListComponent implements OnInit {
   readonly masterProducts = signal<CatalogItem[]>([]);
   readonly batches = signal<CatalogItem[]>([]);
   readonly statuses = signal<CatalogItem[]>([]);
+  readonly categories = signal<CatalogItem[]>([]);
+  readonly storageLocations = signal<CatalogItem[]>([]);
 
   // Filters State
   readonly selectedBatch = signal<string | null>(null);
-  readonly selectedMasterProduct = signal<string | null>(null);
-  readonly selectedStatus = signal<string | null>(null);
+  readonly selectedCategory = signal<string | null>(null);
+  readonly selectedStorageLocation = signal<string | null>(null);
+  readonly selectedStockStatus = signal<ProductStockStatusFilter | null>(null);
+  readonly selectedIsReviewed = signal<boolean | null>(null);
   readonly filterDrawerVisible = signal<boolean>(false);
 
   readonly activeFilterCount = computed<number>(() => {
     let count = 0;
     if (this.selectedBatch()) count++;
-    if (this.selectedMasterProduct()) count++;
-    if (this.selectedStatus()) count++;
+    if (this.selectedCategory()) count++;
+    if (this.selectedStorageLocation()) count++;
+    if (this.selectedStockStatus() !== null) count++;
+    if (this.selectedIsReviewed() !== null) count++;
     return count;
   });
 
   readonly currentFilterState = computed<ProductFilterState>(() => ({
     selectedBatch: this.selectedBatch(),
-    selectedMasterProduct: this.selectedMasterProduct(),
-    selectedStatus: this.selectedStatus()
+    selectedCategory: this.selectedCategory(),
+    selectedStorageLocation: this.selectedStorageLocation(),
+    selectedStockStatus: this.selectedStockStatus(),
+    selectedIsReviewed: this.selectedIsReviewed()
   }));
 
   // Drawer
@@ -139,8 +147,12 @@ export class ProductListComponent implements OnInit {
     return new Map(this.batches().map(b => [String(b.value), b.label]));
   });
 
-  readonly masterProductsMap = computed(() => {
-    return new Map(this.masterProducts().map(m => [String(m.value), m.label]));
+  readonly categoriesMap = computed(() => {
+    return new Map(this.categories().map(c => [String(c.value), c.label]));
+  });
+
+  readonly storageLocationsMap = computed(() => {
+    return new Map(this.storageLocations().map(l => [String(l.value), l.label]));
   });
 
   readonly statusesMap = computed(() => {
@@ -193,6 +205,8 @@ export class ProductListComponent implements OnInit {
         this.masterProducts.set(catalogs.masterProducts);
         this.batches.set(catalogs.batches);
         this.statuses.set(catalogs.statuses);
+        this.categories.set(catalogs.categories);
+        this.storageLocations.set(catalogs.storageLocations);
       },
       error: err => {
         this.logger.error('Error loading product catalogs', err, 'ProductListComponent');
@@ -230,15 +244,19 @@ export class ProductListComponent implements OnInit {
 
   onFilterApplied(state: ProductFilterState): void {
     this.selectedBatch.set(state.selectedBatch);
-    this.selectedMasterProduct.set(state.selectedMasterProduct);
-    this.selectedStatus.set(state.selectedStatus);
+    this.selectedCategory.set(state.selectedCategory);
+    this.selectedStorageLocation.set(state.selectedStorageLocation);
+    this.selectedStockStatus.set(state.selectedStockStatus);
+    this.selectedIsReviewed.set(state.selectedIsReviewed ?? null);
     this.resetAndReload();
   }
 
   onFilterCleared(): void {
     this.selectedBatch.set(null);
-    this.selectedMasterProduct.set(null);
-    this.selectedStatus.set(null);
+    this.selectedCategory.set(null);
+    this.selectedStorageLocation.set(null);
+    this.selectedStockStatus.set(null);
+    this.selectedIsReviewed.set(null);
     this.resetAndReload();
   }
 
@@ -247,13 +265,23 @@ export class ProductListComponent implements OnInit {
     this.resetAndReload();
   }
 
-  clearMasterFilter(): void {
-    this.selectedMasterProduct.set(null);
+  clearCategoryFilter(): void {
+    this.selectedCategory.set(null);
     this.resetAndReload();
   }
 
-  clearStatusFilter(): void {
-    this.selectedStatus.set(null);
+  clearStorageLocationFilter(): void {
+    this.selectedStorageLocation.set(null);
+    this.resetAndReload();
+  }
+
+  clearStockStatusFilter(): void {
+    this.selectedStockStatus.set(null);
+    this.resetAndReload();
+  }
+
+  clearIsReviewedFilter(): void {
+    this.selectedIsReviewed.set(null);
     this.resetAndReload();
   }
 
@@ -275,11 +303,7 @@ export class ProductListComponent implements OnInit {
     this.first.set(newFirst);
     this.rows.set(newRows);
 
-    const filterState: ProductFilterState = {
-      selectedBatch: this.selectedBatch(),
-      selectedMasterProduct: this.selectedMasterProduct(),
-      selectedStatus: this.selectedStatus()
-    };
+    const filterState = this.currentFilterState();
 
     let sortField: string | undefined;
     let sortOrder: number | undefined;
@@ -341,9 +365,14 @@ export class ProductListComponent implements OnInit {
     return this.batchesMap().get(id) || id;
   }
 
-  getMasterProductLabel(id?: string | null): string {
+  getCategoryLabel(id?: string | null): string {
     if (!id) return '';
-    return this.masterProductsMap().get(id) || id;
+    return this.categoriesMap().get(id) || id;
+  }
+
+  getStorageLocationLabel(id?: string | null): string {
+    if (!id) return '';
+    return this.storageLocationsMap().get(id) || id;
   }
 
   getStatusLabel(status?: string | null): string {

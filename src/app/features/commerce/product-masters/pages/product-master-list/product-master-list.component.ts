@@ -4,6 +4,7 @@ import {
   Component,
   computed,
   inject,
+  OnDestroy,
   OnInit,
   signal
 } from '@angular/core';
@@ -20,13 +21,14 @@ import { Select } from 'primeng/select';
 import { TableLazyLoadEvent, TableModule } from 'primeng/table';
 import { Tag } from 'primeng/tag';
 import { Tooltip } from 'primeng/tooltip';
-import { Subject } from 'rxjs';
+import { Subject, Subscription } from 'rxjs';
 import { debounceTime } from 'rxjs/operators';
 import {
   LucideCircleCheck,
   LucideCircleQuestionMark,
   LucideCopy,
   LucideExternalLink,
+  LucideImages,
   LucideLayoutGrid,
   LucideListFilter,
   LucideMapPin,
@@ -40,6 +42,7 @@ import {
 import { CatalogItem } from '@core/models/catalog.model';
 import { LoggerService } from '@core/services/logger.service';
 
+import { MediaPreviewDialogComponent } from '@shared/components/media-preview-dialog/media-preview-dialog.component';
 import { DataSkeletonComponent } from '@shared/components/ui/data-skeleton/data-skeleton.component';
 import { CloudinaryUrlPipe } from '@shared/pipe/cloudinary-url.pipe';
 
@@ -51,6 +54,7 @@ import {
   formatProductCurrency,
   getProductMarketingProgress,
   getProductPriceTooltip,
+  ProductImage,
   ProductMarketingProgress,
   ProductMaster,
   ProductMasterExternalLink,
@@ -84,9 +88,11 @@ import { ProductMasterFilterService, ProductMasterFilterState } from '../../serv
     LucidePackage,
     LucidePencil,
     LucideExternalLink,
+    LucideImages,
     LucideCopy,
     LucideMapPin,
     DataSkeletonComponent,
+    MediaPreviewDialogComponent,
     CloudinaryUrlPipe,
     ProductMasterDrawerComponent,
     ProductMasterFilterDrawerComponent,
@@ -97,7 +103,7 @@ import { ProductMasterFilterService, ProductMasterFilterState } from '../../serv
   styleUrls: ['./product-master-list.component.css'],
   changeDetection: ChangeDetectionStrategy.OnPush
 })
-export class ProductMasterListComponent implements OnInit {
+export class ProductMasterListComponent implements OnInit, OnDestroy {
   private readonly productMasterService = inject(ProductMasterService);
   private readonly filterService = inject(ProductMasterFilterService);
   private readonly messageService = inject(MessageService);
@@ -188,6 +194,18 @@ export class ProductMasterListComponent implements OnInit {
   readonly guideVisible = signal<boolean>(false);
   readonly isAssistantVisible = signal<boolean>(false);
 
+  // Visor modal de fotografías del catálogo
+  readonly previewProduct = signal<ProductMaster | null>(null);
+  readonly previewImages = signal<ProductImage[]>([]);
+  readonly activePreviewImage = signal<ProductImage | null>(null);
+  readonly isLoadingPreviewImages = signal<boolean>(false);
+  readonly previewSubtitle = computed<string | null>(() => {
+    const prod = this.previewProduct();
+    if (!prod) return null;
+    return `#${prod.item_number} · ${prod.name}`;
+  });
+  private previewImagesSub: Subscription | null = null;
+
   readonly activoOptions: { label: string; value: boolean }[] = [
     { label: 'Activos', value: true },
     { label: 'Inactivos', value: false }
@@ -218,6 +236,10 @@ export class ProductMasterListComponent implements OnInit {
     if (this.viewMode() === 'cards') {
       this.loadData({ first: this.first(), rows: this.rows() });
     }
+  }
+
+  ngOnDestroy(): void {
+    this.previewImagesSub?.unsubscribe();
   }
 
   setViewMode(mode: 'table' | 'cards'): void {
@@ -263,6 +285,109 @@ export class ProductMasterListComponent implements OnInit {
     this.drawerMode.set('edit');
     this.drawerInitialTab.set(initialTab);
     this.drawerVisible.set(true);
+  }
+
+  hasProductPhotos(prod: ProductMaster): boolean {
+    return (
+      Boolean(prod.cover_image_url) ||
+      (prod.images_count ?? 0) > 0 ||
+      (prod.images?.length ?? 0) > 0
+    );
+  }
+
+  openImagePreview(prod: ProductMaster, event?: Event): void {
+    if (event) {
+      event.stopPropagation();
+    }
+    if (!this.hasProductPhotos(prod)) {
+      return;
+    }
+
+    this.previewImagesSub?.unsubscribe();
+    this.previewProduct.set(prod);
+
+    const initialImages: ProductImage[] =
+      prod.images && prod.images.length > 0
+        ? prod.images
+        : prod.cover_image_url
+          ? [
+              {
+                id: `cover-${prod.id}`,
+                product_master_id: prod.id,
+                url: prod.cover_image_url,
+                public_id: '',
+                image_type: 'CATALOG',
+                title: prod.name,
+                is_cover: true,
+                sort_order: 1
+              }
+            ]
+          : [];
+
+    if (initialImages.length > 0) {
+      const initialActive = initialImages.find(img => img.is_cover) ?? initialImages[0];
+      this.previewImages.set(initialImages);
+      this.activePreviewImage.set(initialActive);
+    } else {
+      this.previewImages.set([]);
+      this.activePreviewImage.set(null);
+    }
+
+    this.isLoadingPreviewImages.set(true);
+    this.previewImagesSub = this.productMasterService.getImages(prod.id, 'CATALOG').subscribe({
+      next: images => {
+        this.isLoadingPreviewImages.set(false);
+        if (this.previewProduct()?.id !== prod.id) {
+          return;
+        }
+
+        if (images.length === 0) {
+          if (initialImages.length === 0) {
+            this.previewProduct.set(null);
+            this.messageService.add({
+              severity: 'info',
+              summary: 'Sin fotografías',
+              detail: `La ficha #${prod.item_number} no tiene fotografías de catálogo disponibles.`
+            });
+          }
+          return;
+        }
+
+        const currentUrl = this.activePreviewImage()?.url;
+        const matched =
+          (currentUrl ? images.find(img => img.url === currentUrl) : undefined) ??
+          images.find(img => img.is_cover) ??
+          images[0];
+
+        this.previewImages.set(images);
+        this.activePreviewImage.set(matched);
+      },
+      error: err => {
+        this.isLoadingPreviewImages.set(false);
+        this.logger.error(
+          'Error loading product master images for preview',
+          err,
+          'ProductMasterListComponent'
+        );
+      }
+    });
+  }
+
+  onPreviewItemChange(item: ProductImage | null): void {
+    this.activePreviewImage.set(item);
+    if (item === null) {
+      this.previewImagesSub?.unsubscribe();
+      this.isLoadingPreviewImages.set(false);
+      this.previewProduct.set(null);
+      this.previewImages.set([]);
+    }
+  }
+
+  openPreviewProductGallery(): void {
+    const prod = this.previewProduct();
+    if (!prod) return;
+    this.onPreviewItemChange(null);
+    this.openEditProduct(prod, '2');
   }
 
   openGuide(): void {

@@ -25,19 +25,14 @@ import { FormsModule } from '@angular/forms';
 
 import { ConfirmationService, MessageService } from 'primeng/api';
 import { Button } from 'primeng/button';
-import { Dialog } from 'primeng/dialog';
 import { Tooltip } from 'primeng/tooltip';
 import {
   LucideCheck,
-  LucideChevronLeft,
-  LucideChevronRight,
   LucideCloudUpload,
   LucideDownload,
-  LucideExternalLink,
   LucideEye,
   LucideGripVertical,
   LucideImage,
-  LucideImageOff,
   LucideImages,
   LucideLoaderCircle,
   LucideRefreshCw,
@@ -47,6 +42,7 @@ import {
 
 import { LoggerService } from '@core/services/logger.service';
 
+import { MediaPreviewDialogComponent } from '@shared/components/media-preview-dialog/media-preview-dialog.component';
 import {
   MediaGalleryItem,
   MediaGalleryReorderEvent,
@@ -62,27 +58,23 @@ import { createZipArchive, ZipFileEntry } from '@shared/utils/zip.utils';
     CommonModule,
     FormsModule,
     Button,
-    Dialog,
     Tooltip,
     CdkDropList,
     CdkDrag,
     CdkDragHandle,
     CdkDragPreview,
     CloudinaryUrlPipe,
+    MediaPreviewDialogComponent,
     LucideImages,
     LucideRefreshCw,
     LucideCloudUpload,
     LucideImage,
     LucideX,
     LucideCheck,
-    LucideChevronLeft,
-    LucideChevronRight,
     LucideGripVertical,
     LucideEye,
     LucideTrash2,
-    LucideExternalLink,
     LucideLoaderCircle,
-    LucideImageOff,
     LucideDownload
   ],
   templateUrl: './media-gallery.component.html',

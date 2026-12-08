@@ -26,12 +26,44 @@ import {
   LucideX
 } from '@lucide/angular';
 
-export type GalleryGuideTab = 'all' | 'tips' | 'prompt';
+export interface GalleryAiToolLink {
+  id: string;
+  label: string;
+  url: string;
+  tooltip: string;
+}
 
 export const AMZ_DOWNLOADER_EXTENSION_URL =
   'https://chromewebstore.google.com/detail/amz-downloader-amazon-vid/ppoekdaclagjhfdjckangfblildnahka';
 
-export const GEMINI_CHAT_URL = 'https://gemini.google.com/app';
+export const GALLERY_AI_TOOLS: GalleryAiToolLink[] = [
+  {
+    id: 'gemini',
+    label: 'Gemini',
+    url: 'https://gemini.google.com/app',
+    tooltip: 'Abrir Gemini (muy rápido para pasar foto de celular a estudio #FFFFFF)'
+  },
+  {
+    id: 'chatgpt',
+    label: 'ChatGPT',
+    url: 'https://chatgpt.com/',
+    tooltip: 'Abrir ChatGPT (alta fidelidad conservando etiquetas, logos y textos)'
+  },
+  {
+    id: 'google-flow',
+    label: 'Google Flow',
+    url: 'https://flow.google',
+    tooltip: 'Abrir Google Flow (estudio creativo de Google Labs con referencia visual)'
+  },
+  {
+    id: 'google-whisk',
+    label: 'Google Whisk',
+    url: 'https://labs.google/fx/tools/whisk',
+    tooltip: 'Abrir Google Whisk (mezcla de sujeto + estilo de estudio limpio)'
+  }
+];
+
+export const GEMINI_CHAT_URL = GALLERY_AI_TOOLS[0].url;
 
 export const MASTER_PRODUCT_PHOTO_PROMPT = `Rol: Actúa como un retocador fotográfico comercial experto y especialista en fotografía de producto para e-commerce.
 
@@ -80,10 +112,10 @@ export class ProductMasterGalleryGuideDialogComponent implements OnDestroy {
   private readonly messageService = inject(MessageService);
 
   readonly visible = model<boolean>(false);
-  readonly activeTab = signal<GalleryGuideTab>('all');
   readonly copiedKey = signal<'prompt' | 'amz-url' | null>(null);
 
   readonly amzExtensionUrl = AMZ_DOWNLOADER_EXTENSION_URL;
+  readonly aiTools = GALLERY_AI_TOOLS;
   readonly geminiChatUrl = GEMINI_CHAT_URL;
   readonly masterPrompt = MASTER_PRODUCT_PHOTO_PROMPT;
 
@@ -104,10 +136,6 @@ export class ProductMasterGalleryGuideDialogComponent implements OnDestroy {
     if (!this.visible()) return;
     event.stopPropagation();
     this.onVisibleChange(false);
-  }
-
-  selectTab(tab: GalleryGuideTab): void {
-    this.activeTab.set(tab);
   }
 
   copyText(text: string, key: 'prompt' | 'amz-url'): void {
@@ -136,7 +164,7 @@ export class ProductMasterGalleryGuideDialogComponent implements OnDestroy {
         summary: key === 'prompt' ? 'Prompt Maestro Copiado' : 'Enlace Copiado',
         detail:
           key === 'prompt'
-            ? 'Pégalo en Gemini Chat junto con la foto de tu celular.'
+            ? 'Pégalo en Gemini, ChatGPT o Google Flow junto con la foto de tu celular.'
             : 'Enlace de AMZ Downloader copiado al portapapeles.',
         life: 2500
       });

@@ -21,6 +21,7 @@ describe('ProductMasterListComponent', () => {
     loadProductMasterPage: jest.Mock;
     getCommerceCatalogs: jest.Mock;
     getProductMasterByNumber: jest.Mock;
+    getImages: jest.Mock;
     uploadProductImage: jest.Mock;
     updateProductMaster: jest.Mock;
     createProductMaster: jest.Mock;
@@ -119,6 +120,7 @@ describe('ProductMasterListComponent', () => {
         })
       ),
       getProductMasterByNumber: jest.fn(() => of(sampleProducts[0])),
+      getImages: jest.fn(() => of([])),
       uploadProductImage: jest.fn(),
       updateProductMaster: jest.fn(),
       createProductMaster: jest.fn(),
@@ -318,5 +320,57 @@ describe('ProductMasterListComponent', () => {
     const updated = component.productList().find(p => p.id === 'pm-1');
     expect(updated?.has_video).toBe(true);
     expect(updated?.video_links_count).toBe(1);
+  });
+
+  it('should open image preview immediately with cover and load full catalog gallery for navigation', () => {
+    const productWithCover: ProductMaster = {
+      ...sampleProducts[0],
+      cover_image_url: 'https://res.cloudinary.com/demo/image/upload/cover.webp',
+      images_count: 2
+    };
+    const fullImages = [
+      {
+        id: 'img-1',
+        product_master_id: productWithCover.id,
+        url: 'https://res.cloudinary.com/demo/image/upload/cover.webp',
+        public_id: 'cover',
+        image_type: 'CATALOG',
+        is_cover: true,
+        sort_order: 1
+      },
+      {
+        id: 'img-2',
+        product_master_id: productWithCover.id,
+        url: 'https://res.cloudinary.com/demo/image/upload/angle2.webp',
+        public_id: 'angle2',
+        image_type: 'CATALOG',
+        is_cover: false,
+        sort_order: 2
+      }
+    ];
+    productMasterServiceMock.getImages.mockReturnValueOnce(of(fullImages));
+
+    component.openImagePreview(productWithCover);
+
+    expect(productMasterServiceMock.getImages).toHaveBeenCalledWith(productWithCover.id, 'CATALOG');
+    expect(component.previewProduct()?.id).toBe(productWithCover.id);
+    expect(component.previewImages()).toEqual(fullImages);
+    expect(component.activePreviewImage()?.id).toBe('img-1');
+    expect(component.previewSubtitle()).toBe('#240 · Proyector Smart 4K');
+
+    // Abrir galería desde la vista previa cierra el modal y abre el tab '2' del drawer
+    component.openPreviewProductGallery();
+    expect(component.activePreviewImage()).toBeNull();
+    expect(component.drawerVisible()).toBe(true);
+    expect(component.drawerInitialTab()).toBe('2');
+  });
+
+  it('should not open image preview for products without photos', () => {
+    expect(component.hasProductPhotos(sampleProducts[1])).toBe(false);
+
+    component.openImagePreview(sampleProducts[1]);
+
+    expect(productMasterServiceMock.getImages).not.toHaveBeenCalled();
+    expect(component.activePreviewImage()).toBeNull();
   });
 });

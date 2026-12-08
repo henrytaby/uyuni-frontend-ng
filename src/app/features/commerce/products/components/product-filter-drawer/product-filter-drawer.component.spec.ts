@@ -23,11 +23,13 @@ describe('ProductFilterDrawerComponent', () => {
 
   it('should track active draft count correctly', () => {
     component.draftBatch.set('batch-1');
-    component.draftStatus.set('AVAILABLE');
+    component.draftCategory.set('cat-1');
     expect(component.activeDraftCount()).toBe(2);
 
-    component.draftMasterProduct.set('master-1');
-    expect(component.activeDraftCount()).toBe(3);
+    component.draftStorageLocation.set('loc-1');
+    component.draftStockStatus.set('in_stock');
+    component.draftIsReviewed.set(true);
+    expect(component.activeDraftCount()).toBe(5);
 
     component.resetDraft();
     expect(component.activeDraftCount()).toBe(0);
@@ -37,14 +39,18 @@ describe('ProductFilterDrawerComponent', () => {
     const emitSpy = jest.spyOn(component.filterApplied, 'emit');
 
     component.draftBatch.set('batch-1');
-    component.draftStatus.set('AVAILABLE');
+    component.draftCategory.set('cat-1');
+    component.draftStorageLocation.set('loc-1');
+    component.draftStockStatus.set('out_of_stock');
+    component.draftIsReviewed.set(false);
     component.applyFilters();
 
     expect(emitSpy).toHaveBeenCalledWith({
       selectedBatch: 'batch-1',
-      selectedMasterProduct: null,
-      selectedStatus: 'AVAILABLE',
-      selectedIsReviewed: null
+      selectedCategory: 'cat-1',
+      selectedStorageLocation: 'loc-1',
+      selectedStockStatus: 'out_of_stock',
+      selectedIsReviewed: false
     });
     expect(component.visible()).toBe(false);
   });

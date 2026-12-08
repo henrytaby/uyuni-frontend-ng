@@ -32,18 +32,15 @@ export class ProductService {
   }
 
   /**
-   * Construye HttpParams a partir de ProductParams para el listado
+   * Agrega los parámetros de filtrado compartidos entre listado y /count
    */
-  private buildHttpParams(params: ProductParams): HttpParams {
-    let httpParams = new HttpParams();
-
-    if (params.offset !== undefined) httpParams = httpParams.set('offset', params.offset.toString());
-    if (params.limit !== undefined) httpParams = httpParams.set('limit', params.limit.toString());
-    if (params.search) httpParams = httpParams.set('search', params.search);
-    if (params.sort_by) httpParams = httpParams.set('sort_by', params.sort_by);
-    if (params.sort_order) httpParams = httpParams.set('sort_order', params.sort_order);
+  private appendFilterParams(httpParams: HttpParams, params: ProductParams, includeSearch: boolean): HttpParams {
+    if (includeSearch && params.search) httpParams = httpParams.set('search', params.search);
     if (params.batch_id) httpParams = httpParams.set('batch_id', params.batch_id);
     if (params.master_product_id) httpParams = httpParams.set('master_product_id', params.master_product_id);
+    if (params.category_id) httpParams = httpParams.set('category_id', params.category_id);
+    if (params.storage_location_id) httpParams = httpParams.set('storage_location_id', params.storage_location_id);
+    if (params.stock_status) httpParams = httpParams.set('stock_status', params.stock_status);
     if (params.status) httpParams = httpParams.set('status', params.status);
     if (params.statuses?.length) {
       params.statuses.forEach(s => {
@@ -55,6 +52,21 @@ export class ProductService {
     }
 
     return httpParams;
+  }
+
+  /**
+   * Construye HttpParams a partir de ProductParams para el listado
+   */
+  private buildHttpParams(params: ProductParams): HttpParams {
+    let httpParams = new HttpParams();
+
+    if (params.offset !== undefined) httpParams = httpParams.set('offset', params.offset.toString());
+    if (params.limit !== undefined) httpParams = httpParams.set('limit', params.limit.toString());
+    if (params.search) httpParams = httpParams.set('search', params.search);
+    if (params.sort_by) httpParams = httpParams.set('sort_by', params.sort_by);
+    if (params.sort_order) httpParams = httpParams.set('sort_order', params.sort_order);
+
+    return this.appendFilterParams(httpParams, params, false);
   }
 
   /**
@@ -70,19 +82,7 @@ export class ProductService {
    * Obtiene el conteo total de productos físicos que coinciden con los filtros
    */
   getProductsCount(params: ProductParams): Observable<number> {
-    let httpParams = new HttpParams();
-    if (params.search) httpParams = httpParams.set('search', params.search);
-    if (params.batch_id) httpParams = httpParams.set('batch_id', params.batch_id);
-    if (params.master_product_id) httpParams = httpParams.set('master_product_id', params.master_product_id);
-    if (params.status) httpParams = httpParams.set('status', params.status);
-    if (params.statuses?.length) {
-      params.statuses.forEach(s => {
-        httpParams = httpParams.append('statuses', s);
-      });
-    }
-    if (params.is_reviewed !== undefined) {
-      httpParams = httpParams.set('is_reviewed', params.is_reviewed.toString());
-    }
+    const httpParams = this.appendFilterParams(new HttpParams(), params, true);
 
     this.logger.debug('Fetching products count', { params }, 'ProductService');
     return this.http.get<{ total: number }>(`${this.baseUrl}/count`, { params: httpParams }).pipe(
@@ -158,13 +158,17 @@ export class ProductService {
       .getBulkCatalogs({
         commerce_product_masters: {},
         commerce_batches: {},
-        commerce_product_statuses: {}
+        commerce_product_statuses: {},
+        commerce_categories: {},
+        commerce_storage_locations: {}
       })
       .pipe(
         map(res => ({
           masterProducts: res['commerce_product_masters'] || [],
           batches: res['commerce_batches'] || [],
-          statuses: res['commerce_product_statuses'] || []
+          statuses: res['commerce_product_statuses'] || [],
+          categories: res['commerce_categories'] || [],
+          storageLocations: res['commerce_storage_locations'] || []
         }))
       );
   }

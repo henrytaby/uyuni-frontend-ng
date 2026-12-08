@@ -1,5 +1,9 @@
 import { CatalogItem } from '@core/models/catalog.model';
 
+import { ProductStockStatusFilter } from '../../product-masters/models/product-master.model';
+
+export type { ProductStockStatusFilter };
+
 export interface Product {
   id: string;
   name: string;
@@ -51,6 +55,9 @@ export interface ProductParams {
   sort_order?: 'asc' | 'desc';
   batch_id?: string;
   master_product_id?: string;
+  category_id?: string;
+  storage_location_id?: string;
+  stock_status?: ProductStockStatusFilter;
   status?: string;
   statuses?: string[];
   is_reviewed?: boolean;
@@ -96,6 +103,8 @@ export interface ProductCatalogs {
   masterProducts: CatalogItem[];
   batches: CatalogItem[];
   statuses: CatalogItem[];
+  categories: CatalogItem[];
+  storageLocations: CatalogItem[];
 }
 
 export interface ProductRealImage {

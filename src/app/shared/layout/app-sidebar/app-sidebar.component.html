@@ -9,16 +9,41 @@
   }" (mouseenter)="onSidebarMouseEnter()" (mouseleave)="sidebarService.setHovered(false)">
   
   <!-- Logo Header Container: Sincronizado con altura del app-header (56px) y mismo border-b -->
-  <div class="h-14 flex items-center px-4 w-full border-b border-gray-200 dark:border-gray-800 shrink-0" [ngClass]="{
+  <div class="h-14 flex items-center px-3 w-full border-b border-gray-200 dark:border-gray-800 shrink-0" [ngClass]="{
     'justify-center': !isVisible(),
     'justify-start': isVisible()
   }">
-    <a routerLink="/" class="flex items-center justify-center w-full">
+    <a routerLink="/" class="flex items-center justify-center w-full min-w-0" [ngClass]="{
+      'gap-2.5': isVisible()
+    }">
       @if (isVisible()) {
-      <img class="dark:hidden h-8 w-auto max-w-47.5 object-contain" src="/images/logo/logo-01.png" alt="Logo Uyuni" width="190" height="48" />
-      <img class="hidden dark:block h-8 w-auto max-w-47.5 object-contain" src="/images/logo/logo-02.png" alt="Logo Uyuni" width="190" height="48" />
+      <img class="dark:hidden h-8 w-auto max-w-40 object-contain shrink-0" src="/images/logo/logo-01.png" alt="Logo Uyuni" width="190" height="48" />
+      <img class="hidden dark:block h-8 w-auto max-w-40 object-contain shrink-0" src="/images/logo/logo-02.png" alt="Logo Uyuni" width="190" height="48" />
+      <span
+        class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-[10px] font-mono font-bold tracking-wider uppercase shrink-0 select-none shadow-2xs"
+        [ngClass]="isDevEnvironment()
+          ? 'bg-amber-50 text-amber-700 border-amber-300 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-700/80'
+          : 'bg-emerald-50 text-emerald-700 border-emerald-300 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-700/80'"
+        [pTooltip]="environmentTooltip()"
+        tooltipPosition="bottom">
+        @if (isDevEnvironment()) {
+          <svg lucideTerminal size="11" class="shrink-0"></svg>
+        } @else {
+          <svg lucideShieldCheck size="11" class="shrink-0"></svg>
+        }
+        <span>{{ environmentBadgeLabel() }}</span>
+      </span>
       } @else {
-      <img src="/images/logo/logo-icon.svg" alt="Isotipo Uyuni" width="36" height="36" class="shrink-0" />
+      <span class="relative inline-flex items-center justify-center" [pTooltip]="environmentTooltip()" tooltipPosition="right">
+        <img src="/images/logo/logo-icon.svg" alt="Isotipo Uyuni" width="36" height="36" class="shrink-0" />
+        <span
+          class="absolute -bottom-0.5 -right-1 px-1 rounded-full border text-[8px] font-mono font-bold leading-tight uppercase shadow-2xs"
+          [ngClass]="isDevEnvironment()
+            ? 'bg-amber-100 text-amber-800 border-amber-300 dark:bg-amber-950 dark:text-amber-300 dark:border-amber-700'
+            : 'bg-emerald-100 text-emerald-800 border-emerald-300 dark:bg-emerald-950 dark:text-emerald-300 dark:border-emerald-700'">
+          {{ isDevEnvironment() ? 'D' : 'P' }}
+        </span>
+      </span>
       }
     </a>
   </div>

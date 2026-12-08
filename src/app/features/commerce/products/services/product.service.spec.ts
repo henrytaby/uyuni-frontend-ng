@@ -81,25 +81,39 @@ describe('ProductService', () => {
 
   it('should fetch products with query params', () => {
     service
-      .getProducts({ offset: 0, limit: 15, search: 'almohadilla', status: 'AVAILABLE' })
+      .getProducts({
+        offset: 0,
+        limit: 15,
+        search: 'almohadilla',
+        category_id: 'cat-1',
+        storage_location_id: 'loc-1',
+        stock_status: 'in_stock'
+      })
       .subscribe(res => {
         expect(res).toEqual([sampleProduct]);
       });
 
     const req = httpMock.expectOne(
-      'http://localhost:8000/api/commerce/products/?offset=0&limit=15&search=almohadilla&status=AVAILABLE'
+      'http://localhost:8000/api/commerce/products/?offset=0&limit=15&search=almohadilla&category_id=cat-1&storage_location_id=loc-1&stock_status=in_stock'
     );
     expect(req.request.method).toBe('GET');
     req.flush([sampleProduct]);
   });
 
   it('should fetch products count without pagination parameters', () => {
-    service.getProductsCount({ search: 'reloj', status: 'AVAILABLE' }).subscribe(total => {
-      expect(total).toBe(15);
-    });
+    service
+      .getProductsCount({
+        search: 'reloj',
+        category_id: 'cat-1',
+        storage_location_id: 'loc-1',
+        stock_status: 'out_of_stock'
+      })
+      .subscribe(total => {
+        expect(total).toBe(15);
+      });
 
     const req = httpMock.expectOne(
-      'http://localhost:8000/api/commerce/products/count?search=reloj&status=AVAILABLE'
+      'http://localhost:8000/api/commerce/products/count?search=reloj&category_id=cat-1&storage_location_id=loc-1&stock_status=out_of_stock'
     );
     expect(req.request.method).toBe('GET');
     req.flush({ total: 15 });
@@ -187,7 +201,9 @@ describe('ProductService', () => {
       of({
         commerce_product_masters: [{ value: 'm-1', label: '#53 - Almohadilla' }],
         commerce_batches: [{ value: 'b-1', label: 'Ataúd 2' }],
-        commerce_product_statuses: [{ value: 'AVAILABLE', label: 'Disponible' }]
+        commerce_product_statuses: [{ value: 'AVAILABLE', label: 'Disponible' }],
+        commerce_categories: [{ value: 'cat-1', label: 'Hogar' }],
+        commerce_storage_locations: [{ value: 'loc-1', label: 'Estante A' }]
       })
     );
 
@@ -195,12 +211,16 @@ describe('ProductService', () => {
       expect(catalogs.masterProducts.length).toBe(1);
       expect(catalogs.batches.length).toBe(1);
       expect(catalogs.statuses.length).toBe(1);
+      expect(catalogs.categories.length).toBe(1);
+      expect(catalogs.storageLocations.length).toBe(1);
     });
 
     expect(mockCatalogService.getBulkCatalogs).toHaveBeenCalledWith({
       commerce_product_masters: {},
       commerce_batches: {},
-      commerce_product_statuses: {}
+      commerce_product_statuses: {},
+      commerce_categories: {},
+      commerce_storage_locations: {}
     });
   });
 
