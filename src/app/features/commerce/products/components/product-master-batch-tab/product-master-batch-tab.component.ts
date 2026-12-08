@@ -3,9 +3,10 @@ import { ChangeDetectionStrategy, Component, inject, input, model, output } from
 import { FormsModule } from '@angular/forms';
 
 import { FilterService } from 'primeng/api';
+import { DatePicker } from 'primeng/datepicker';
 import { InputText } from 'primeng/inputtext';
 import { Select } from 'primeng/select';
-import { LucideCheck, LucideInfo, LucideSearch } from '@lucide/angular';
+import { LucideCheck, LucideInfo, LucideSearch, LucideUser } from '@lucide/angular';
 
 import { CatalogItem } from '@core/models/catalog.model';
 
@@ -28,10 +29,12 @@ import { ProductMaster } from '@features/commerce/product-masters/models/product
     FormsModule,
     Select,
     InputText,
+    DatePicker,
     CloudinaryUrlPipe,
     LucideSearch,
     LucideCheck,
-    LucideInfo
+    LucideInfo,
+    LucideUser
   ],
   templateUrl: './product-master-batch-tab.component.html',
   styleUrls: ['./product-master-batch-tab.component.css'],
@@ -46,6 +49,7 @@ export class ProductMasterBatchTabComponent {
   readonly selectedMasterProduct = input<ProductMaster | null>(null);
   readonly selectedBatch = input<Batch | null>(null);
   readonly costingMethod = input<string>('SPECIFIC_ITEM');
+  readonly showDirectPurchaseFields = input<boolean>(false);
   readonly masterProductValidation = input<ValidationResult>({ isValid: true, error: null });
   readonly batchValidation = input<ValidationResult>({ isValid: true, error: null });
   readonly formSubmitted = input<boolean>(false);
@@ -54,6 +58,9 @@ export class ProductMasterBatchTabComponent {
   readonly masterProductId = input<string | null>(null);
   readonly batchId = input<string | null>(null);
   readonly variantName = model<string>('');
+  readonly purchaseDate = model<Date | null>(null);
+  readonly supplierName = model<string>('');
+  readonly supplierPhone = model<string>('');
 
   // Outputs
   readonly masterProductChange = output<string | null>();

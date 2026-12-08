@@ -17,6 +17,9 @@ export interface Product {
   batch_code?: string | null;
   batch_name?: string | null;
   currency?: string;
+  purchase_date?: string | null;
+  supplier_name?: string | null;
+  supplier_phone?: string | null;
 
   // Estrategia de 4 Precios
   official_price: number;
@@ -68,6 +71,9 @@ export interface ProductCreatePayload {
   batch_id?: string | null;
   sheet_row_id?: number | null;
   variant_name?: string | null;
+  purchase_date?: string | null;
+  supplier_name?: string | null;
+  supplier_phone?: string | null;
   cost_price?: number | null;
   published_price?: number;
   minimum_price?: number;
@@ -86,6 +92,9 @@ export interface ProductUpdatePayload {
   batch_id?: string | null;
   sheet_row_id?: number | null;
   variant_name?: string | null;
+  purchase_date?: string | null;
+  supplier_name?: string | null;
+  supplier_phone?: string | null;
   cost_price?: number | null;
   published_price?: number;
   minimum_price?: number;

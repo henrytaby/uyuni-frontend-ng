@@ -198,6 +198,18 @@ describe('ProductDrawerComponent', () => {
       component.costPrice.set(45.5);
       expect(component.costPriceValidation().isValid).toBe(true);
     });
+
+    it('should show direct purchase fields and default purchaseDate only for SPECIFIC_ITEM batches', () => {
+      fixture.componentRef.setInput('mode', 'create');
+
+      component.onBatchChange('batch-amazon');
+      expect(component.showDirectPurchaseFields()).toBe(false);
+      expect(component.purchaseDate()).toBeNull();
+
+      component.onBatchChange('batch-bazar');
+      expect(component.showDirectPurchaseFields()).toBe(true);
+      expect(component.purchaseDate()).toBeInstanceOf(Date);
+    });
   });
 
   describe('Dynamic Rule 2: Automatic 100% Status Calculation', () => {
@@ -377,6 +389,35 @@ describe('ProductDrawerComponent', () => {
       expect(productService.updateProduct).toHaveBeenCalledWith(
         sampleProduct.id,
         expect.objectContaining({ published_price: 155 })
+      );
+    });
+
+    it('should include supplier_name, supplier_phone, and purchase_date when saving a SPECIFIC_ITEM product', () => {
+      productService.createProduct.mockReturnValue(of(sampleProduct));
+
+      fixture.componentRef.setInput('mode', 'create');
+      fixture.componentRef.setInput('visible', true);
+      fixture.detectChanges();
+
+      component.masterProductId.set(sampleMaster.id);
+      component.selectedMasterProduct.set(sampleMaster);
+      component.onBatchChange('batch-bazar');
+      component.purchaseDate.set(new Date(2026, 10, 18));
+      component.supplierName.set('  Juan Pérez  ');
+      component.supplierPhone.set(' 71234567 ');
+      component.costPrice.set(55);
+      component.publishedPrice.set(110);
+      component.minimumPrice.set(90);
+
+      component.saveProduct(true);
+
+      expect(productService.createProduct).toHaveBeenCalledWith(
+        expect.objectContaining({
+          batch_id: 'batch-bazar',
+          purchase_date: '2026-11-18',
+          supplier_name: 'Juan Pérez',
+          supplier_phone: '71234567'
+        })
       );
     });
 

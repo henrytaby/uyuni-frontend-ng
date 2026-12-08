@@ -84,12 +84,16 @@
           [selectedMasterProduct]="selectedMasterProduct()"
           [selectedBatch]="selectedBatch()"
           [costingMethod]="costingMethod()"
+          [showDirectPurchaseFields]="showDirectPurchaseFields()"
           [masterProductValidation]="masterProductValidation()"
           [batchValidation]="batchValidation()"
           [formSubmitted]="formSubmitted()"
           [masterProductId]="masterProductId()"
           [batchId]="batchId()"
           [(variantName)]="variantName"
+          [(purchaseDate)]="purchaseDate"
+          [(supplierName)]="supplierName"
+          [(supplierPhone)]="supplierPhone"
           (masterProductChange)="onMasterProductChange($event)"
           (batchChange)="onBatchChange($event)"></app-product-master-batch-tab>
       </p-tabpanel>

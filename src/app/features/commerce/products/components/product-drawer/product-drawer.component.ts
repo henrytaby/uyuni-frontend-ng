@@ -33,6 +33,10 @@ import { CloudinaryUrlPipe } from '@shared/pipe/cloudinary-url.pipe';
 import { extractApiErrorMessage } from '@shared/utils/api-error.utils';
 import { allValid, firstError, requiredValue } from '@shared/utils/validation.utils';
 
+import {
+  formatDateToIsoString,
+  parseDateString
+} from '@features/commerce/batches/components/batch-drawer/batch-drawer.store';
 import { Batch } from '@features/commerce/batches/models/batch.model';
 import { BatchService } from '@features/commerce/batches/services/batch.service';
 import { ProductMaster } from '@features/commerce/product-masters/models/product-master.model';
@@ -124,6 +128,9 @@ export class ProductDrawerComponent {
   readonly masterProductId = signal<string | null>(null);
   readonly batchId = signal<string | null>(null);
   readonly variantName = signal<string>('');
+  readonly purchaseDate = signal<Date | null>(null);
+  readonly supplierName = signal<string>('');
+  readonly supplierPhone = signal<string>('');
   readonly costPrice = signal<number | null>(null);
   readonly publishedPrice = signal<number>(0);
   readonly minimumPrice = signal<number>(0);
@@ -141,6 +148,9 @@ export class ProductDrawerComponent {
       masterProductId: this.masterProductId(),
       batchId: this.batchId(),
       variantName: this.variantName().trim(),
+      purchaseDate: formatDateToIsoString(this.purchaseDate()),
+      supplierName: this.supplierName().trim(),
+      supplierPhone: this.supplierPhone().trim(),
       costPrice: this.costPrice(),
       publishedPrice: this.publishedPrice(),
       minimumPrice: this.minimumPrice(),
@@ -157,6 +167,9 @@ export class ProductDrawerComponent {
         this.masterProductId() !== null ||
         this.batchId() !== null ||
         this.variantName().trim() !== '' ||
+        this.purchaseDate() !== null ||
+        this.supplierName().trim() !== '' ||
+        this.supplierPhone().trim() !== '' ||
         this.costPrice() !== null ||
         this.publishedPrice() > 0 ||
         this.minimumPrice() > 0 ||
@@ -177,6 +190,11 @@ export class ProductDrawerComponent {
   readonly isCostPriceDisabled = computed<boolean>(() => {
     const method = this.costingMethod();
     return method === 'WEIGHTED_RETAIL' || method === 'FLAT_AVERAGE';
+  });
+
+  readonly showDirectPurchaseFields = computed<boolean>(() => {
+    const method = this.selectedBatch()?.costing_method;
+    return method === 'SPECIFIC_ITEM' || method === 'ON_DEMAND';
   });
 
   // Dynamic Rule 2: Automatic 100% status calculation
@@ -429,17 +447,26 @@ export class ProductDrawerComponent {
     }
 
     if (this.batchesCache.has(id)) {
-      this.selectedBatch.set(this.batchesCache.get(id)!);
+      this.applySelectedBatch(this.batchesCache.get(id)!);
     } else {
       this.batchService.getBatchById(id).subscribe({
         next: batch => {
           this.batchesCache.set(batch.id, batch);
-          this.selectedBatch.set(batch);
+          this.applySelectedBatch(batch);
         },
         error: err => {
           this.logger.error('Error fetching batch details', err, 'ProductDrawerComponent');
         }
       });
+    }
+  }
+
+  private applySelectedBatch(batch: Batch): void {
+    this.selectedBatch.set(batch);
+    const isDirectPurchase =
+      batch.costing_method === 'SPECIFIC_ITEM' || batch.costing_method === 'ON_DEMAND';
+    if (isDirectPurchase && this.mode() === 'create' && this.purchaseDate() === null) {
+      this.purchaseDate.set(new Date());
     }
   }
 
@@ -458,6 +485,9 @@ export class ProductDrawerComponent {
       this.masterProductId.set(prod.master_product_id);
       this.batchId.set(prod.batch_id || null);
       this.variantName.set(prod.variant_name || '');
+      this.purchaseDate.set(parseDateString(prod.purchase_date));
+      this.supplierName.set(prod.supplier_name || '');
+      this.supplierPhone.set(prod.supplier_phone || '');
       this.costPrice.set(prod.cost_price ?? null);
       this.publishedPrice.set(prod.published_price ?? 0);
       this.minimumPrice.set(prod.minimum_price ?? 0);
@@ -492,6 +522,9 @@ export class ProductDrawerComponent {
       this.masterProductId.set(null);
       this.batchId.set(null);
       this.variantName.set('');
+      this.purchaseDate.set(null);
+      this.supplierName.set('');
+      this.supplierPhone.set('');
       this.costPrice.set(null);
       this.publishedPrice.set(0);
       this.minimumPrice.set(0);
@@ -530,10 +563,14 @@ export class ProductDrawerComponent {
     this.savingAction.set(closeAfterSave ? 'saveAndClose' : 'save');
     this.isSubmitting.set(true);
 
+    const includeDirectPurchase = this.showDirectPurchaseFields();
     const commonPayload = {
       master_product_id: this.masterProductId()!,
       batch_id: this.batchId(),
       variant_name: this.variantName().trim() || null,
+      purchase_date: includeDirectPurchase ? formatDateToIsoString(this.purchaseDate()) : null,
+      supplier_name: includeDirectPurchase ? (this.supplierName().trim() || null) : null,
+      supplier_phone: includeDirectPurchase ? (this.supplierPhone().trim() || null) : null,
       cost_price: this.costPrice(),
       published_price: this.publishedPrice(),
       minimum_price: this.minimumPrice(),
