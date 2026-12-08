@@ -6,7 +6,7 @@
   [dismissableMask]="true"
   [closeOnEscape]="true"
   [closable]="false"
-  [style]="{ width: '54rem', maxWidth: '95vw' }">
+  [style]="{ width: '54rem', maxWidth: '95vw', maxHeight: '90vh' }">
 
   <ng-template #header>
     <div class="flex items-center justify-between w-full gap-3">
@@ -41,188 +41,195 @@
     </div>
   </ng-template>
 
-  <div class="flex flex-col gap-3 text-xs text-gray-700 dark:text-gray-300 max-h-[75vh] overflow-y-auto pr-0.5">
+  <div class="flex flex-col gap-2.5 text-xs text-gray-700 dark:text-gray-300">
 
-    <!-- Navegación Segmentada -->
-    <nav
-      aria-label="Secciones de ayuda de investigación IA"
-      class="p-1 rounded-xl bg-gray-100/90 dark:bg-gray-800/80 border border-gray-200/80 dark:border-gray-700/80 grid grid-cols-3 gap-1 sticky top-0 z-10 backdrop-blur-xs">
-      <button
-        type="button"
-        (click)="selectTab('all')"
-        class="flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold transition-all cursor-pointer whitespace-nowrap"
-        [class]="activeTab() === 'all'
-          ? 'bg-white dark:bg-gray-900 text-brand-700 dark:text-brand-300 shadow-xs border border-gray-200/90 dark:border-gray-700'
-          : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-100 border border-transparent'">
-        <svg lucideBookOpen size="13" class="shrink-0"></svg>
-        <span>Todo</span>
-      </button>
-
-      <button
-        type="button"
-        (click)="selectTab('guide')"
-        class="flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold transition-all cursor-pointer whitespace-nowrap"
-        [class]="activeTab() === 'guide'
-          ? 'bg-white dark:bg-gray-900 text-amber-700 dark:text-amber-300 shadow-xs border border-gray-200/90 dark:border-gray-700'
-          : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-100 border border-transparent'">
-        <svg lucideLightbulb size="13" class="shrink-0"></svg>
-        <span>Cómo Usarlo</span>
-      </button>
-
-      <button
-        type="button"
-        (click)="selectTab('prompt')"
-        class="flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold transition-all cursor-pointer whitespace-nowrap"
-        [class]="activeTab() === 'prompt'
-          ? 'bg-white dark:bg-gray-900 text-indigo-700 dark:text-indigo-300 shadow-xs border border-gray-200/90 dark:border-gray-700'
-          : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-100 border border-transparent'">
-        <svg lucideSparkles size="13" class="shrink-0"></svg>
-        <span>Prompt Listo</span>
-      </button>
-    </nav>
-
-    <!-- SECCIÓN 1: CÓMO USARLO Y CONTEXTO DETECTADO -->
-    @if (activeTab() === 'all' || activeTab() === 'guide') {
-      <section class="flex flex-col gap-2">
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
-          <div class="p-2.5 rounded-xl border border-gray-200 dark:border-gray-700/80 bg-gray-50/70 dark:bg-gray-800/40 flex items-start gap-2">
-            <svg lucideLink size="14" class="text-brand-600 dark:text-brand-400 shrink-0 mt-0.5"></svg>
-            <div class="min-w-0">
-              <span class="font-bold text-gray-900 dark:text-gray-100 block">
-                1. URLs Detectadas ({{ cleanReferenceUrls().length }})
-              </span>
-              <span class="text-[11px] text-gray-600 dark:text-gray-400 leading-snug block mt-0.5">
-                @if (cleanReferenceUrls().length > 0) {
-                  Se incluyeron automáticamente tus enlaces de <strong>Fuentes de Referencia</strong> en el prompt.
-                } @else {
-                  Sin enlaces aún. La IA investigará usando el nombre, las fotos/etiquetas adjuntas y búsqueda web.
-                }
-              </span>
-            </div>
-          </div>
-
-          <div class="p-2.5 rounded-xl border border-gray-200 dark:border-gray-700/80 bg-gray-50/70 dark:bg-gray-800/40 flex items-start gap-2">
-            <svg lucideCamera size="14" class="text-indigo-600 dark:text-indigo-400 shrink-0 mt-0.5"></svg>
-            <div class="min-w-0">
-              <span class="font-bold text-gray-900 dark:text-gray-100 block">
-                2. Fotos y Etiqueta ({{ imagesCount() }})
-              </span>
-              <span class="text-[11px] text-gray-600 dark:text-gray-400 leading-snug block mt-0.5">
-                Si solo tienes nombre y fotos, adjunta en el chat la foto del producto y su <strong>etiqueta o caja</strong> para lectura OCR.
-              </span>
-            </div>
-          </div>
-
-          <div class="p-2.5 rounded-xl border border-amber-200 dark:border-amber-800/60 bg-amber-50/50 dark:bg-amber-950/20 flex items-start gap-2">
-            <svg lucideDollarSign size="14" class="text-amber-600 dark:text-amber-400 shrink-0 mt-0.5"></svg>
-            <div class="min-w-0">
-              <span class="font-bold text-amber-900 dark:text-amber-200 block">
-                3. Precios Independientes
-              </span>
-              <span class="text-[11px] text-amber-800/90 dark:text-amber-300/90 leading-snug block mt-0.5">
-                No se envían los precios actuales de la ficha para que la IA estime valores reales de mercado en <strong>Bolivia (Bs.)</strong> sin sesgos.
-              </span>
-            </div>
-          </div>
+    <!-- Resumen de contexto detectado -->
+    <section class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+      <div class="p-2 rounded-xl border border-gray-200 dark:border-gray-700/80 bg-gray-50/70 dark:bg-gray-800/40 flex items-start gap-2">
+        <svg lucideLink size="14" class="text-brand-600 dark:text-brand-400 shrink-0 mt-0.5"></svg>
+        <div class="min-w-0">
+          <span class="font-bold text-gray-900 dark:text-gray-100 block">
+            1. URLs Detectadas ({{ cleanReferenceUrls().length }})
+          </span>
+          <span class="text-[11px] text-gray-600 dark:text-gray-400 leading-snug block mt-0.5">
+            @if (cleanReferenceUrls().length > 0) {
+              Se incluyeron automáticamente tus enlaces de <strong>Fuentes de Referencia</strong>.
+            } @else {
+              Sin enlaces aún. La IA buscará por nombre y fotos/etiquetas adjuntas.
+            }
+          </span>
         </div>
-      </section>
-    }
+      </div>
 
-    <!-- SECCIÓN 2: CONTROLES RÁPIDOS Y PROMPT DINÁMICO -->
-    @if (activeTab() === 'all' || activeTab() === 'prompt') {
-      <section class="flex flex-col gap-2.5">
-        <div class="flex items-center justify-between gap-2 flex-wrap">
-          <div class="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-indigo-700 dark:text-indigo-300">
-            <svg lucideSparkles size="13" class="shrink-0"></svg>
-            <span>Prompt Research IA · Listo para Copiar y Pegar</span>
-          </div>
+      <div class="p-2 rounded-xl border border-gray-200 dark:border-gray-700/80 bg-gray-50/70 dark:bg-gray-800/40 flex items-start gap-2">
+        <svg lucideCamera size="14" class="text-indigo-600 dark:text-indigo-400 shrink-0 mt-0.5"></svg>
+        <div class="min-w-0">
+          <span class="font-bold text-gray-900 dark:text-gray-100 block">
+            2. Fotos y Etiqueta ({{ imagesCount() }})
+          </span>
+          <span class="text-[11px] text-gray-600 dark:text-gray-400 leading-snug block mt-0.5">
+            Si solo tienes nombre y fotos, adjunta la imagen del producto y su <strong>etiqueta</strong> para lectura OCR.
+          </span>
+        </div>
+      </div>
 
-          <a
-            [href]="geminiChatUrl"
-            target="_blank"
-            rel="noopener noreferrer"
-            class="inline-flex items-center gap-1 px-2.5 py-1 rounded-md border border-indigo-200 dark:border-indigo-800 bg-indigo-50 dark:bg-indigo-950/50 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 text-indigo-700 dark:text-indigo-300 text-[11px] font-semibold transition-colors">
-            <svg lucideExternalLink size="12"></svg>
-            <span>Abrir Gemini Chat</span>
-          </a>
+      <div class="p-2 rounded-xl border border-amber-200 dark:border-amber-800/60 bg-amber-50/50 dark:bg-amber-950/20 flex items-start gap-2">
+        <svg lucideDollarSign size="14" class="text-amber-600 dark:text-amber-400 shrink-0 mt-0.5"></svg>
+        <div class="min-w-0">
+          <span class="font-bold text-amber-900 dark:text-amber-200 block">
+            3. Precios Independientes
+          </span>
+          <span class="text-[11px] text-amber-800/90 dark:text-amber-300/90 leading-snug block mt-0.5">
+            No se envían precios previos para estimar valores reales de mercado en <strong>Bolivia (Bs.)</strong> sin sesgos.
+          </span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Cabecera de Prompt y Herramientas IA -->
+    <section class="flex flex-col gap-2">
+      <div class="flex items-center justify-between gap-2 flex-wrap">
+        <div class="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-indigo-700 dark:text-indigo-300">
+          <svg lucideSparkles size="13" class="shrink-0"></svg>
+          <span>Prompt Research IA · Listo para Copiar y Pegar</span>
         </div>
 
-        <div class="p-3 rounded-xl border border-indigo-200 dark:border-indigo-800/70 bg-indigo-50/35 dark:bg-indigo-950/20 flex flex-col gap-2.5">
-          <!-- Ajustes rápidos opcionales antes de copiar -->
-          <div class="grid grid-cols-1 sm:grid-cols-[1fr_auto] gap-2 items-end">
-            <div>
-              <label for="pm_research_extra_notes" class="block text-[11px] font-semibold text-gray-700 dark:text-gray-300 mb-1">
-                Contexto o pista adicional <span class="font-normal text-gray-400">(Opcional — ej. costo aprox., presentación o variante)</span>
-              </label>
-              <input
-                id="pm_research_extra_notes"
-                type="text"
-                pInputText
-                [ngModel]="extraNotes()"
-                (ngModelChange)="extraNotes.set($event)"
-                placeholder="Ej: Costo mayorista aprox. 45 Bs, versión 220V con caja negra"
-                class="w-full text-xs" />
-            </div>
+        <div class="flex items-center gap-1.5 flex-wrap">
+          <span class="text-[11px] text-gray-500 dark:text-gray-400 font-medium">Abrir en:</span>
+          @for (tool of aiTools; track tool.id) {
+            <a
+              [href]="tool.url"
+              target="_blank"
+              rel="noopener noreferrer"
+              [pTooltip]="tool.tooltip"
+              tooltipPosition="top"
+              class="inline-flex items-center gap-1 px-2 py-1 rounded-md border border-indigo-200 dark:border-indigo-800 bg-indigo-50 dark:bg-indigo-950/50 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 text-indigo-700 dark:text-indigo-300 text-[11px] font-semibold transition-colors">
+              <svg lucideExternalLink size="11"></svg>
+              <span>{{ tool.label }}</span>
+            </a>
+          }
+        </div>
+      </div>
 
-            <div class="flex items-center gap-1.5">
+      <div class="p-3 rounded-xl border border-indigo-200 dark:border-indigo-800/70 bg-indigo-50/35 dark:bg-indigo-950/20 flex flex-col gap-2.5">
+        <!-- Ajustes rápidos opcionales antes de copiar -->
+        <div class="grid grid-cols-1 sm:grid-cols-[auto_7.5rem_1fr] gap-2 items-end">
+          <div>
+            <span class="block text-[11px] font-semibold text-gray-700 dark:text-gray-300 mb-1">
+              Estrategia de Precio
+            </span>
+            <div class="inline-flex p-0.5 rounded-lg bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700">
               <button
                 type="button"
-                (click)="togglePhotoAnalysis()"
-                class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-[11px] font-semibold transition-colors cursor-pointer whitespace-nowrap"
-                [class]="includePhotoAnalysis()
-                  ? 'border-indigo-300 dark:border-indigo-700 bg-white dark:bg-gray-900 text-indigo-700 dark:text-indigo-300'
-                  : 'border-gray-200 dark:border-gray-700 bg-gray-100 dark:bg-gray-800 text-gray-500 dark:text-gray-400'"
-                pTooltip="Incluye instrucciones OCR para analizar fotos del producto, caja y etiqueta"
+                (click)="selectPricingMode('opportunity')"
+                class="px-2 py-1 rounded-md text-[11px] font-semibold transition-colors cursor-pointer whitespace-nowrap"
+                [class]="pricingMode() === 'opportunity'
+                  ? 'bg-indigo-600 text-white shadow-2xs'
+                  : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-100'"
+                pTooltip="Rotación rápida (<90 días) para saldos y Facebook Marketplace Bolivia"
                 tooltipPosition="top">
-                <svg lucideCamera size="13"></svg>
-                <span>{{ includePhotoAnalysis() ? 'Con análisis de fotos/etiqueta' : 'Sin análisis de fotos' }}</span>
+                Oportunidad / Saldo
               </button>
-
               <button
                 type="button"
-                (click)="copyPrompt()"
-                class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[11px] font-bold transition-colors cursor-pointer shadow-2xs shrink-0"
-                [class]="copied()
-                  ? 'bg-emerald-600 hover:bg-emerald-700 text-white'
-                  : 'bg-indigo-600 hover:bg-indigo-700 text-white'">
-                @if (copied()) {
-                  <svg lucideCheck size="13"></svg>
-                  <span>¡Prompt Copiado!</span>
-                } @else {
-                  <svg lucideCopy size="13"></svg>
-                  <span>Copiar Prompt</span>
-                }
+                (click)="selectPricingMode('retail')"
+                class="px-2 py-1 rounded-md text-[11px] font-semibold transition-colors cursor-pointer whitespace-nowrap"
+                [class]="pricingMode() === 'retail'
+                  ? 'bg-indigo-600 text-white shadow-2xs'
+                  : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-100'"
+                pTooltip="Margen estándar de tienda comercial en Bolivia"
+                tooltipPosition="top">
+                Retail Tienda
               </button>
             </div>
           </div>
 
-          <!-- Badges resumen de lo que solicita el prompt -->
-          <div class="flex flex-wrap items-center gap-1.5 text-[10px]">
-            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white dark:bg-gray-900 border border-indigo-200 dark:border-indigo-800 text-indigo-700 dark:text-indigo-300 font-semibold">
-              <svg lucideCircleCheck size="11"></svg>
-              {{ categoryLabels().length }} categorías del catálogo
-            </span>
-            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white dark:bg-gray-900 border border-indigo-200 dark:border-indigo-800 text-indigo-700 dark:text-indigo-300 font-semibold">
-              <svg lucideCircleCheck size="11"></svg>
-              Descripción ≤ 1000 caracteres
-            </span>
-            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white dark:bg-gray-900 border border-indigo-200 dark:border-indigo-800 text-indigo-700 dark:text-indigo-300 font-semibold">
-              <svg lucideCircleCheck size="11"></svg>
-              Markdown listo con negrillas
-            </span>
-            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white dark:bg-gray-900 border border-indigo-200 dark:border-indigo-800 text-indigo-700 dark:text-indigo-300 font-semibold">
-              <svg lucideCircleCheck size="11"></svg>
-              Oficial / Publicado / Mínimo (Bs.)
-            </span>
+          <div>
+            <label for="pm_research_exchange_rate" class="block text-[11px] font-semibold text-gray-700 dark:text-gray-300 mb-1">
+              Dólar ref. (Bs.)
+            </label>
+            <input
+              id="pm_research_exchange_rate"
+              type="text"
+              pInputText
+              [ngModel]="exchangeRateBs()"
+              (ngModelChange)="exchangeRateBs.set($event)"
+              placeholder="Auto"
+              class="w-full text-xs font-mono" />
           </div>
 
-          <!-- Caja del Prompt -->
-          <div class="relative rounded-lg border border-indigo-200/90 dark:border-indigo-800/80 bg-white dark:bg-gray-900 p-3">
-            <pre class="m-0 whitespace-pre-wrap font-mono text-[11px] leading-relaxed text-gray-800 dark:text-gray-200 select-all">{{ generatedPrompt() }}</pre>
+          <div>
+            <label for="pm_research_extra_notes" class="block text-[11px] font-semibold text-gray-700 dark:text-gray-300 mb-1">
+              Contexto o pista adicional <span class="font-normal text-gray-400">(Opcional)</span>
+            </label>
+            <input
+              id="pm_research_extra_notes"
+              type="text"
+              pInputText
+              [ngModel]="extraNotes()"
+              (ngModelChange)="extraNotes.set($event)"
+              placeholder="Ej: Costo aprox. 45 Bs, versión 220V"
+              class="w-full text-xs" />
           </div>
         </div>
-      </section>
-    }
+
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <button
+            type="button"
+            (click)="togglePhotoAnalysis()"
+            class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-[11px] font-semibold transition-colors cursor-pointer whitespace-nowrap"
+            [class]="includePhotoAnalysis()
+              ? 'border-indigo-300 dark:border-indigo-700 bg-white dark:bg-gray-900 text-indigo-700 dark:text-indigo-300'
+              : 'border-gray-200 dark:border-gray-700 bg-gray-100 dark:bg-gray-800 text-gray-500 dark:text-gray-400'"
+            pTooltip="Incluye instrucciones OCR para analizar fotos del producto, caja y etiqueta"
+            tooltipPosition="top">
+            <svg lucideCamera size="13"></svg>
+            <span>{{ includePhotoAnalysis() ? 'Con análisis de fotos/etiqueta' : 'Sin análisis de fotos' }}</span>
+          </button>
+
+          <button
+            type="button"
+            (click)="copyPrompt()"
+            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[11px] font-bold transition-colors cursor-pointer shadow-2xs shrink-0"
+            [class]="copied()
+              ? 'bg-emerald-600 hover:bg-emerald-700 text-white'
+              : 'bg-indigo-600 hover:bg-indigo-700 text-white'">
+            @if (copied()) {
+              <svg lucideCheck size="13"></svg>
+              <span>¡Prompt Copiado!</span>
+            } @else {
+              <svg lucideCopy size="13"></svg>
+              <span>Copiar Prompt</span>
+            }
+          </button>
+        </div>
+
+        <!-- Badges resumen de lo que solicita el prompt -->
+        <div class="flex flex-wrap items-center gap-1.5 text-[10px]">
+          <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white dark:bg-gray-900 border border-indigo-200 dark:border-indigo-800 text-indigo-700 dark:text-indigo-300 font-semibold">
+            <svg lucideCircleCheck size="11"></svg>
+            Benchmark AliExpress + Amazon USD + Bolivia
+          </span>
+          <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white dark:bg-gray-900 border border-indigo-200 dark:border-indigo-800 text-indigo-700 dark:text-indigo-300 font-semibold">
+            <svg lucideCircleCheck size="11"></svg>
+            {{ categoryLabels().length }} categorías del catálogo
+          </span>
+          <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white dark:bg-gray-900 border border-indigo-200 dark:border-indigo-800 text-indigo-700 dark:text-indigo-300 font-semibold">
+            <svg lucideCircleCheck size="11"></svg>
+            Descripción ≤ 1000 caracteres
+          </span>
+          <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white dark:bg-gray-900 border border-indigo-200 dark:border-indigo-800 text-indigo-700 dark:text-indigo-300 font-semibold">
+            <svg lucideCircleCheck size="11"></svg>
+            Markdown listo con negrillas
+          </span>
+        </div>
+
+        <!-- Caja del Prompt -->
+        <div class="relative rounded-lg border border-indigo-200/90 dark:border-indigo-800/80 bg-white dark:bg-gray-900 p-3">
+          <pre class="m-0 whitespace-pre-wrap font-mono text-[11px] leading-relaxed text-gray-800 dark:text-gray-200 select-all">{{ generatedPrompt() }}</pre>
+        </div>
+      </div>
+    </section>
 
   </div>
 
