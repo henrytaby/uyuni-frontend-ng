@@ -40,13 +40,17 @@ describe('SaleFilterDrawerComponent', () => {
     component.draftChannel.set('MARKETPLACE');
     component.draftPaymentStatus.set('PENDING');
     component.draftDeliveryStatus.set('SHIPPED');
+    component.draftBatchId.set('b-1');
+    component.draftCostingMethod.set('SPECIFIC_ITEM');
 
     component.applyFilters();
 
     expect(emitSpy).toHaveBeenCalledWith({
       selectedChannel: 'MARKETPLACE',
       selectedPaymentStatus: 'PENDING',
-      selectedDeliveryStatus: 'SHIPPED'
+      selectedDeliveryStatus: 'SHIPPED',
+      selectedBatchId: 'b-1',
+      selectedCostingMethod: 'SPECIFIC_ITEM'
     });
     expect(component.visible()).toBe(false);
   });

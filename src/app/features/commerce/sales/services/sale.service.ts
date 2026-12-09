@@ -44,6 +44,8 @@ export class SaleService {
     if (params.channel) httpParams = httpParams.set('channel', params.channel);
     if (params.payment_status) httpParams = httpParams.set('payment_status', params.payment_status);
     if (params.delivery_status) httpParams = httpParams.set('delivery_status', params.delivery_status);
+    if (params.batch_id) httpParams = httpParams.set('batch_id', params.batch_id);
+    if (params.costing_method) httpParams = httpParams.set('costing_method', params.costing_method);
 
     return httpParams;
   }
@@ -66,6 +68,8 @@ export class SaleService {
     if (params.channel) httpParams = httpParams.set('channel', params.channel);
     if (params.payment_status) httpParams = httpParams.set('payment_status', params.payment_status);
     if (params.delivery_status) httpParams = httpParams.set('delivery_status', params.delivery_status);
+    if (params.batch_id) httpParams = httpParams.set('batch_id', params.batch_id);
+    if (params.costing_method) httpParams = httpParams.set('costing_method', params.costing_method);
 
     this.logger.debug('Fetching sales count', { params }, 'SaleService');
     return this.http.get<{ total: number }>(`${this.baseUrl}/count`, { params: httpParams }).pipe(
@@ -149,7 +153,8 @@ export class SaleService {
         commerce_payment_methods: {},
         commerce_delivery_modalities: {},
         commerce_delivery_paid_by: {},
-        commerce_delivery_statuses: {}
+        commerce_delivery_statuses: {},
+        commerce_batches: {}
       })
       .pipe(
         map(res => ({
@@ -158,7 +163,8 @@ export class SaleService {
           paymentMethods: res['commerce_payment_methods'] || [],
           deliveryModalities: res['commerce_delivery_modalities'] || [],
           deliveryPaidBy: res['commerce_delivery_paid_by'] || [],
-          deliveryStatuses: res['commerce_delivery_statuses'] || []
+          deliveryStatuses: res['commerce_delivery_statuses'] || [],
+          batches: res['commerce_batches'] || []
         })),
         catchError(err => {
           this.logger.error('Error fetching bulk catalogs for sales', err, 'SaleService');
@@ -168,7 +174,8 @@ export class SaleService {
             paymentMethods: [],
             deliveryModalities: [],
             deliveryPaidBy: [],
-            deliveryStatuses: []
+            deliveryStatuses: [],
+            batches: []
           });
         })
       );

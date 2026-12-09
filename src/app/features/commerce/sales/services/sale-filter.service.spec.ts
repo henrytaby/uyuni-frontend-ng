@@ -32,7 +32,9 @@ describe('SaleFilterService', () => {
     const filterState: SaleFilterState = {
       selectedChannel: null,
       selectedPaymentStatus: null,
-      selectedDeliveryStatus: null
+      selectedDeliveryStatus: null,
+      selectedBatchId: null,
+      selectedCostingMethod: null
     };
 
     const params = service.buildParams(filterState, '', 0, 15, 'sale_date', -1);
@@ -45,7 +47,9 @@ describe('SaleFilterService', () => {
       sort_order: 'desc',
       channel: undefined,
       payment_status: undefined,
-      delivery_status: undefined
+      delivery_status: undefined,
+      batch_id: undefined,
+      costing_method: undefined
     });
   });
 
@@ -53,7 +57,9 @@ describe('SaleFilterService', () => {
     const filterState: SaleFilterState = {
       selectedChannel: 'TikTok Live',
       selectedPaymentStatus: 'COLLECTED',
-      selectedDeliveryStatus: 'DELIVERED'
+      selectedDeliveryStatus: 'DELIVERED',
+      selectedBatchId: 'batch-1',
+      selectedCostingMethod: 'SPECIFIC_ITEM'
     };
 
     const params = service.buildParams(filterState, 'VTA-2026', 15, 15, 'total_collected', 1);
@@ -66,7 +72,9 @@ describe('SaleFilterService', () => {
       sort_order: 'asc',
       channel: 'TikTok Live',
       payment_status: 'COLLECTED',
-      delivery_status: 'DELIVERED'
+      delivery_status: 'DELIVERED',
+      batch_id: 'batch-1',
+      costing_method: 'SPECIFIC_ITEM'
     });
   });
 });

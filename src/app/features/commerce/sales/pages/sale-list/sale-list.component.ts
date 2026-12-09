@@ -23,6 +23,7 @@ import { debounceTime, distinctUntilChanged } from 'rxjs/operators';
 import {
   LucideLayoutGrid,
   LucideListFilter,
+  LucidePackage,
   LucidePhone,
   LucideShoppingCart,
   LucideTable2,
@@ -36,7 +37,14 @@ import { DataSkeletonComponent } from '@shared/components/ui/data-skeleton/data-
 
 import { SaleDrawerComponent } from '../../components/sale-drawer/sale-drawer.component';
 import { SaleFilterDrawerComponent } from '../../components/sale-filter-drawer/sale-filter-drawer.component';
-import { Sale } from '../../models/sale.model';
+import {
+  getCostingMethodBadgeClass,
+  getCostingMethodShortLabel,
+  getSaleTotalUnits,
+  getSaleUniqueBatches,
+  Sale,
+  SaleBatchSummary
+} from '../../models/sale.model';
 import { SaleService } from '../../services/sale.service';
 import { SaleFilterService, SaleFilterState } from '../../services/sale-filter.service';
 
@@ -58,6 +66,7 @@ import { SaleFilterService, SaleFilterState } from '../../services/sale-filter.s
     LucideTable2,
     LucideLayoutGrid,
     LucideListFilter,
+    LucidePackage,
     LucideX,
     LucidePhone,
     DataSkeletonComponent,
@@ -103,11 +112,17 @@ export class SaleListComponent implements OnInit {
   readonly deliveryModalities = signal<CatalogItem[]>([]);
   readonly deliveryPaidBy = signal<CatalogItem[]>([]);
   readonly deliveryStatuses = signal<CatalogItem[]>([]);
+  readonly batches = signal<CatalogItem[]>([]);
+
+  // Row expansion state
+  readonly expandedRowKeys = signal<Record<string, boolean>>({});
 
   // Filters State
   readonly selectedChannel = signal<string | null>(null);
   readonly selectedPaymentStatus = signal<string | null>(null);
   readonly selectedDeliveryStatus = signal<string | null>(null);
+  readonly selectedBatchId = signal<string | null>(null);
+  readonly selectedCostingMethod = signal<string | null>(null);
   readonly filterDrawerVisible = signal<boolean>(false);
 
   readonly activeFilterCount = computed<number>(() => {
@@ -115,13 +130,17 @@ export class SaleListComponent implements OnInit {
     if (this.selectedChannel()) count++;
     if (this.selectedPaymentStatus()) count++;
     if (this.selectedDeliveryStatus()) count++;
+    if (this.selectedBatchId()) count++;
+    if (this.selectedCostingMethod()) count++;
     return count;
   });
 
   readonly currentFilterState = computed<SaleFilterState>(() => ({
     selectedChannel: this.selectedChannel(),
     selectedPaymentStatus: this.selectedPaymentStatus(),
-    selectedDeliveryStatus: this.selectedDeliveryStatus()
+    selectedDeliveryStatus: this.selectedDeliveryStatus(),
+    selectedBatchId: this.selectedBatchId(),
+    selectedCostingMethod: this.selectedCostingMethod()
   }));
 
   // Drawer
@@ -185,6 +204,8 @@ export class SaleListComponent implements OnInit {
     this.selectedChannel.set(state.selectedChannel);
     this.selectedPaymentStatus.set(state.selectedPaymentStatus);
     this.selectedDeliveryStatus.set(state.selectedDeliveryStatus);
+    this.selectedBatchId.set(state.selectedBatchId);
+    this.selectedCostingMethod.set(state.selectedCostingMethod);
     this.first.set(0);
     this.fetchData(this.searchValue());
   }
@@ -193,6 +214,8 @@ export class SaleListComponent implements OnInit {
     this.selectedChannel.set(null);
     this.selectedPaymentStatus.set(null);
     this.selectedDeliveryStatus.set(null);
+    this.selectedBatchId.set(null);
+    this.selectedCostingMethod.set(null);
     this.first.set(0);
     this.fetchData(this.searchValue());
   }
@@ -215,11 +238,25 @@ export class SaleListComponent implements OnInit {
     this.fetchData(this.searchValue());
   }
 
+  clearBatchFilter(): void {
+    this.selectedBatchId.set(null);
+    this.first.set(0);
+    this.fetchData(this.searchValue());
+  }
+
+  clearCostingMethodFilter(): void {
+    this.selectedCostingMethod.set(null);
+    this.first.set(0);
+    this.fetchData(this.searchValue());
+  }
+
   clearAllFilters(): void {
     this.searchValue.set('');
     this.selectedChannel.set(null);
     this.selectedPaymentStatus.set(null);
     this.selectedDeliveryStatus.set(null);
+    this.selectedBatchId.set(null);
+    this.selectedCostingMethod.set(null);
     this.first.set(0);
     this.fetchData('');
   }
@@ -239,6 +276,7 @@ export class SaleListComponent implements OnInit {
         this.deliveryModalities.set(catalogs.deliveryModalities);
         this.deliveryPaidBy.set(catalogs.deliveryPaidBy);
         this.deliveryStatuses.set(catalogs.deliveryStatuses);
+        this.batches.set(catalogs.batches);
       },
       error: err => {
         this.logger.error('Error loading sale catalogs', err, 'SaleListComponent');
@@ -269,7 +307,9 @@ export class SaleListComponent implements OnInit {
     const filterState: SaleFilterState = {
       selectedChannel: this.selectedChannel(),
       selectedPaymentStatus: this.selectedPaymentStatus(),
-      selectedDeliveryStatus: this.selectedDeliveryStatus()
+      selectedDeliveryStatus: this.selectedDeliveryStatus(),
+      selectedBatchId: this.selectedBatchId(),
+      selectedCostingMethod: this.selectedCostingMethod()
     };
 
     const params = this.filterService.buildParams(
@@ -285,6 +325,7 @@ export class SaleListComponent implements OnInit {
       next: result => {
         this.salesList.set(result.data);
         this.totalRecords.set(result.total);
+        this.expandedRowKeys.set({});
         this.isLoading.set(false);
       },
       error: err => {
@@ -316,6 +357,61 @@ export class SaleListComponent implements OnInit {
   onSaleDeleted(id: string): void {
     this.logger.info('Sale deleted successfully', { id }, 'SaleListComponent');
     this.fetchData(this.searchValue());
+  }
+
+  toggleRowExpansion(saleId: string): void {
+    this.expandedRowKeys.update(current => {
+      const next = { ...current };
+      if (next[saleId]) {
+        delete next[saleId];
+      } else {
+        next[saleId] = true;
+      }
+      return next;
+    });
+  }
+
+  isRowExpanded(saleId: string): boolean {
+    return this.expandedRowKeys()[saleId] === true;
+  }
+
+  getTotalUnits(sale: Sale): number {
+    return getSaleTotalUnits(sale);
+  }
+
+  getUniqueBatches(sale: Sale): SaleBatchSummary[] {
+    return getSaleUniqueBatches(sale);
+  }
+
+  getBatchMethodLabel(method?: string | null): string {
+    return getCostingMethodShortLabel(method);
+  }
+
+  getBatchMethodBadgeClass(method?: string | null): string {
+    return getCostingMethodBadgeClass(method);
+  }
+
+  getBatchTooltip(batch: SaleBatchSummary): string {
+    const namePart = batch.name || batch.code || 'Lote';
+    const methodPart = getCostingMethodShortLabel(batch.costingMethod);
+    return `${namePart} · ${methodPart}`;
+  }
+
+  getItemsTooltip(sale: Sale): string {
+    if (!sale.items?.length) return 'Sin productos registrados';
+    return sale.items
+      .map(item => {
+        const batch = item.batch_code || item.batch_name;
+        const batchSuffix = batch ? ` [${batch}]` : '';
+        return `${item.quantity}× ${item.product_name}${batchSuffix}`;
+      })
+      .join('\n');
+  }
+
+  getBatchFilterLabel(batchId: string | null): string {
+    if (!batchId) return '';
+    const found = this.batches().find(b => String(b.value) === String(batchId));
+    return found ? found.label : batchId;
   }
 
   getChannelLabel(channel: string | null): string {

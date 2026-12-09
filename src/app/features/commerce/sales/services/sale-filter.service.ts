@@ -8,6 +8,8 @@ export interface SaleFilterState {
   selectedChannel: string | null;
   selectedPaymentStatus: string | null;
   selectedDeliveryStatus: string | null;
+  selectedBatchId: string | null;
+  selectedCostingMethod: string | null;
 }
 
 @Injectable({
@@ -41,7 +43,9 @@ export class SaleFilterService {
       sort_order: sortField ? (sortOrder === 1 ? 'asc' : 'desc') : undefined,
       channel: filterState.selectedChannel || undefined,
       payment_status: filterState.selectedPaymentStatus || undefined,
-      delivery_status: filterState.selectedDeliveryStatus || undefined
+      delivery_status: filterState.selectedDeliveryStatus || undefined,
+      batch_id: filterState.selectedBatchId || undefined,
+      costing_method: filterState.selectedCostingMethod || undefined
     };
   }
 }

@@ -8,6 +8,10 @@ export interface SaleItem {
   code?: string | null;
   product_name: string;
   variant_name?: string | null;
+  batch_id?: string | null;
+  batch_code?: string | null;
+  batch_name?: string | null;
+  batch_costing_method?: string | null;
   quantity: number;
   unit_price: number;
   unit_cost: number;
@@ -27,6 +31,10 @@ export interface LocalSaleItemRow {
   code?: string | null;
   product_name: string;
   variant_name?: string | null;
+  batch_id?: string | null;
+  batch_code?: string | null;
+  batch_name?: string | null;
+  batch_costing_method?: string | null;
   quantity: number;
   unit_price: number;
   minimum_price: number;
@@ -73,6 +81,8 @@ export interface SaleParams {
   channel?: string;
   payment_status?: string;
   delivery_status?: string;
+  batch_id?: string;
+  costing_method?: string;
 }
 
 export interface SaleCreatePayload {
@@ -129,6 +139,78 @@ export interface SaleCatalogs {
   deliveryModalities: CatalogItem[];
   deliveryPaidBy: CatalogItem[];
   deliveryStatuses: CatalogItem[];
+  batches: CatalogItem[];
+}
+
+export interface SaleBatchSummary {
+  key: string;
+  id: string | null;
+  code: string | null;
+  name: string | null;
+  costingMethod: string | null;
+  label: string;
+}
+
+export const SALE_COSTING_METHOD_OPTIONS: CatalogItem[] = [
+  { value: 'WEIGHTED_RETAIL', label: 'Caja Sorpresa / Normal (Amazon)' },
+  { value: 'SPECIFIC_ITEM', label: 'Bazar / Reventa (Costeo por Ítem)' },
+  { value: 'FLAT_AVERAGE', label: 'Lote Mayorista (Promedio Plano)' }
+];
+
+export function getSaleTotalUnits(sale: Pick<Sale, 'items'>): number {
+  if (!sale.items?.length) return 0;
+  return sale.items.reduce((sum, item) => sum + (item.quantity || 0), 0);
+}
+
+export function getSaleUniqueBatches(sale: Pick<Sale, 'items'>): SaleBatchSummary[] {
+  if (!sale.items?.length) return [];
+  const seen = new Map<string, SaleBatchSummary>();
+  for (const item of sale.items) {
+    const id = item.batch_id ?? null;
+    const code = item.batch_code ?? null;
+    const name = item.batch_name ?? null;
+    if (!id && !code && !name) continue;
+    const key = id || code || name || '';
+    if (!seen.has(key)) {
+      seen.set(key, {
+        key,
+        id,
+        code,
+        name,
+        costingMethod: item.batch_costing_method ?? null,
+        label: code || name || 'Lote'
+      });
+    }
+  }
+  return Array.from(seen.values());
+}
+
+export function getCostingMethodShortLabel(method?: string | null): string {
+  switch ((method ?? '').trim().toUpperCase()) {
+    case 'WEIGHTED_RETAIL':
+      return 'Caja Normal';
+    case 'SPECIFIC_ITEM':
+      return 'Bazar / Reventa';
+    case 'FLAT_AVERAGE':
+      return 'Lote Mayorista';
+    case 'ON_DEMAND':
+      return 'Bajo Pedido';
+    default:
+      return method?.trim() || 'Sin Lote';
+  }
+}
+
+export function getCostingMethodBadgeClass(method?: string | null): string {
+  switch ((method ?? '').trim().toUpperCase()) {
+    case 'SPECIFIC_ITEM':
+      return 'bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 border-amber-200 dark:border-amber-800';
+    case 'FLAT_AVERAGE':
+      return 'bg-indigo-50 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-300 border-indigo-200 dark:border-indigo-800';
+    case 'WEIGHTED_RETAIL':
+      return 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800';
+    default:
+      return 'bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300 border-gray-200 dark:border-gray-700';
+  }
 }
 
 export interface AvailableProductForSale {

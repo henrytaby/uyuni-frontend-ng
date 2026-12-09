@@ -15,7 +15,9 @@ import { Button } from 'primeng/button';
 import { Drawer } from 'primeng/drawer';
 import { Select } from 'primeng/select';
 import {
+  LucideBoxes,
   LucideCreditCard,
+  LucideLayers,
   LucideSlidersHorizontal,
   LucideSparkles,
   LucideStore,
@@ -25,6 +27,7 @@ import {
 
 import { CatalogItem } from '@core/models/catalog.model';
 
+import { SALE_COSTING_METHOD_OPTIONS } from '../../models/sale.model';
 import { SaleFilterState } from '../../services/sale-filter.service';
 
 @Component({
@@ -40,6 +43,8 @@ import { SaleFilterState } from '../../services/sale-filter.service';
     LucideStore,
     LucideCreditCard,
     LucideTruck,
+    LucideBoxes,
+    LucideLayers,
     LucideSparkles,
     LucideX
   ],
@@ -55,11 +60,16 @@ export class SaleFilterDrawerComponent {
   readonly salesChannels = input<CatalogItem[]>([]);
   readonly paymentStatuses = input<CatalogItem[]>([]);
   readonly deliveryStatuses = input<CatalogItem[]>([]);
+  readonly batches = input<CatalogItem[]>([]);
   readonly filterState = input<SaleFilterState>({
     selectedChannel: null,
     selectedPaymentStatus: null,
-    selectedDeliveryStatus: null
+    selectedDeliveryStatus: null,
+    selectedBatchId: null,
+    selectedCostingMethod: null
   });
+
+  readonly costingMethodOptions: CatalogItem[] = SALE_COSTING_METHOD_OPTIONS;
 
   // Outputs
   readonly filterApplied = output<SaleFilterState>();
@@ -69,12 +79,16 @@ export class SaleFilterDrawerComponent {
   readonly draftChannel = signal<string | null>(null);
   readonly draftPaymentStatus = signal<string | null>(null);
   readonly draftDeliveryStatus = signal<string | null>(null);
+  readonly draftBatchId = signal<string | null>(null);
+  readonly draftCostingMethod = signal<string | null>(null);
 
   readonly activeDraftCount = computed<number>(() => {
     let count = 0;
     if (this.draftChannel()) count++;
     if (this.draftPaymentStatus()) count++;
     if (this.draftDeliveryStatus()) count++;
+    if (this.draftBatchId()) count++;
+    if (this.draftCostingMethod()) count++;
     return count;
   });
 
@@ -86,6 +100,8 @@ export class SaleFilterDrawerComponent {
         this.draftChannel.set(current.selectedChannel ?? null);
         this.draftPaymentStatus.set(current.selectedPaymentStatus ?? null);
         this.draftDeliveryStatus.set(current.selectedDeliveryStatus ?? null);
+        this.draftBatchId.set(current.selectedBatchId ?? null);
+        this.draftCostingMethod.set(current.selectedCostingMethod ?? null);
       }
     });
   }
@@ -94,13 +110,17 @@ export class SaleFilterDrawerComponent {
     this.draftChannel.set(null);
     this.draftPaymentStatus.set(null);
     this.draftDeliveryStatus.set(null);
+    this.draftBatchId.set(null);
+    this.draftCostingMethod.set(null);
   }
 
   applyFilters(): void {
     this.filterApplied.emit({
       selectedChannel: this.draftChannel(),
       selectedPaymentStatus: this.draftPaymentStatus(),
-      selectedDeliveryStatus: this.draftDeliveryStatus()
+      selectedDeliveryStatus: this.draftDeliveryStatus(),
+      selectedBatchId: this.draftBatchId(),
+      selectedCostingMethod: this.draftCostingMethod()
     });
     this.visible.set(false);
   }

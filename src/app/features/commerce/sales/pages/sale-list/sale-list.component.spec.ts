@@ -67,7 +67,8 @@ describe('SaleListComponent', () => {
           paymentMethods: [{ value: 'QR', label: 'Pago QR' }],
           deliveryModalities: [{ value: 'FREE_MEETING_POINT', label: 'Punto de Encuentro' }],
           deliveryPaidBy: [{ value: 'FREE', label: 'Gratis' }],
-          deliveryStatuses: [{ value: 'DELIVERED', label: 'Entregado' }]
+          deliveryStatuses: [{ value: 'DELIVERED', label: 'Entregado' }],
+          batches: [{ value: 'b-1', label: 'Bazar Reventa (BAZ-01)' }]
         })
       ),
       loadSalePage: jest.fn().mockReturnValue(
@@ -130,20 +131,33 @@ describe('SaleListComponent', () => {
     component.onFilterApplied({
       selectedChannel: 'MARKETPLACE',
       selectedPaymentStatus: 'COLLECTED',
-      selectedDeliveryStatus: null
+      selectedDeliveryStatus: null,
+      selectedBatchId: 'b-1',
+      selectedCostingMethod: 'SPECIFIC_ITEM'
     });
 
     expect(component.selectedChannel()).toBe('MARKETPLACE');
     expect(component.selectedPaymentStatus()).toBe('COLLECTED');
-    expect(component.activeFilterCount()).toBe(2);
+    expect(component.selectedBatchId()).toBe('b-1');
+    expect(component.selectedCostingMethod()).toBe('SPECIFIC_ITEM');
+    expect(component.activeFilterCount()).toBe(4);
 
     component.clearChannelFilter();
     expect(component.selectedChannel()).toBeNull();
-    expect(component.activeFilterCount()).toBe(1);
+    expect(component.activeFilterCount()).toBe(3);
+
+    component.clearBatchFilter();
+    expect(component.selectedBatchId()).toBeNull();
+    expect(component.activeFilterCount()).toBe(2);
 
     component.clearAllFilters();
     expect(component.activeFilterCount()).toBe(0);
     expect(component.searchValue()).toBe('');
+
+    component.toggleRowExpansion(sampleSales[0].id);
+    expect(component.isRowExpanded(sampleSales[0].id)).toBe(true);
+    component.toggleRowExpansion(sampleSales[0].id);
+    expect(component.isRowExpanded(sampleSales[0].id)).toBe(false);
   });
 
   it('should open drawer in create mode and edit mode', () => {

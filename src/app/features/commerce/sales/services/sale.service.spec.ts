@@ -197,7 +197,8 @@ describe('SaleService', () => {
         commerce_payment_methods: [{ value: 'QR', label: 'Pago QR' }],
         commerce_delivery_modalities: [{ value: 'FREE_MEETING_POINT', label: 'Punto de Encuentro' }],
         commerce_delivery_paid_by: [{ value: 'FREE', label: 'Sin Costo' }],
-        commerce_delivery_statuses: [{ value: 'DELIVERED', label: 'Entregado' }]
+        commerce_delivery_statuses: [{ value: 'DELIVERED', label: 'Entregado' }],
+        commerce_batches: [{ value: 'b-1', label: 'Caja Amazon (AMZ-01)' }]
       })
     );
 
@@ -208,6 +209,7 @@ describe('SaleService', () => {
       expect(catalogs.deliveryModalities.length).toBe(1);
       expect(catalogs.deliveryPaidBy.length).toBe(1);
       expect(catalogs.deliveryStatuses.length).toBe(1);
+      expect(catalogs.batches.length).toBe(1);
     });
 
     expect(mockCatalogService.getBulkCatalogs).toHaveBeenCalledWith({
@@ -216,7 +218,8 @@ describe('SaleService', () => {
       commerce_payment_methods: {},
       commerce_delivery_modalities: {},
       commerce_delivery_paid_by: {},
-      commerce_delivery_statuses: {}
+      commerce_delivery_statuses: {},
+      commerce_batches: {}
     });
   });
 

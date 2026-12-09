@@ -162,6 +162,82 @@
         class="w-full text-xs" />
     </div>
 
+    <!-- Filtro 4: Lote / Caja de Origen -->
+    <div
+      class="p-3 rounded-lg border transition-all duration-150 flex flex-col gap-1.5"
+      [class]="draftBatchId() ? 'border-emerald-300 dark:border-emerald-800 bg-emerald-50/20 dark:bg-emerald-950/20' : 'border-gray-200 dark:border-gray-800 bg-gray-50/40 dark:bg-gray-900/30'">
+
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-1.5">
+          <svg lucideBoxes size="13" class="text-gray-500 dark:text-gray-400"></svg>
+          <label for="filter_batch_id" class="font-semibold text-gray-800 dark:text-gray-200 text-xs cursor-pointer">
+            Lote / Caja de Origen
+          </label>
+        </div>
+        @if (draftBatchId()) {
+          <button
+            type="button"
+            class="text-[11px] text-gray-400 hover:text-red-600 dark:hover:text-red-400 flex items-center gap-0.5 cursor-pointer transition-colors"
+            (click)="draftBatchId.set(null)"
+            title="Quitar lote">
+            <svg lucideX size="11"></svg>
+            <span>Quitar</span>
+          </button>
+        }
+      </div>
+
+      <p-select
+        inputId="filter_batch_id"
+        [options]="batches()"
+        [ngModel]="draftBatchId()"
+        (ngModelChange)="draftBatchId.set($event)"
+        optionLabel="label"
+        optionValue="value"
+        placeholder="Todos los Lotes / Cajas"
+        [filter]="true"
+        filterBy="label"
+        [showClear]="true"
+        appendTo="body"
+        class="w-full text-xs" />
+    </div>
+
+    <!-- Filtro 5: Tipo de Lote / Costeo -->
+    <div
+      class="p-3 rounded-lg border transition-all duration-150 flex flex-col gap-1.5"
+      [class]="draftCostingMethod() ? 'border-emerald-300 dark:border-emerald-800 bg-emerald-50/20 dark:bg-emerald-950/20' : 'border-gray-200 dark:border-gray-800 bg-gray-50/40 dark:bg-gray-900/30'">
+
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-1.5">
+          <svg lucideLayers size="13" class="text-gray-500 dark:text-gray-400"></svg>
+          <label for="filter_costing_method" class="font-semibold text-gray-800 dark:text-gray-200 text-xs cursor-pointer">
+            Tipo de Lote / Costeo
+          </label>
+        </div>
+        @if (draftCostingMethod()) {
+          <button
+            type="button"
+            class="text-[11px] text-gray-400 hover:text-red-600 dark:hover:text-red-400 flex items-center gap-0.5 cursor-pointer transition-colors"
+            (click)="draftCostingMethod.set(null)"
+            title="Quitar tipo de lote">
+            <svg lucideX size="11"></svg>
+            <span>Quitar</span>
+          </button>
+        }
+      </div>
+
+      <p-select
+        inputId="filter_costing_method"
+        [options]="costingMethodOptions"
+        [ngModel]="draftCostingMethod()"
+        (ngModelChange)="draftCostingMethod.set($event)"
+        optionLabel="label"
+        optionValue="value"
+        placeholder="Todos los Tipos de Lote"
+        [showClear]="true"
+        appendTo="body"
+        class="w-full text-xs" />
+    </div>
+
   </div>
 
   <!-- Footer con Botones de Acción -->

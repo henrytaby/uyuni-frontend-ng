@@ -40,9 +40,9 @@
       </div>
 
       <!-- Buscador rápido -->
-      <p-iconfield iconPosition="left" class="w-full sm:w-64">
+      <p-iconfield iconPosition="left" class="w-full sm:w-72">
         <p-inputicon class="pi pi-search"></p-inputicon>
-        <input type="text" pInputText placeholder="Buscar N° venta, cliente, teléfono..." class="w-full text-xs"
+        <input type="text" pInputText placeholder="Buscar #venta, cliente, tel., producto o lote..." class="w-full text-xs"
           [value]="searchValue()" (input)="onSearch($event)" />
       </p-iconfield>
 
@@ -105,6 +105,30 @@
     </span>
     }
 
+    <!-- Chip Lote / Caja -->
+    @if (selectedBatchId()) {
+    <span
+      class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-indigo-50 dark:bg-indigo-950/40 border border-indigo-200 dark:border-indigo-800 text-indigo-700 dark:text-indigo-300 font-medium">
+      <span>Lote: {{ getBatchFilterLabel(selectedBatchId()) }}</span>
+      <button type="button" class="hover:text-red-500 cursor-pointer p-0.5" (click)="clearBatchFilter()"
+        pTooltip="Quitar lote">
+        <svg lucideX size="12"></svg>
+      </button>
+    </span>
+    }
+
+    <!-- Chip Tipo de Costeo / Lote -->
+    @if (selectedCostingMethod()) {
+    <span
+      class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-purple-50 dark:bg-purple-950/40 border border-purple-200 dark:border-purple-800 text-purple-700 dark:text-purple-300 font-medium">
+      <span>Tipo Lote: {{ getBatchMethodLabel(selectedCostingMethod()) }}</span>
+      <button type="button" class="hover:text-red-500 cursor-pointer p-0.5" (click)="clearCostingMethodFilter()"
+        pTooltip="Quitar tipo de lote">
+        <svg lucideX size="12"></svg>
+      </button>
+    </span>
+    }
+
     <!-- Botón Limpiar Todo -->
     <button type="button"
       class="text-xs text-gray-500 hover:text-red-600 dark:hover:text-red-400 font-semibold underline ml-auto cursor-pointer"
@@ -117,52 +141,58 @@
   <!-- VISTA 1: TABLA ADMINISTRATIVA DE ALTA DENSIDAD (ERP) -->
   @if (viewMode() === 'table') {
   @if (isLoading() && salesList().length === 0) {
-  <app-data-skeleton variant="table" [rows]="8" [columns]="8" />
+  <app-data-skeleton variant="table" [rows]="8" [columns]="10" />
   }
   <div [class.hidden]="isLoading() && salesList().length === 0">
-  <p-table [value]="salesList()" [lazy]="true" (onLazyLoad)="onLazyLoad($event)" [paginator]="true" [rows]="rows()"
-    [first]="first()" [totalRecords]="totalRecords()" [loading]="isLoading()" [showCurrentPageReport]="true"
-    sortField="sale_number" [sortOrder]="-1" [rowsPerPageOptions]="[15, 20, 30, 50]"
-    paginatorStyleClass="justify-content-end"
+  <p-table [value]="salesList()" dataKey="id" [expandedRowKeys]="expandedRowKeys()" [lazy]="true"
+    (onLazyLoad)="onLazyLoad($event)" [paginator]="true" [rows]="rows()" [first]="first()"
+    [totalRecords]="totalRecords()" [loading]="isLoading()" [showCurrentPageReport]="true" sortField="sale_number"
+    [sortOrder]="-1" [rowsPerPageOptions]="[15, 20, 30, 50]" paginatorStyleClass="justify-content-end"
     currentPageReportTemplate="Mostrando {first} a {last} de {totalRecords} ventas" class="text-sm dense-table">
 
     <ng-template pTemplate="header">
       <tr>
-        <th pSortableColumn="sale_number" style="width: 12.5rem">
+        <th style="width: 2.5rem" class="text-center" aria-label="Expandir detalle"></th>
+        <th pSortableColumn="sale_number" style="width: 11.5rem">
           <div class="flex items-center gap-1.5 whitespace-nowrap">
             <span>N° Venta / Fecha</span>
             <p-sortIcon field="sale_number"></p-sortIcon>
           </div>
         </th>
-        <th pSortableColumn="customer_name" style="min-width: 12rem">
+        <th pSortableColumn="customer_name" style="min-width: 11rem">
           <div class="flex items-center gap-1.5 whitespace-nowrap">
             <span>Cliente & Teléfono</span>
             <p-sortIcon field="customer_name"></p-sortIcon>
           </div>
         </th>
-        <th style="width: 8.5rem">
+        <th style="min-width: 14rem">
+          <div class="flex items-center gap-1.5 whitespace-nowrap">
+            <span>Productos / Lotes</span>
+          </div>
+        </th>
+        <th style="width: 8rem">
           <div class="flex items-center gap-1.5 whitespace-nowrap">
             <span>Canal</span>
           </div>
         </th>
-        <th pSortableColumn="total_collected" style="width: 9rem" class="text-right">
+        <th pSortableColumn="total_collected" style="width: 8.5rem" class="text-right">
           <div class="flex items-center justify-end gap-1.5 whitespace-nowrap">
             <span>Cobrado (BOB)</span>
             <p-sortIcon field="total_collected"></p-sortIcon>
           </div>
         </th>
-        <th pSortableColumn="net_profit" style="width: 9rem" class="text-right">
+        <th pSortableColumn="net_profit" style="width: 9.5rem" class="text-right">
           <div class="flex items-center justify-end gap-1.5 whitespace-nowrap">
-            <span>Ganancia Neta</span>
+            <span>Ganancia / Costo</span>
             <p-sortIcon field="net_profit"></p-sortIcon>
           </div>
         </th>
-        <th style="width: 9.5rem" class="text-center">
+        <th style="width: 9rem" class="text-center">
           <div class="flex items-center justify-center gap-1.5 whitespace-nowrap">
             <span>Pago</span>
           </div>
         </th>
-        <th style="width: 10.5rem" class="text-center">
+        <th style="width: 10rem" class="text-center">
           <div class="flex items-center justify-center gap-1.5 whitespace-nowrap">
             <span>Logística / Entrega</span>
           </div>
@@ -175,6 +205,16 @@
 
     <ng-template pTemplate="body" let-sale>
       <tr class="hover:bg-gray-50/80 dark:hover:bg-gray-800/50 transition-colors">
+        <!-- Expandir desglose de ítems -->
+        <td class="text-center">
+          @if (sale.items && sale.items.length > 0) {
+          <p-button [icon]="isRowExpanded(sale.id) ? 'pi pi-chevron-down' : 'pi pi-chevron-right'"
+            severity="secondary" variant="text" size="small"
+            [pTooltip]="isRowExpanded(sale.id) ? 'Ocultar productos' : 'Ver desglose de productos y lotes'"
+            tooltipPosition="right" (onClick)="toggleRowExpansion(sale.id)" />
+          }
+        </td>
+
         <!-- N° Venta y Fecha -->
         <td>
           <div class="flex flex-col">
@@ -190,7 +230,7 @@
         <!-- Cliente y Teléfono -->
         <td>
           <div class="flex flex-col">
-            <span class="font-semibold text-xs text-gray-900 dark:text-gray-100 truncate max-w-48">
+            <span class="font-semibold text-xs text-gray-900 dark:text-gray-100 truncate max-w-44">
               {{ sale.customer_name }}
             </span>
             <span class="text-[11px] text-gray-400 flex items-center gap-1">
@@ -198,6 +238,51 @@
               <span>{{ sale.customer_phone || 'Sin teléfono' }}</span>
             </span>
           </div>
+        </td>
+
+        <!-- Productos y Lotes de Origen -->
+        <td>
+          @if (sale.items && sale.items.length > 0) {
+          <div class="flex flex-col gap-1" [pTooltip]="getItemsTooltip(sale)" tooltipPosition="top">
+            <div class="flex items-center gap-1.5 min-w-0">
+              <span
+                class="inline-flex items-center gap-1 px-1.5 py-0.2 rounded bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300 font-mono text-[10px] font-semibold shrink-0">
+                <svg lucidePackage size="10" class="text-gray-500"></svg>
+                <span>{{ getTotalUnits(sale) }} u.</span>
+              </span>
+              <span class="text-xs text-gray-800 dark:text-gray-200 truncate max-w-40 font-medium">
+                {{ sale.items[0].product_name }}
+              </span>
+              @if (sale.items.length > 1) {
+              <span
+                class="text-[10px] font-semibold px-1.5 py-0.2 rounded-full bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300 border border-gray-200 dark:border-gray-700 shrink-0">
+                +{{ sale.items.length - 1 }}
+              </span>
+              }
+            </div>
+
+            @let batchesList = getUniqueBatches(sale);
+            @if (batchesList.length > 0) {
+            <div class="flex items-center flex-wrap gap-1">
+              @for (batch of batchesList.slice(0, 2); track batch.key) {
+              <span
+                class="inline-flex items-center gap-1 px-1.5 py-0.2 rounded border text-[10px] font-mono font-medium max-w-32 truncate"
+                [class]="getBatchMethodBadgeClass(batch.costingMethod)" [pTooltip]="getBatchTooltip(batch)">
+                {{ batch.label }}
+              </span>
+              }
+              @if (batchesList.length > 2) {
+              <span
+                class="text-[10px] font-mono px-1 py-0.2 rounded bg-gray-100 dark:bg-gray-800 text-gray-500 dark:text-gray-400">
+                +{{ batchesList.length - 2 }} lotes
+              </span>
+              }
+            </div>
+            }
+          </div>
+          } @else {
+          <span class="text-[11px] text-gray-400 italic">Sin ítems</span>
+          }
         </td>
 
         <!-- Canal -->
@@ -216,13 +301,20 @@
           <span class="text-[10px] text-gray-400 ml-1">{{ sale.currency }}</span>
         </td>
 
-        <!-- Ganancia Neta -->
+        <!-- Ganancia Neta y Costo Total -->
         <td class="text-right font-mono">
-          <span class="font-bold text-xs"
-            [ngClass]="sale.net_profit >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'">
-            {{ sale.net_profit >= 0 ? '+' : '' }}{{ sale.net_profit | number:'1.2-2' }}
-          </span>
-          <span class="text-[10px] text-gray-400 ml-1">{{ sale.currency }}</span>
+          <div class="flex flex-col items-end">
+            <div>
+              <span class="font-bold text-xs"
+                [ngClass]="sale.net_profit >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'">
+                {{ sale.net_profit >= 0 ? '+' : '' }}{{ sale.net_profit | number:'1.2-2' }}
+              </span>
+              <span class="text-[10px] text-gray-400 ml-1">{{ sale.currency }}</span>
+            </div>
+            <span class="text-[10px] text-gray-400 dark:text-gray-500">
+              Costo: {{ sale.total_cost | number:'1.2-2' }}
+            </span>
+          </div>
         </td>
 
         <!-- Pago -->
@@ -256,14 +348,111 @@
       </tr>
     </ng-template>
 
+    <!-- Fila Expandida: Desglose de Productos, Lotes y Costos -->
+    <ng-template pTemplate="expandedrow" let-sale>
+      <tr class="bg-gray-50/70 dark:bg-gray-800/30">
+        <td colspan="10" class="p-3">
+          <div class="rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 overflow-hidden">
+            <div
+              class="px-3 py-1.5 bg-gray-50 dark:bg-gray-800/70 border-b border-gray-200 dark:border-gray-700 flex items-center justify-between text-[11px]">
+              <span class="font-semibold text-gray-700 dark:text-gray-200 flex items-center gap-1.5">
+                <svg lucidePackage size="13" class="text-emerald-600 dark:text-emerald-400"></svg>
+                <span>Desglose de Productos · Venta #{{ sale.sale_number }}</span>
+              </span>
+              <span class="font-mono text-gray-500 dark:text-gray-400">
+                {{ sale.items?.length || 0 }} {{ (sale.items?.length || 0) === 1 ? 'ítem' : 'ítems' }} ·
+                {{ getTotalUnits(sale) }} {{ getTotalUnits(sale) === 1 ? 'unidad' : 'unidades' }} ·
+                Costo Total: <strong class="text-gray-800 dark:text-gray-200">{{ sale.total_cost | number:'1.2-2' }} {{
+                  sale.currency }}</strong>
+              </span>
+            </div>
+
+            <div class="overflow-x-auto">
+              <table class="w-full text-xs">
+                <thead>
+                  <tr class="border-b border-gray-100 dark:border-gray-800 text-[11px] text-gray-500 dark:text-gray-400">
+                    <th class="text-left py-1.5 px-3 font-medium">Producto</th>
+                    <th class="text-left py-1.5 px-3 font-medium">Lote / Origen</th>
+                    <th class="text-right py-1.5 px-3 font-medium">Cant.</th>
+                    <th class="text-right py-1.5 px-3 font-medium">P. Unit.</th>
+                    <th class="text-right py-1.5 px-3 font-medium">Costo Unit.</th>
+                    <th class="text-right py-1.5 px-3 font-medium">Subtotal</th>
+                    <th class="text-right py-1.5 px-3 font-medium">Margen Neto</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-gray-100 dark:divide-gray-800">
+                  @for (item of sale.items; track item.id) {
+                  <tr class="hover:bg-gray-50/50 dark:hover:bg-gray-800/30">
+                    <td class="py-1.5 px-3">
+                      <div class="flex flex-col">
+                        <span class="font-medium text-gray-900 dark:text-gray-100">
+                          @if (item.code) {
+                          <span class="font-mono text-[10px] text-gray-400 mr-1">[{{ item.code }}]</span>
+                          }
+                          {{ item.product_name }}
+                        </span>
+                        @if (item.variant_name) {
+                        <span class="text-[10px] text-gray-400">Var: {{ item.variant_name }}</span>
+                        }
+                      </div>
+                    </td>
+                    <td class="py-1.5 px-3">
+                      @if (item.batch_code || item.batch_name) {
+                      <div class="flex items-center gap-1.5 flex-wrap">
+                        <span
+                          class="inline-flex items-center px-1.5 py-0.2 rounded border text-[10px] font-mono font-semibold"
+                          [class]="getBatchMethodBadgeClass(item.batch_costing_method)">
+                          {{ item.batch_code || item.batch_name }}
+                        </span>
+                        @if (item.batch_name && item.batch_code && item.batch_name !== item.batch_code) {
+                        <span class="text-[11px] text-gray-600 dark:text-gray-300 truncate max-w-44">
+                          {{ item.batch_name }}
+                        </span>
+                        }
+                        @if (item.batch_costing_method) {
+                        <span class="text-[10px] text-gray-400">
+                          ({{ getBatchMethodLabel(item.batch_costing_method) }})
+                        </span>
+                        }
+                      </div>
+                      } @else {
+                      <span class="text-[11px] text-gray-400 italic">Sin lote asignado</span>
+                      }
+                    </td>
+                    <td class="py-1.5 px-3 text-right font-mono font-semibold text-gray-800 dark:text-gray-200">
+                      {{ item.quantity }}
+                    </td>
+                    <td class="py-1.5 px-3 text-right font-mono text-gray-700 dark:text-gray-300">
+                      {{ item.unit_price | number:'1.2-2' }}
+                    </td>
+                    <td class="py-1.5 px-3 text-right font-mono text-gray-500 dark:text-gray-400">
+                      {{ item.unit_cost | number:'1.2-2' }}
+                    </td>
+                    <td class="py-1.5 px-3 text-right font-mono font-semibold text-gray-900 dark:text-gray-100">
+                      {{ item.total_price | number:'1.2-2' }}
+                    </td>
+                    <td class="py-1.5 px-3 text-right font-mono font-semibold"
+                      [ngClass]="item.net_margin >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'">
+                      {{ item.net_margin >= 0 ? '+' : '' }}{{ item.net_margin | number:'1.2-2' }}
+                    </td>
+                  </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </td>
+      </tr>
+    </ng-template>
+
     <!-- Template Vacío -->
     <ng-template pTemplate="emptymessage">
       <tr>
-        <td colspan="8" class="text-center py-8 text-gray-400 dark:text-gray-500">
+        <td colspan="10" class="text-center py-8 text-gray-400 dark:text-gray-500">
           <div class="flex flex-col items-center justify-center gap-2">
             <svg lucideShoppingCart size="32" class="text-gray-300 dark:text-gray-600"></svg>
             <span class="text-sm font-medium">No se encontraron ventas registradas</span>
-            <span class="text-xs text-gray-400">Ajuste los términos de búsqueda o filtros de canal/estado</span>
+            <span class="text-xs text-gray-400">Ajuste los términos de búsqueda o filtros de canal/lote/estado</span>
           </div>
         </td>
       </tr>
@@ -328,32 +517,63 @@
 
           @if (sale.items && sale.items.length > 0) {
           <span
-            class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300 shrink-0">
-            {{ sale.items.length }} {{ sale.items.length === 1 ? 'ítem' : 'ítems' }}
+            class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300 shrink-0 font-mono">
+            {{ sale.items.length }} prod. · {{ getTotalUnits(sale) }} u.
           </span>
           }
         </div>
 
-        <!-- Caja de Métricas Financieras (Cobrado y Ganancia Neta) -->
+        <!-- Resumen compacto de Productos y Lotes -->
+        @if (sale.items && sale.items.length > 0) {
+        <div class="flex flex-col gap-1 px-2 py-1.5 rounded-lg bg-gray-50/60 dark:bg-gray-800/30 border border-gray-100 dark:border-gray-800/80">
+          @for (item of sale.items.slice(0, 3); track item.id) {
+          <div class="flex items-center justify-between gap-2 text-[11px]">
+            <span class="truncate text-gray-700 dark:text-gray-200">
+              <strong class="font-mono text-gray-900 dark:text-gray-100">{{ item.quantity }}×</strong>
+              {{ item.product_name }}
+            </span>
+            @if (item.batch_code || item.batch_name) {
+            <span
+              class="px-1.5 py-0.2 rounded border text-[9px] font-mono shrink-0"
+              [class]="getBatchMethodBadgeClass(item.batch_costing_method)"
+              [pTooltip]="(item.batch_name || item.batch_code || '') + ' · ' + getBatchMethodLabel(item.batch_costing_method)">
+              {{ item.batch_code || item.batch_name }}
+            </span>
+            }
+          </div>
+          }
+          @if (sale.items.length > 3) {
+          <span class="text-[10px] text-gray-400 italic">+{{ sale.items.length - 3 }} producto(s) más</span>
+          }
+        </div>
+        }
+
+        <!-- Caja de Métricas Financieras (Cobrado, Costo y Ganancia Neta) -->
         <div
-          class="p-2 rounded-lg bg-gray-50/80 dark:bg-gray-800/40 border border-gray-100 dark:border-gray-800 flex items-center justify-between">
+          class="p-2 rounded-lg bg-gray-50/80 dark:bg-gray-800/40 border border-gray-100 dark:border-gray-800 grid grid-cols-3 gap-2 items-center">
           <div>
-            <span class="block text-[10px] text-gray-400 uppercase font-medium">Total Cobrado</span>
+            <span class="block text-[10px] text-gray-400 uppercase font-medium">Cobrado</span>
             <span class="font-mono font-bold text-xs text-gray-900 dark:text-gray-100">
-              {{ sale.total_collected | number:'1.2-2' }} <span class="text-[10px] text-gray-400">{{ sale.currency
-                }}</span>
+              {{ sale.total_collected | number:'1.2-2' }} <span class="text-[9px] text-gray-400">{{ sale.currency }}</span>
+            </span>
+          </div>
+
+          <div class="text-center">
+            <span class="block text-[10px] text-gray-400 uppercase font-medium">Costo</span>
+            <span class="font-mono font-semibold text-xs text-gray-600 dark:text-gray-300">
+              {{ sale.total_cost | number:'1.2-2' }} <span class="text-[9px] text-gray-400">{{ sale.currency }}</span>
             </span>
           </div>
 
           <div class="text-right">
             <span class="block text-[10px] uppercase font-medium"
               [ngClass]="sale.net_profit >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'">
-              Ganancia Neta
+              Ganancia
             </span>
             <span class="font-mono font-bold text-xs"
               [ngClass]="sale.net_profit >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'">
               {{ sale.net_profit >= 0 ? '+' : '' }}{{ sale.net_profit | number:'1.2-2' }}
-              <span class="text-[10px] opacity-75">{{ sale.currency }}</span>
+              <span class="text-[9px] opacity-75">{{ sale.currency }}</span>
             </span>
           </div>
         </div>
@@ -413,8 +633,8 @@
 
   <!-- Drawer de Filtros de Ventas -->
   <app-sale-filter-drawer [(visible)]="filterDrawerVisible" [salesChannels]="salesChannels()"
-    [paymentStatuses]="paymentStatuses()" [deliveryStatuses]="deliveryStatuses()" [filterState]="currentFilterState()"
-    (filterApplied)="onFilterApplied($event)" (filterCleared)="onFilterCleared()" />
+    [paymentStatuses]="paymentStatuses()" [deliveryStatuses]="deliveryStatuses()" [batches]="batches()"
+    [filterState]="currentFilterState()" (filterApplied)="onFilterApplied($event)" (filterCleared)="onFilterCleared()" />
 
   <!-- Drawer de Creación y Edición de Ventas -->
   <app-sale-drawer [(visible)]="drawerVisible" [(sale)]="selectedSale" [(mode)]="drawerMode"
